@@ -63,6 +63,9 @@
 - `preparar-pr` — roda a **etapa completa do CI local (bloqueante)**, mapeia as alterações da branch, preenche o `.github/PULL_REQUEST_TEMPLATE.md` conforme o `08` e **cria o PR** pronto para revisão (exige branch publicada; push e merge continuam manuais). Põe o PR e a issue em **In Review** no Project; no épico, leva a atualização do roadmap.
 - `sincronizar-projeto` — reconcilia o GitHub Project com o repositório (status, campos, itens ausentes, promoção mesclada) e aplica as correções depois da aprovação.
 
+**Documentação**
+- `documentacao-projeto` — redige e atualiza a documentação do produto (visão, requisitos, arquitetura, README, API, operação, manual, termo de entrega), com o que não se sabe marcado em vez de inventado; confere com o `verificar-docs.mjs`. Plano aprovado antes de redigir.
+
 **Kit**
 - `configurar-kit` — pré-requisitos, hooks de git, labels e GitHub Project (campos e descrições); idempotente. Roda depois do scaffold, de uma migração e quando alguém clona o repositório.
 - `criar-issues` — cria issues no GitHub (de um laudo de auditoria, da **fase atual do roadmap** ou avulsas). Decide entre **épico + sub-issues** (`gh issue create --parent`, exige gh ≥ 2.94.0) e issues individuais, e cria a **branch** (`epic/{N}-...` ou `{tipo}/{N}-...`). Todo corpo abre com `**Priority:** · **Size:**` (notação P0–P3/XS–XL só no corpo, de onde o script preenche o Project) e toda issue leva `tipo:` + `prioridade:` como labels; atribui a milestone e põe cada item no Project em Ready ou Backlog. **Sempre com aprovação em lote** antes de executar.

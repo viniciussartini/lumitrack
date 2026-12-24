@@ -56,7 +56,7 @@ README-DO-KIT.md       ← este guia
   skills/              ← o "como": onboarding, scaffold-projeto, planejar-roadmap,
                           nova-feature, refatoracao, correcao-bugs, criar-issues,
                           sincronizar-branch, preparar-pr, sincronizar-projeto,
-                          configurar-kit — e os procedimentos dos 5 subagentes
+                          configurar-kit, documentacao-projeto — e os procedimentos dos 5 subagentes
                           (4 auditorias + revisao-codigo, metadata.kit-tipo: agente)
   hooks/               ← guard-rails em Node: guard-shell, guard-arquivos, ativar-skills,
                           sessao (Cursor)
@@ -122,6 +122,7 @@ Descreva a tarefa naturalmente — a skill certa dispara sozinha:
 - "Onboarding" / "guia para novo dev" → `onboarding` (gera `.agents/docs/onboarding.md`; serve também para retomar projeto parado).
 - "Prepara o PR" / "cria o PR" → `preparar-pr`: verifica se a branch está publicada, roda a etapa completa do CI local (**bloqueante** — com falha, só cria o PR se você autorizar, e a autorização vai no corpo), preenche o `.github/PULL_REQUEST_TEMPLATE.md` seguindo as convenções do `08` e **cria o PR** pronto para revisão (`Closes #N` derivado do nome da branch), com a seção **Fora do escopo**; PR e issue vão para **In Review** no Project. No épico, ela atualiza o roadmap antes. Push e merge continuam seus.
 - "Sincroniza o project" / "o board está desatualizado" → `sincronizar-projeto`: compara o Project com o repositório (issue fechada fora de Done, PR sem item, campo divergente, promoção mesclada com itens ainda em In Review) e corrige depois da sua aprovação. Rode depois de cada promoção para a `main`.
+- "Documenta o projeto" / "escreve o manual" → `documentacao-projeto` (documentação do produto, da visão ao termo de entrega; apresenta o plano antes de redigir e marca o que falta em vez de inventar; para o guia de entrada de dev use `onboarding`).
 - "Configura o kit" → `configurar-kit` (idempotente; quem clona o repositório roda para ativar os hooks de git na própria máquina).
 
 **Durante qualquer implementação**, a skill põe a issue em **In Progress** ao começar (e o épico, com a primeira sub-issue) e, ao terminar, a sub-issue em **Done**. O que aparecer fora do escopo segue o protocolo de pendências do `08`: pequeno e na área tocada → corrigido em commit próprio e relatado; o resto → issue ou sub-issue sugerida no fim, que você aprova.
@@ -132,7 +133,7 @@ Toda skill de construção fecha com: CI local passando (`ci-local.mjs completa`
 
 **Guard-rails ativos (hooks):** o agente está *mecanicamente impedido* de rodar **qualquer comando que crie commit** — `git commit`, `git push`, `gh pr merge`, e também `git merge` sem `--no-commit`, `git rebase`, `git cherry-pick`/`revert` sem `-n`, `git pull` sem `--ff-only` e `git am` — de ler ou editar arquivos `.env*` (exceto `.env.example`) — inclusive pelo shell —, de alterar configuração de agente, MCP e hooks, e de desligar as proteções. Os hooks de git do kit repetem o bloqueio de commit e push no nível do git, para o caso de o comando passar disfarçado pelo primeiro filtro, e recusam qualquer commit novo gravado numa branch pelo agente. Commits, pushes e merges são sempre seus; **`gh pr create` é permitido** via `preparar-pr` (a branch precisa estar publicada — o push continua manual); `gh issue create` é permitido apenas via `criar-issues`, com sua aprovação. **Criar branch é permitido** (`git checkout -b` é reversível e não publica nada) — a `criar-issues` cria a branch do épico/issue depois que você aprova. Requisitos: **GitHub CLI (`gh`) autenticado** (`gh auth login`); para sub-issues nativas, **gh ≥ 2.94.0**.
 
-**Ativação das skills (hook `ativar-skills.mjs`):** a ativação automática por descrição é inconsistente na prática — o agente nem sempre reconhece que existe uma skill para o pedido. O hook `UserPromptSubmit` detecta palavras-gatilho no seu prompt ("planeja a implementação", "cria as issues", "tem um bug"…) e instrui explicitamente o uso da skill. Você continua podendo invocar por `/nome-da-skill`. Cobre as 11 skills e os 5 agentes. Funciona no Claude Code e no Codex; no Cursor e no Antigravity o hook de prompt não injeta instrução — invoque a skill pelo nome quando ela não disparar sozinha. Para ajustar os gatilhos, edite as regexes em `.agents/hooks/lib/gatilhos.mjs` (e rode os testes); para desligar, remova o bloco `UserPromptSubmit` de `.claude/settings.json` e `.codex/hooks.json`. *Skills são carregadas no início da sessão — se você editar uma skill no meio da conversa, reinicie a sessão.*
+**Ativação das skills (hook `ativar-skills.mjs`):** a ativação automática por descrição é inconsistente na prática — o agente nem sempre reconhece que existe uma skill para o pedido. O hook `UserPromptSubmit` detecta palavras-gatilho no seu prompt ("planeja a implementação", "cria as issues", "tem um bug"…) e instrui explicitamente o uso da skill. Você continua podendo invocar por `/nome-da-skill`. Skill sem regra nesse arquivo dispara só pela descrição. Funciona no Claude Code e no Codex; no Cursor e no Antigravity o hook de prompt não injeta instrução — invoque a skill pelo nome quando ela não disparar sozinha. Para ajustar os gatilhos, edite as regexes em `.agents/hooks/lib/gatilhos.mjs` (e rode os testes); para desligar, remova o bloco `UserPromptSubmit` de `.claude/settings.json` e `.codex/hooks.json`. *Skills são carregadas no início da sessão — se você editar uma skill no meio da conversa, reinicie a sessão.*
 
 ## Ciclo completo de uso (exemplo)
 
@@ -162,6 +163,7 @@ Cada skill e subagente declara `model` e `effort` no próprio frontmatter, **sob
 | `revisao-codigo` | opus | high | Revisão é o último filtro antes do merge — falso negativo entra em produção. |
 | `sincronizar-branch` | opus | high | Conflito mal resolvido descarta trabalho alheio em silêncio — passa no build e ninguém percebe. |
 | `onboarding` | opus | xhigh | Sintetiza onze context files em um caminho sequencial e verificável. |
+| `documentacao-projeto` | sonnet | high | Documentação errada engana quem confia nela, e o motivo de uma escolha não sai do código. |
 | `criar-issues` | sonnet | medium | Transforma material pronto (laudo/roadmap) em issues. |
 | `sincronizar-projeto` | sonnet | medium | Compara estados e propõe correções; a decisão é do usuário. |
 | `configurar-kit` | sonnet | medium | Passos determinísticos por script, com checkpoints. |

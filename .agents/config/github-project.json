@@ -1,0 +1,17 @@
+{
+  "proprietario": "viniciussartini",
+  "numero": 2,
+  "url": "https://github.com/users/viniciussartini/projects/2",
+  "tipoNativo": false,
+  "campoTipo": "Tipo",
+  "mapaTiposNativos": {
+    "feature": "Feature",
+    "bug": "Bug",
+    "refactor": "Task",
+    "desempenho": "Task",
+    "segurança": "Task",
+    "conformidade": "Task",
+    "docs": "Task",
+    "chore": "Task"
+  }
+}
