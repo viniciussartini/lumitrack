@@ -6,7 +6,7 @@ import { env } from "@/config/env.js"
  * (`RETENTION_PURGE_STATEMENT_TIMEOUT_MS`), maior que o teto padrão do pool
  * (`DB_POOL_STATEMENT_TIMEOUT_MS`, pensado para rota HTTP) — usado pelos
  * deletes de expurgo de retenção, cujo pior caso legítimo medido excede o
- * teto padrão (ver `.claude/docs/2026-08-31-baseline-desempenho-statement-timeout.md`).
+ * teto padrão (ver `.agents/docs/2026-08-31-baseline-desempenho-statement-timeout.md`).
  *
  * `SET LOCAL` só tem efeito dentro de uma transação explícita — reseta
  * sozinho ao fim dela, sem vazar para nenhuma outra query do pool. O valor

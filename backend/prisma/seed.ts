@@ -194,7 +194,7 @@ async function seedDistributors(): Promise<void> {
 }
 
 // Tarifas de energia (TUSD+TE por posto) do Exemplo 6 de
-// `.claude/docs/O-Sistema-Eletrico-Brasileiro.md` — Fora de Ponta TUSD 0,12
+// `.agents/docs/O-Sistema-Eletrico-Brasileiro.md` — Fora de Ponta TUSD 0,12
 // + TE 0,28 = R$ 0,40/kWh; Ponta TUSD 0,75 + TE 0,55 = R$ 1,30/kWh.
 async function seedGreenA4EnergyRates(distributorId: string): Promise<void> {
     const rates = [

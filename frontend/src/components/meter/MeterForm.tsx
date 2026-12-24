@@ -25,7 +25,7 @@ interface MeterFormProps {
 const PROTOCOL_OPTIONS = Object.entries(METER_PROTOCOL_LABELS) as [MeterProtocol, string][]
 
 // TODO(design): aguardando handoff — campos de endereço por grandeza
-// elétrica. Sem bundle no `.claude/design/` cobrindo estes campos; versão
+// elétrica. Sem bundle no `.agents/design/` cobrindo estes campos; versão
 // utilitária provisória (shadcn default), seguindo a regra de ausência do
 // `10-design-system.md` (decisão tomada com o usuário antes da
 // implementação). Placeholder só ilustra o formato esperado por protocolo

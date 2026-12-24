@@ -10,8 +10,8 @@ export default tseslint.config(
     { ignores: ["dist"] },
     {
         // `recommendedTypeChecked` completo custa mais do que rende para um
-        // MVP solo (mesmo achado do backend em #162) — fallback que a
-        // própria issue previu: só as 2 regras tipadas de maior valor aqui.
+        // MVP solo, como no backend —
+        // fallback: só as 2 regras tipadas de maior valor aqui.
         extends: [js.configs.recommended, ...tseslint.configs.recommended],
         files: ["**/*.{ts,tsx}"],
         languageOptions: {
@@ -33,7 +33,7 @@ export default tseslint.config(
             // Travas de qualidade obrigatórias (06-code-quality-standards.md:43).
             // Violações existentes na entrada dessas regras são catalogadas e
             // endereçadas nas Fases 16-18 do roadmap, não silenciadas com
-            // eslint-disable (ver .claude/docs/roadmap.md, Fase 12).
+            // eslint-disable (ver .agents/docs/roadmap.md, Fase 12).
             complexity: ["error", 12],
             "max-depth": ["error", 4],
             "max-lines-per-function": [
@@ -45,10 +45,10 @@ export default tseslint.config(
             // RF/RN/RNF/FNC seguido de número — ver eslint-rules/no-comment-req-refs.js.
             "local/no-comment-req-refs": "error",
             // Mecaniza a proibição de comentário de rastreabilidade
-            // (06-code-quality-standards.md) — issue/PR/laudo/achado de
+            // (06-code-quality-standards.md) — referências a issue, PR e
             // revisão pertencem ao git, aos ADRs, ao CHANGELOG e às issues,
-            // nunca ao código-fonte. Termos de auditoria são específicos
-            // ("laudo de auditoria" etc.), não a palavra solta — ela também
+            // nunca ao código-fonte. Os termos ligados a auditoria são sempre
+            // expressões, nunca a palavra "auditoria" solta — ela também
             // nomeia a feature de trilha de auditoria (audit trail) do
             // sistema, uso legítimo que a regra não deve barrar.
             "no-warning-comments": [
@@ -80,7 +80,7 @@ export default tseslint.config(
         },
     },
     // Débito pré-existente descoberto ao ligar a trava, mesma classe do
-    // achado catalogado no frontend principal — ver eslint.config.js de
+    // registrado no frontend principal — ver eslint.config.js de
     // frontend/. Complexidade já está dentro do limite global nos dois.
     // Revisar na Fase 18 (roadmap.md, polimento).
     {

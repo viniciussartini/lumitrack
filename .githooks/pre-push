@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hook de git do kit — recusa a operação quando ela vem de um agente de IA.
+# Lógica em .agents/githooks/bloquear-agente.mjs; ativação: node .agents/scripts/instalar-githooks.mjs
+if ! command -v node >/dev/null 2>&1; then
+  echo "kit: Node.js não encontrado; hook pre-push do kit não verificado." >&2
+  exit 0
+fi
+exec node .agents/githooks/bloquear-agente.mjs pre-push "$@"

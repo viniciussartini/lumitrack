@@ -1,7 +1,7 @@
 /*
  * Fontes do design system Industry (Barlow + Barlow Condensed), self-hospedadas.
  *
- * O `design-system/styles.css` do bundle (.claude/design/2026-07-31-lumitrack-completo/)
+ * O `design-system/styles.css` do bundle (.agents/design/2026-07-31-lumitrack-completo/)
  * carrega essas famílias via @import do Google Fonts. Self-hospedamos os arquivos
  * .woff2 em vez disso — sem dependência de terceiro em runtime nem request
  * bloqueante de render (ver 05-security-standards.md: minimizar recurso externo
