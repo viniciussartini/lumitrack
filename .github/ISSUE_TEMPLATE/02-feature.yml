@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Prioridade e tamanho vão no campo abaixo (não são labels) — ver `.claude/project_context/08-convencoes-git.md`.
+        Preencha Priority/Size no campo abaixo (é o que alimenta os campos do Projects). A label `prioridade:` e a de **área** são adicionadas na triagem — ver `.agents/context/08-convencoes-git.md`.
   - type: input
     id: priority-size
     attributes:
       label: "Priority · Size"
-      description: "Priority: P0 (bloqueia o MVP) · P1 (próximo ciclo) · P2 (depois). Size: XS · S · M · L · XL."
+      description: "Priority: P0 (crítica — bloqueia o release) · P1 (alta — próximo ciclo) · P2 (média — programável) · P3 (baixa — oportunidade). Size: XS · S · M · L · XL."
       placeholder: "**Priority:** P1 · **Size:** M"
     validations:
       required: true
@@ -30,6 +30,14 @@ body:
       placeholder: "O sistema deve permitir que o usuário logado ..."
     validations:
       required: true
+  - type: textarea
+    id: regras-negocio
+    attributes:
+      label: "Regras de negócio aplicáveis (RN)"
+      description: "IDs das RNs do 02-requisitos.md que restringem esta feature, com o enunciado resumido. Cada uma vira teste."
+      placeholder: "RN02: um pedido só pode ser cancelado até 24h após a criação (exceção: admin)"
+    validations:
+      required: false
   - type: textarea
     id: aceite
     attributes:

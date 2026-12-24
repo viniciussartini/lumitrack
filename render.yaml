@@ -3,7 +3,7 @@
 # a produção real roda na VPS (Caminho B do DEPLOY.md), e este ambiente passou
 # a validar cada PR online antes da promoção para `main`.
 # Passo a passo completo, incluindo o que precisa ser preenchido à mão:
-# .claude/docs/DEPLOY.md, "Caminho A".
+# .agents/docs/DEPLOY.md, "Caminho A".
 #
 # Banco de dados NÃO é declarado aqui de propósito: o PostgreSQL gratuito do
 # Render expira 30 dias após a criação. A demo usa Neon (gratuito, sem
@@ -30,7 +30,7 @@ services:
             value: production
 
           # Valores fixos da demo — a razão de cada um está no checklist de
-          # .claude/docs/DEPLOY.md e nos comentários de backend/.env.example.
+          # .agents/docs/DEPLOY.md e nos comentários de backend/.env.example.
           - key: REGISTRATION_ENABLED
             value: "false" # premissa de conformidade da ADR-0010 — nunca ligar aqui
           - key: DEMO_LOGIN_ENABLED

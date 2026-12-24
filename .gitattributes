@@ -26,3 +26,7 @@
 # 5. Forçar a detecção explícita do TypeScript (Garantia extra)
 *.ts linguist-language=TypeScript
 *.tsx linguist-language=TypeScript
+
+.githooks/* text eol=lf
+*.mjs text eol=lf
+*.sh text eol=lf

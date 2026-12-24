@@ -113,6 +113,6 @@ sem confirmação interativa é arriscado — ver CLAUDE.md):
    5432, já é o caso; confirme com um `psql` de outra máquina depois do
    deploy.
 
-Próximo passo: clonar o repositório e seguir .claude/docs/DEPLOY.md a partir
+Próximo passo: clonar o repositório e seguir .agents/docs/DEPLOY.md a partir
 de "Publicação com Docker Compose".
 EOF

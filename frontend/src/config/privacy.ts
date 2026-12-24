@@ -12,7 +12,7 @@
  *
  * O valor abaixo é um placeholder de exemplo. Antes de operar com titulares
  * reais, ele DEVE ser substituído por um endereço de fato monitorado — ver
- * `.claude/docs/PROCEDIMENTO_DIREITOS_TITULAR.md`.
+ * `.agents/docs/PROCEDIMENTO_DIREITOS_TITULAR.md`.
  */
 export const PRIVACY_CONTACT_EMAIL: string =
     import.meta.env.VITE_PRIVACY_CONTACT_EMAIL || "privacidade@seu-dominio.com.br"

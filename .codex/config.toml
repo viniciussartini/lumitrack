@@ -1,0 +1,5 @@
+# Configuração de projeto do kit para o Codex (carregada só em projeto confiável).
+# KIT_AGENTE marca os comandos do agente para os hooks de git do kit (.githooks/),
+# que recusam commit, merge e push vindos do agente. Ver .agents/context/11-seguranca-infraestrutura.md, §5.
+[shell_environment_policy]
+set = { KIT_AGENTE = "codex" }

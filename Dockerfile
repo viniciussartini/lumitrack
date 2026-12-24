@@ -12,7 +12,7 @@
 # `DEMO_METER_HOST=localhost` do seed sem nenhuma alteração.
 #
 # Para rodar localmente ou self-hosted, use `docker-compose.yml` (caminho B
-# do .claude/docs/DEPLOY.md), que mantém os dois em containers separados.
+# do .agents/docs/DEPLOY.md), que mantém os dois em containers separados.
 
 # ─── Estágio 1: build do backend ─────────────────────────────────────────────
 # node:24-slim (não -alpine) nos dois estágios: node-snap7 e serialport são

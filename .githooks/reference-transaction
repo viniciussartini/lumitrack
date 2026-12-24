@@ -1,0 +1,15 @@
+#!/bin/sh
+# Hook de git do kit — recusa, quando vem de um agente de IA, a gravação de commit novo numa
+# branch por qualquer caminho (commit-tree + update-ref, am --no-verify...).
+# O git chama este hook em toda atualização de referência: para o usuário, sai na hora, sem
+# abrir o Node. As variáveis abaixo são as de SINAIS_DE_AGENTE em .agents/githooks/bloquear-agente.mjs.
+# Lógica em .agents/githooks/bloquear-agente.mjs; ativação: node .agents/scripts/instalar-githooks.mjs
+[ "$1" = "prepared" ] || exit 0
+if [ -z "$KIT_AGENTE" ] && [ "$CLAUDECODE" != "1" ] && [ "$CURSOR_AGENT" != "1" ] && [ -z "$CODEX_SANDBOX" ] && [ "$CODEX_SANDBOX_NETWORK_DISABLED" != "1" ]; then
+  exit 0
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "kit: Node.js não encontrado; hook reference-transaction do kit não verificado." >&2
+  exit 0
+fi
+exec node .agents/githooks/bloquear-agente.mjs reference-transaction "$@"

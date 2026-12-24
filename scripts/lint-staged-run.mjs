@@ -17,7 +17,7 @@
 //     `tsc -b` aqui emitiria .js de verdade em dist/ a cada commit (esses
 //     tsconfig não têm `noEmit`), poluindo o working tree e fazendo o
 //     vitest pegar os `.test.js` compilados junto com os `.test.ts` fonte
-//     (teste duplicado, achado ao ligar isto na issue #298). `tsc --noEmit`
+//     (teste duplicado). `tsc --noEmit`
 //     evita o emit inteiramente.
 // Roda incremental nos 4 pacotes (`incremental`/`tsBuildInfoFile` em cada
 // tsconfig), mas o ganho do cache difere por modo: `-b` (build) pula

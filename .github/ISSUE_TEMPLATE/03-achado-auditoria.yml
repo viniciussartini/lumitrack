@@ -1,5 +1,5 @@
 name: "🔍 Achado de auditoria"
-description: "Issue criada a partir de um relatório de auditoria em .claude/docs/"
+description: "Issue criada a partir de um relatório de auditoria em .agents/docs/"
 title: "[Auditoria] "
 labels: ["origem: auditoria"]
 body:
@@ -11,7 +11,7 @@ body:
     id: relatorio
     attributes:
       label: "Relatório de origem"
-      description: "Arquivo em .claude/docs/"
+      description: "Arquivo em .agents/docs/"
       placeholder: "2026-07-08-seguranca-audit.md"
     validations:
       required: true
@@ -30,7 +30,7 @@ body:
     id: priority-size
     attributes:
       label: "Priority · Size"
-      description: "Priority: P0 (bloqueia o MVP) · P1 (próximo ciclo) · P2 (depois). Size: XS · S · M · L · XL."
+      description: "Priority: P0 (crítica — bloqueia o release) · P1 (alta — próximo ciclo) · P2 (média — programável) · P3 (baixa — oportunidade). Size: XS · S · M · L · XL."
       placeholder: "**Priority:** P1 · **Size:** M"
     validations:
       required: true

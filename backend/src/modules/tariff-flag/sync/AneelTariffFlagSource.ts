@@ -13,7 +13,7 @@ import { logger } from "@/shared/logger/logger.js"
 const log = logger.child({ module: "AneelTariffFlagSource" })
 
 // Portal de Dados Abertos da ANEEL (dataset "Bandeiras Tarifárias") — ver
-// ADR-0007 (.claude/docs/adr/0007-bandeira-tarifaria-fonte-oficial-aneel.md)
+// ADR-0007 (.agents/docs/adr/0007-bandeira-tarifaria-fonte-oficial-aneel.md)
 // para a investigação completa. API DataStore do CKAN, pública, sem
 // credencial.
 const ANEEL_API_BASE_URL = "https://dadosabertos.aneel.gov.br/api/3/action/datastore_search"

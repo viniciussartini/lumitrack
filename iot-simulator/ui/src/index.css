@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Fontes e tokens do design system Industry (ver ADR-0005 e
-   .claude/project_context/10-design-system.md). industry.css é uma cópia
+   .agents/context/10-design-system.md). industry.css é uma cópia
    local adaptada — ver comentário de topo do próprio arquivo.
 
    layer(...) obrigatório aqui pelo mesmo motivo do frontend principal: sem
