@@ -6,14 +6,14 @@ import { describe, expect, it } from "vitest"
 const repoRoot = path.resolve(import.meta.dirname, "../../..")
 const read = (relative: string): string => readFileSync(path.join(repoRoot, relative), "utf-8")
 
-const indexHtml = read("frontend/index.html")
+// Lido por um parser de HTML, como faz o navegador: tag citada em comentário não
+// conta, e o conteúdo do script é o mesmo sobre o qual o hash da CSP é calculado.
+const indexDocument = new DOMParser().parseFromString(read("frontend/index.html"), "text/html")
 const caddyfile = read("deploy/Caddyfile")
 const renderYaml = read("render.yaml")
 const staticSiteBlock = renderYaml.slice(renderYaml.indexOf("runtime: static"))
 
 const CONNECT_EXTRA_PLACEHOLDER = "%VITE_CSP_CONNECT_EXTRA%"
-
-const withoutHtmlComments = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "")
 
 const normalizePolicy = (policy: string): string =>
     policy
@@ -22,18 +22,21 @@ const normalizePolicy = (policy: string): string =>
         .filter(Boolean)
         .join("; ")
 
-const firstGroup = (match: RegExpMatchArray | null, notFoundMessage: string): string => {
-    const value = match?.[1]
-    if (value === undefined) throw new Error(notFoundMessage)
+const required = (value: string | null | undefined, notFoundMessage: string): string => {
+    if (value === null || value === undefined) throw new Error(notFoundMessage)
     return value
 }
 
-const metaPolicy = (): string => {
-    const match = withoutHtmlComments(indexHtml).match(
-        /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/,
+const firstGroup = (match: RegExpMatchArray | null, notFoundMessage: string): string =>
+    required(match?.[1], notFoundMessage)
+
+const metaPolicy = (): string =>
+    required(
+        indexDocument
+            .querySelector('meta[http-equiv="Content-Security-Policy"]')
+            ?.getAttribute("content"),
+        "CSP <meta> não encontrada em frontend/index.html",
     )
-    return firstGroup(match, "CSP <meta> não encontrada em frontend/index.html")
-}
 
 const caddyHeader = (name: string): string => {
     const match = caddyfile.match(new RegExp(`^\\s*(?:header \\??)?${name}\\s+"([^"]+)"`, "m"))
@@ -54,14 +57,10 @@ const renderConnectExtra = (): string => {
 
 describe("CSP do index.html", () => {
     it("o hash libera exatamente o único script inline (anti-FOUC)", () => {
-        const scripts = [
-            ...withoutHtmlComments(indexHtml).matchAll(
-                /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g,
-            ),
-        ]
+        const scripts = indexDocument.querySelectorAll("script:not([src])")
         expect(scripts).toHaveLength(1)
 
-        const content = scripts[0]?.[1] ?? ""
+        const content = scripts[0]?.textContent ?? ""
         const digest = createHash("sha256").update(content, "utf8").digest("base64")
         expect(metaPolicy()).toContain(`'sha256-${digest}'`)
     })
