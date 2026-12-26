@@ -17,6 +17,15 @@
 import type { IConnection } from "@/modules/iot/iot-worker/protocols/IConnection.js"
 import { logger } from "@/shared/logger/logger.js"
 
+// Espera entre reconexões automáticas do client: dobra a cada queda até o teto.
+const RECONNECT_BASE_MS = 1000
+const RECONNECT_MAX_MS = 30_000
+
+function backOffReconnect(options: { reconnectPeriod?: number }): void {
+    const current = options.reconnectPeriod ?? RECONNECT_BASE_MS
+    options.reconnectPeriod = Math.min(current * 2, RECONNECT_MAX_MS)
+}
+
 export interface MqttConnectionConfig {
     meterId: string
     host: string
@@ -47,28 +56,10 @@ export class MqttConnection implements IConnection {
         const mqtt = await import("mqtt")
         const brokerUrl = `mqtt://${this.config.host}:${this.config.port}`
 
-        // Com exactOptionalPropertyTypes: true, nao podemos passar username: undefined
-        // diretamente se o tipo IClientOptions da lib nao aceita undefined explicito.
-        // Construimos o objeto condicionalmente.
-        //
-        // reconnectPeriod positivo (alinhado ao publisher do simulador,
-        // internalPublisher.ts) para o client reconectar sozinho se o broker
-        // cair depois de conectado — mesmo espírito do backoff dos demais
-        // adaptadores. O caso em que a conexão nunca chegou a se estabelecer
-        // é tratado à parte no listener de "error" abaixo: sem isso, um
-        // client que nunca é guardado pelo IoTConnectionManager (connect()
-        // rejeitou) ficaria reconectando sozinho para sempre, sem dono.
-        const opts: Record<string, unknown> = { reconnectPeriod: 1000 }
-
-        if (this.config.username !== undefined) {
-            opts["username"] = this.config.username
-        }
-
-        if (this.config.password !== undefined) {
-            opts["password"] = this.config.password
-        }
-
-        this.client = mqtt.connect(brokerUrl, opts as Parameters<typeof mqtt.connect>[1])
+        this.client = mqtt.connect(
+            brokerUrl,
+            this._clientOptions() as Parameters<typeof mqtt.connect>[1],
+        )
 
         await new Promise<void>((resolve, reject) => {
             const mqttClient = this.client as ReturnType<typeof mqtt.connect>
@@ -96,6 +87,7 @@ export class MqttConnection implements IConnection {
                 const isInitialConnect = !initialConnectSettled
                 initialConnectSettled = true
                 this.connected = true
+                mqttClient.options.reconnectPeriod = RECONNECT_BASE_MS
 
                 mqttClient.subscribe(this.config.topic, (err) => {
                     if (err) {
@@ -134,12 +126,48 @@ export class MqttConnection implements IConnection {
                 // respondendo true durante toda a indisponibilidade, agora
                 // que o client reconecta sozinho em vez de desistir.
                 this.connected = false
+
+                // O broker pode encerrar a conexão antes do CONNACK sem emitir
+                // "error"; sem isto, connect() nunca resolveria nem rejeitaria.
+                if (!initialConnectSettled) {
+                    failInitialConnect(new Error("Conexão encerrada antes do CONNACK"))
+                    return
+                }
+
+                // O client já agendou a próxima tentativa com o valor atual; o
+                // dobro vale para a queda seguinte.
+                backOffReconnect(mqttClient.options)
             })
 
             mqttClient.on("message", (_topic, payload) => {
                 this._handleMessage(payload)
             })
         })
+    }
+
+    private _clientOptions(): Record<string, unknown> {
+        // Com exactOptionalPropertyTypes: true, nao podemos passar username: undefined
+        // diretamente se o tipo IClientOptions da lib nao aceita undefined explicito.
+        // Construimos o objeto condicionalmente.
+        //
+        // reconnectPeriod positivo (alinhado ao publisher do simulador,
+        // internalPublisher.ts) para o client reconectar sozinho se o broker
+        // cair depois de conectado — mesmo espírito do backoff dos demais
+        // adaptadores. O caso em que a conexão nunca chegou a se estabelecer
+        // é tratado à parte nos listeners de connect(): sem isso, um
+        // client que nunca é guardado pelo IoTConnectionManager (connect()
+        // rejeitou) ficaria reconectando sozinho para sempre, sem dono.
+        const opts: Record<string, unknown> = { reconnectPeriod: RECONNECT_BASE_MS }
+
+        if (this.config.username !== undefined) {
+            opts["username"] = this.config.username
+        }
+
+        if (this.config.password !== undefined) {
+            opts["password"] = this.config.password
+        }
+
+        return opts
     }
 
     // Extraído para ser testável sem um broker real — mesmo padrão já usado
@@ -159,13 +187,15 @@ export class MqttConnection implements IConnection {
     }
 
     async disconnect(): Promise<void> {
-        if (!this.connected || !this.client) {
+        if (!this.client) {
             return
         }
 
+        // Com o broker fora do ar o client ainda está tentando reconectar, e
+        // não há nada a esvaziar: força o encerramento.
         const mqttClient = this.client as { end: (force: boolean, cb: () => void) => void }
         await new Promise<void>((resolve) => {
-            mqttClient.end(false, () => resolve())
+            mqttClient.end(!this.connected, () => resolve())
         })
         this.connected = false
         this.client = null

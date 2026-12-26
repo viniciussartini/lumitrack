@@ -464,7 +464,7 @@ docker compose ps           # todos os serviços de volta e saudáveis
 > SQL
 > ```
 >
-> A contagem só vale depois de pelo menos 1 minuto completo; antes disso, um valor baixo é normal. Se continuar baixa, rode `sudo -u <usuario-de-servico> ./deploy/seed-simulator-devices.sh`, que cria só o que faltar. Se a máquina inteira reiniciou e o backend subiu antes do simulador, reinicie também o `backend`: ele não tenta de novo a primeira conexão.
+> A contagem só vale depois de pelo menos 1 minuto completo; antes disso, um valor baixo é normal. Se continuar baixa, rode `sudo -u <usuario-de-servico> ./deploy/seed-simulator-devices.sh`, que cria só o que faltar. Se a máquina inteira reiniciou e o backend subiu antes do simulador, não é preciso reiniciar o `backend`: ele tenta de novo cada conexão, com espera de até 30 segundos entre as tentativas.
 
 ## 4.3 Backup cifrado — e por que a chave privada nunca vai para o servidor
 

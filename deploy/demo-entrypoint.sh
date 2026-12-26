@@ -57,9 +57,9 @@ if [ "$ready" = true ]; then
     log "Simulador pronto."
 else
     # Falha aberta de propósito: a API REST é o produto, o dado ao vivo é
-    # complemento. O cliente MQTT do backend reconecta sozinho quando o
-    # broker subir, então subir o backend assim mesmo degrada a demo por
-    # alguns segundos em vez de deixá-la fora do ar por inteiro.
+    # complemento. O backend tenta de novo a conexão de cada medidor, com
+    # espera crescente, então subir assim mesmo degrada a demo por alguns
+    # segundos em vez de deixá-la fora do ar por inteiro.
     log "AVISO: simulador não respondeu em ${READINESS_TIMEOUT_SECONDS}s. Subindo o backend mesmo assim."
 fi
 
