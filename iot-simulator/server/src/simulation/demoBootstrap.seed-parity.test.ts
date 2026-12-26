@@ -1,9 +1,8 @@
 /**
  * A topologia de demonstração vive em dois lugares que precisam concordar:
  * `DEMO_DEVICES` (aqui, usado quando o simulador se auto-popula) e o
- * `DEVICES_LIST` de `deploy/seed-simulator-devices.sh` (usado no deploy
- * self-hosted, onde os devices são criados uma vez e o auto-bootstrap fica
- * desligado).
+ * `DEVICES_LIST` de `deploy/seed-simulator-devices.sh` (a conferência do
+ * deploy self-hosted, que cria o que o simulador não tiver criado).
  *
  * Manter os dois em sincronia era convenção escrita em comentário — e a
  * convenção já falhou: a topologia cresceu de 4 para 11 medidores e o script

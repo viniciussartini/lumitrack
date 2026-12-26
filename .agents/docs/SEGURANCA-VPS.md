@@ -450,13 +450,12 @@ uname -r                    # deve mostrar a versão nova
 docker compose ps           # todos os serviços de volta e saudáveis
 ```
 
-> **Armadilha real desta VPS: "saudável" não quer dizer "com dados".** O simulador IoT guarda os medidores virtuais só em memória, de propósito. Qualquer reinício dele (inclusive o da máquina inteira) apaga a lista de medidores: o container volta saudável, o backend continua conectado ao broker, e **nenhuma leitura chega**. Num reinício de manutenção isso passou despercebido e deixou um buraco de ~20 minutos nos gráficos, porque a conferência olhou os containers e não os dados.
+> **Armadilha real desta VPS: "saudável" não quer dizer "com dados".** O simulador IoT guarda os medidores virtuais só em memória e os recria a cada subida. Antes de fazer isso sozinho, um reinício de manutenção deixou um buraco nos gráficos com todos os containers saudáveis, porque a conferência olhou os containers e não os dados.
 >
-> Depois de reiniciar a máquina (ou só o `simulator`), recrie os medidores e confira que as leituras voltaram. Rode como o usuário de serviço, dentro da pasta do projeto: os arquivos `.env` são `600` dele, e o usuário administrativo não os lê.
+> Depois de reiniciar a máquina (ou só o `simulator`), confira que as leituras voltaram. Rode como o usuário de serviço, dentro da pasta do projeto: os arquivos `.env` são `600` dele, e o usuário administrativo não os lê.
 >
 > ```bash
 > cd /opt/<projeto>
-> sudo -u <usuario-de-servico> ./deploy/seed-simulator-devices.sh
 > # depois de pelo menos 1 minuto completo, deve mostrar a quantidade de medidores da demo:
 > sudo -u <usuario-de-servico> docker compose --env-file deploy/.env exec -T postgres \
 >   sh -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
@@ -465,9 +464,7 @@ docker compose ps           # todos os serviços de volta e saudáveis
 > SQL
 > ```
 >
-> **O seed não é idempotente.** Cada execução cria uma rede e todos os medidores de novo, e o simulador não recusa tópico repetido. Rodá-lo com os medidores ainda presentes põe dois emissores em cada tópico, e o backend soma a energia de ambos: o consumo gravado dobra e estraga gráficos, relatórios e metas da demo. Rode-o só logo depois de um reinício (a memória do simulador está vazia). Se a contagem vier baixa, **não repita o seed**: reinicie o simulador primeiro (`sudo -u <usuario-de-servico> docker compose --env-file deploy/.env restart simulator`) e aí rode o seed, uma vez. A contagem só vale depois de pelo menos 1 minuto completo; antes disso, um valor baixo é normal.
->
-> O `deploy/update-production.sh` já recria os medidores quando ele mesmo reconstrói o simulador; o reinício manual não tem esse automatismo.
+> A contagem só vale depois de pelo menos 1 minuto completo; antes disso, um valor baixo é normal. Se continuar baixa, rode `sudo -u <usuario-de-servico> ./deploy/seed-simulator-devices.sh`, que cria só o que faltar. Se a máquina inteira reiniciou e o backend subiu antes do simulador, reinicie também o `backend`: ele não tenta de novo a primeira conexão.
 
 ## 4.3 Backup cifrado — e por que a chave privada nunca vai para o servidor
 

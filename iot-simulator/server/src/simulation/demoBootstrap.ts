@@ -5,10 +5,10 @@ import type { SimulationEngine } from "@/simulation/simulationEngine.js"
  * Bootstrap dos dispositivos da demonstração pública (ADR-0010).
  *
  * O `SimulationStore` é inteiramente em memória — reiniciar o processo zera
- * redes e devices. Localmente isso é irrelevante (o operador recria pela UI
- * ou pelo `deploy/seed-simulator-devices.sh`), mas na demo pública o host
- * gratuito hiberna após 15 min sem tráfego: sem este bootstrap, todo
- * despertar traria o simulador vazio e o painel ficaria sem dado ao vivo.
+ * redes e devices. Localmente isso é irrelevante (o operador recria pela UI),
+ * mas nos ambientes publicados o processo reinicia sem ninguém olhando (host
+ * que hiberna, reboot da máquina): sem este bootstrap o simulador voltaria
+ * vazio e o painel ficaria sem dado ao vivo, sem erro nenhum.
  *
  * Roda direto contra o store, não via HTTP — o servidor está subindo, e uma
  * chamada de rede a si mesmo no boot só acrescentaria modos de falha
