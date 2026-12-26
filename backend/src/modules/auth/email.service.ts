@@ -18,11 +18,30 @@ const transporter = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
+    // Sem TLS desde o início, o envio só segue se o STARTTLS funcionar: as
+    // credenciais e os links de redefinição nunca trafegam em texto claro.
+    requireTLS: true,
     auth: {
         user: env.SMTP_USER,
         pass: env.SMTP_PASS,
     },
 })
+
+const HTML_ENTITIES: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+}
+
+/**
+ * Escapa texto vindo do usuário antes de interpolá-lo no corpo HTML.
+ *
+ * @param value - Texto a interpolar.
+ * @returns O texto com os caracteres especiais do HTML convertidos em entidades.
+ */
+const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]!)
 
 /**
  * Implementação real da função que o AuthService injeta em produção.
@@ -139,7 +158,7 @@ export const sendEmailChangedNotice: SendEmailChangedNoticeFn = async (
         html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                 <h2 style="color: #1a1a1a;">Alteração de e-mail solicitada</h2>
-                <p>Foi solicitada a troca do e-mail desta conta no <strong>LumiTrack</strong> para <strong>${newEmail}</strong>.</p>
+                <p>Foi solicitada a troca do e-mail desta conta no <strong>LumiTrack</strong> para <strong>${escapeHtml(newEmail)}</strong>.</p>
                 <p>A troca só será efetivada após a confirmação pelo novo endereço — este e-mail é apenas um aviso.</p>
                 <p style="margin: 32px 0;">
                     <a

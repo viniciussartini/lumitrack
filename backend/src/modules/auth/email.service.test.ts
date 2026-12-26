@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 
-const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }))
+const { sendMail, createTransport } = vi.hoisted(() => {
+    const sendMail = vi.fn()
+    return { sendMail, createTransport: vi.fn((_options: unknown) => ({ sendMail })) }
+})
 
 vi.mock("nodemailer", () => ({
-    default: { createTransport: () => ({ sendMail }) },
+    default: { createTransport },
 }))
 
-import { sendScheduledReportEmail } from "@/modules/auth/email.service.js"
+import { sendEmailChangedNotice, sendScheduledReportEmail } from "@/modules/auth/email.service.js"
 import { env } from "@/config/env.js"
 
 const EMAIL = {
@@ -17,6 +20,9 @@ const EMAIL = {
     contentType: "application/pdf",
     content: Buffer.from("%PDF"),
 }
+
+// O transporter nasce na importação do módulo, antes de qualquer limpeza de mock.
+const transportOptions = createTransport.mock.calls[0]![0]
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -55,5 +61,24 @@ describe("sendScheduledReportEmail", () => {
         expect(message.subject).toBe("Relatório de consumo — LumiTrack")
         expect(message.text).toContain(EMAIL.periodLabel)
         expect(message.text).not.toContain("example.com")
+    })
+})
+
+describe("transporte SMTP", () => {
+    it("exige STARTTLS quando a conexão não começa cifrada", () => {
+        expect(transportOptions).toMatchObject({ requireTLS: true })
+    })
+})
+
+describe("sendEmailChangedNotice", () => {
+    it("escapa o endereço novo no HTML e o mantém literal no texto puro", async () => {
+        const newEmail = `o'brien&<b>@example.com`
+
+        await sendEmailChangedNotice("antigo@example.com", newEmail)
+
+        const message = sendMail.mock.calls[0]![0]
+        expect(message.html).toContain("o&#39;brien&amp;&lt;b&gt;@example.com")
+        expect(message.html).not.toContain("<b>")
+        expect(message.text).toContain(newEmail)
     })
 })
