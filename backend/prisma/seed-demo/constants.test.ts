@@ -47,3 +47,36 @@ describe("DEMO_PASSWORD (seed de demonstração)", () => {
         expect(first.DEMO_PASSWORD).not.toBe(second.DEMO_PASSWORD)
     })
 })
+
+describe("resolveDemoBroker (seed de demonstração)", () => {
+    const defaults = { host: "localhost", username: "sim-demo-user", password: "sim-demo-pass" }
+
+    it("usa os padrões quando as variáveis estão ausentes", async () => {
+        const { resolveDemoBroker } = await import("./constants.js")
+        expect(resolveDemoBroker({})).toEqual(defaults)
+    })
+
+    it("usa os padrões quando as variáveis existem em branco", async () => {
+        const { resolveDemoBroker } = await import("./constants.js")
+        const env = {
+            DEMO_METER_HOST: "",
+            SIMULATOR_BROKER_USERNAME: "",
+            SIMULATOR_BROKER_PASSWORD: "",
+        }
+        expect(resolveDemoBroker(env)).toEqual(defaults)
+    })
+
+    it("respeita os valores definidos", async () => {
+        const { resolveDemoBroker } = await import("./constants.js")
+        const env = {
+            DEMO_METER_HOST: "simulator",
+            SIMULATOR_BROKER_USERNAME: "usuario",
+            SIMULATOR_BROKER_PASSWORD: "senha-do-broker",
+        }
+        expect(resolveDemoBroker(env)).toEqual({
+            host: "simulator",
+            username: "usuario",
+            password: "senha-do-broker",
+        })
+    })
+})

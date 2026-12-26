@@ -515,3 +515,30 @@ describe("envSchema — DATABASE_TEST_URL/DATABASE_HTTP_TEST_URL (#165)", () => 
         expect(result.success).toBe(true)
     })
 })
+
+describe("envSchema — SMTP_SECURE interpreta o texto", () => {
+    const parse = (value?: string) =>
+        envSchema.safeParse({
+            ...baseValidEnv,
+            ...(value === undefined ? {} : { SMTP_SECURE: value }),
+        })
+
+    it("desliga por padrão", () => {
+        expect(parse().data?.SMTP_SECURE).toBe(false)
+    })
+
+    it("desliga com SMTP_SECURE='false'", () => {
+        expect(parse("false").data?.SMTP_SECURE).toBe(false)
+    })
+
+    it("liga com SMTP_SECURE='true'", () => {
+        expect(parse("true").data?.SMTP_SECURE).toBe(true)
+    })
+
+    it.each(["", "talvez"])("rejeita o valor inválido %j", (value) => {
+        const result = parse(value)
+
+        expect(result.success).toBe(false)
+        expect(result.error?.issues[0]?.path[0]).toBe("SMTP_SECURE")
+    })
+})

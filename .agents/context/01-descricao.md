@@ -14,7 +14,7 @@
 
 ### O que é
 
-**LumiTrack** é uma plataforma web de monitoramento de consumo de energia elétrica. Ela coleta leituras de **medidores IoT** em tempo real (tensão, corrente, potência, fator de potência) e as traduz em duas grandezas que o usuário entende: **consumo em kWh** e **custo em reais**, calculado com a tarifação real do **Grupo B da ANEEL** (REN 1.000/2021) — não com uma média estimada.
+**LumiTrack** é uma plataforma web de monitoramento de consumo de energia elétrica. Ela coleta leituras de **medidores IoT** em tempo real (tensão, corrente, potência, fator de potência) e as traduz em grandezas que o usuário entende: **consumo em kWh**, **demanda em kW** e **custo em reais**, calculado com a estrutura tarifária da **ANEEL** (REN 1.000/2021), não com uma média estimada.
 
 ### O problema
 
@@ -24,17 +24,13 @@ A conta de luz chega uma vez por mês, fechada, agregada e tarde demais. O consu
 2. **Quanto** cada um custa de fato, considerando TUSD, TE, ICMS/PIS/COFINS, bandeira tarifária vigente e CIP municipal.
 3. **Quando** algo saiu do normal — um equipamento puxando fora da faixa esperada, uma anomalia que só apareceria na fatura 30 dias depois.
 
-O LumiTrack ataca as três: mede na origem, tarifa com precisão e avisa em tempo real.
-
 ### Usuário-alvo
 
-Consumidores do **Grupo B (baixa tensão)** no Brasil, pessoa física ou jurídica:
+Consumidores de energia no Brasil, pessoa física ou jurídica:
 
-- **B1 — residencial:** quem quer entender e reduzir a própria conta.
-- **B2 — rural.**
-- **B3 — demais:** comércio, serviços e pequena indústria, onde energia é custo operacional e um equipamento defeituoso tem impacto direto no resultado.
-
-Grupo A (alta/média tensão, tarifa binômia) está fora do escopo atual.
+- **Grupo B (baixa tensão)**, o público principal: **B1** residencial, **B2** rural e **B3** demais (comércio, serviços e pequena indústria), com tarifa convencional ou **Tarifa Branca**.
+- **Grupo A (média e alta tensão)**: modalidades **Verde** e **Azul**, com demanda contratada, ultrapassagem e energia reativa excedente.
+- **Mercado Livre de Energia (ACL)**: registro de contratos e comparação com o mercado cativo.
 
 ## Modelo de domínio
 
@@ -50,17 +46,20 @@ Um **Medidor** se vincula a exatamente um alvo — Propriedade, Área **ou** Apa
 
 ## O que o produto entrega hoje
 
-- **Ingestão IoT multiprotocolo** — MQTT, Modbus TCP/RTU, EtherNet/IP, Profibus, PROFINET, RS232 e RS485; amostras (~1/s) agregadas em leituras por minuto com médias ponderadas por tempo.
-- **Consumo e custo** agregados por hora, dia, mês ou ano, em qualquer nível da hierarquia.
-- **Tarifação fiel** — decomposição TUSD + TE com tributos calculados "por dentro", bandeira tarifária vigente, CIP municipal e piso de disponibilidade (30/50/100 kWh conforme mono/bi/trifásico).
-- **Alertas por faixa de potência** — dispara quando a potência ativa sai de `referência ± tolerância%`, com anti-flapping por amostras consecutivas; cada episódio vira um evento histórico com duração e estatísticas.
-- **Tempo real** — leituras, disparos de alerta e notificações entregues ao navegador via SSE.
-- **Relatórios** e exportação de dados pessoais em PDF (portabilidade, Art. 18 LGPD).
-- **Segurança e conformidade** — MFA opcional (TOTP) com step-up na re-inscrição, RBAC mínimo, trilha de auditoria com redação de PII, criptografia de PII em repouso, guard de SSRF nas conexões de saída, consentimento versionado e expurgo automático por retenção. Quatro auditorias completas em 2026-08-05 (OWASP Top 10:2025, LGPD, qualidade e desempenho) e quatro fases dedicadas a remediá-las (10 a 13): os achados 🔴 Crítico e 🟠 Alto estão fechados, e nenhum achado acima de 🟢 Baixo permanece aberto. Laudos em `.agents/docs/2026-08-05-*-audit.md` (o `AUDITORIA_SEGURANCA.md` é o documento histórico anterior, preservado para rastreabilidade).
+- **Ingestão IoT multiprotocolo**: MQTT, Modbus TCP/RTU, EtherNet/IP, PROFINET, RS232 e RS485; amostras (~1/s) agregadas em leituras por minuto com médias ponderadas por tempo. O **PROFIBUS** é um stub deliberado: aceito no cadastro, não conecta. Só o MQTT é exercitado de ponta a ponta, pelo simulador.
+- **Consumo e custo** em qualquer nível da hierarquia, por minuto, hora, dia, mês ou ano.
+- **Tarifação fiel**: decomposição TUSD + TE com tributos calculados "por dentro", bandeira tarifária sincronizada com a fonte oficial, CIP municipal e piso de disponibilidade (30/50/100 kWh conforme mono/bi/trifásico). Tarifas vêm de carga inicial (seed), sem atualização automática.
+- **Comparações e planejamento**: Tarifa Branca, Mercado Livre, comparação de dois períodos, simulação de custo e metas anuais com alerta.
+- **Alertas** por faixa de potência (com anti-flapping por amostras consecutivas e histórico de episódios) e de ultrapassagem de demanda.
+- **Tempo real**: leituras, disparos de alerta e notificações entregues ao navegador via SSE.
+- **Relatórios** em PDF ou CSV, sob demanda ou agendados por e-mail.
+- **Segurança e conformidade**: verificação em duas etapas (TOTP), sessões ativas, RBAC mínimo, trilha de auditoria com redação de PII, criptografia de PII em repouso, guard de SSRF nas conexões de saída, consentimento versionado, exportação dos dados pessoais e expurgo automático por retenção. Os laudos de auditoria ficam em `.agents/docs/*-audit.md`; o que falta tratar está no roadmap.
 - **Simulador de dispositivos IoT** (`iot-simulator/`) e seed de demonstração, para operar o produto ponta a ponta sem hardware físico.
 
 ## Estágio
 
-Projeto **solo, maduro e em evolução** — não é greenfield. O backend tem 16 módulos de domínio, a suíte de testes cobre unidade, integração HTTP e E2E (Playwright), e o CI roda 15 jobs com gates de lint, build, teste, `npm audit` e secret scanning (gitleaks) para os três pacotes. As decisões estruturais já estão tomadas e registradas em `.agents/docs/adr/` (8 ADRs); o que permanece em aberto está em `07-decisoes-em-aberto.md`.
+Projeto **solo, maduro e em evolução**, não é greenfield. Está **em produção como demonstração permanente** (sem operação comercial nem titulares reais), numa VPS no Brasil, com um ambiente de staging separado (`.agents/docs/DEPLOY.md`).
 
-As Fases 1–13 do `.agents/docs/roadmap.md` estão concluídas. O produto está **no gate de go-live**: o código exigido pela ADR-0008 para expor o ambiente publicamente está pronto (gates #1–#5), e o que falta é infraestrutura e operação — provisionamento, backup testado e rotação de chaves de produção (Fase 13.5). Nenhum artefato de deploy existe no repositório ainda.
+O backend é um monólito modular, com um diretório por domínio. A suíte cobre unidade, integração HTTP e E2E (Playwright). O CI roda o mesmo script do CI local, mais E2E, secret scanning (gitleaks), CodeQL e revisão de dependências. As decisões estruturais estão registradas em `.agents/docs/adr/` (índice em `.agents/docs/README.md`); o que permanece em aberto está em `07-decisoes-em-aberto.md`.
+
+O andamento das fases está em `.agents/docs/roadmap.md`: concluídas as Fases 1–30, 32 e 33; a Fase 31 está adiada; faltam as Fases 34–36 (endurecimento de segurança, ingestão e qualidade). Não há aplicativo móvel.

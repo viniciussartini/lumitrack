@@ -759,6 +759,20 @@ Vale para o Caminho B, a cada merge de `staging` em `main` (o equivalente do Cam
 4. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend npm run db:seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
 5. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
 
+### Sites adicionais no mesmo Caddy
+
+O Caddy importa todo `*.caddy` da pasta apontada por `CADDY_SITES_DIR`, definida em `deploy/.env`. Sem a variável, a montagem usa `deploy/caddy-sites/`, vazia, e só o LumiTrack é servido. Não edite o `Caddyfile` nem o `docker-compose.yml` no servidor: o `update-production.sh` aborta com alteração não commitada.
+
+- A pasta fica fora do repositório, com leitura para "outros" (`755` na pasta, `644` nos arquivos): o Caddy roda sem `DAC_OVERRIDE`.
+- O Caddy não relê os arquivos sozinho. Depois de mudar um site, valide com `docker compose --env-file deploy/.env exec caddy caddy validate --config /etc/caddy/Caddyfile` e, passando, rode o mesmo comando com `reload` no lugar de `validate`.
+- Um erro de sintaxe em qualquer arquivo importado impede o Caddy de subir e derruba todos os sites, inclusive o LumiTrack. Valide antes de rodar o deploy.
+
+**Transição única, em servidor que já editou os dois arquivos à mão.** Faça antes do primeiro deploy com este suporte, nesta ordem, como o usuário de serviço:
+
+1. Acrescente em `deploy/.env` (ignorado pelo git) a linha `CADDY_SITES_DIR=` com a pasta que os sites já usam.
+2. Descarte as duas edições locais com `git checkout -- deploy/Caddyfile docker-compose.yml`. O contêiner em execução continua servindo tudo até ser recriado.
+3. Rode o `update-production.sh` em seguida, sem recriar o Caddy entre os passos: ele atualiza o código e recria o Caddy já com a pasta montada.
+
 ## Rollback
 
 Depois de uma promoção que traz o código novo, **o caminho de volta é corrigir para frente**. Os valores novos de `audit_action` (`REPORT_GENERATE`, `SESSION_REVOKE`, `REVOKED_TOKEN_USE`) e as propriedades do Grupo A com `billingClass` nulo não são lidos pelo backend antigo, então voltar só a aplicação deixa de ser seguro assim que o código novo grava. Reverter a aplicação vale apenas antes de qualquer gravação nova.
@@ -768,8 +782,8 @@ Depois de uma promoção que traz o código novo, **o caminho de volta é corrig
 ```bash
 git log --oneline -5 # identificar o commit anterior
 git checkout <sha-anterior>
-docker compose build backend simulator
-docker compose up -d
+docker compose --env-file deploy/.env build backend simulator
+docker compose --env-file deploy/.env up -d
 ```
 
 No Caminho A, o rollback é o botão de *rollback* do próprio Render (reimplanta o deploy anterior) — a mesma ressalva sobre migrações forward-only continua valendo.

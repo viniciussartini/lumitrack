@@ -7,6 +7,7 @@ import { PropertyRepository } from "@/modules/property/property.repository.js"
 import { PropertyService } from "@/modules/property/property.service.js"
 import { prisma } from "@/shared/database/prisma.js"
 import { encryptMeterCredential } from "@/shared/crypto/meterCredentialEncryption.js"
+import { resolveDemoBroker } from "./constants.js"
 
 const distributorRepository = new DistributorRepository(prisma)
 const propertyRepository = new PropertyRepository(prisma)
@@ -23,21 +24,15 @@ const deviceService = new DeviceService(deviceRepository, areaRepository, proper
 // hostname certo depende da topologia de rede do ambiente: local (backend e
 // simulador no mesmo host) usa "localhost"; VPS via docker-compose (ADR-0017
 // — simulador com rede própria) usa o nome do serviço, "simulator".
-const DEMO_METER_HOST = process.env.DEMO_METER_HOST ?? "localhost"
+const DEMO_BROKER = resolveDemoBroker(process.env)
 const DEMO_METER_PORT = 1883
 
-// Credenciais do broker MQTT do iot-simulator (o broker exige authenticate).
-// Lidas do ambiente do processo de seed, com fallback para os mesmos
-// valores de exemplo do .env.example do simulador — dado sintético de
-// demonstração, não segredo de produção (mesmo espírito do resto deste
-// seed). `prisma.meter.create` é chamado direto (não via MeterRepository)
-// neste script, então a senha precisa ser cifrada aqui mesmo, à mão — sem
-// isso, ficaria em texto claro no banco (MeterRepository cifra
-// automaticamente para todo o resto da aplicação, mas esse caminho de
-// escrita raw do seed passa batido por ele).
+// `prisma.meter.create` é chamado direto (não via MeterRepository) neste
+// script, então a senha precisa ser cifrada aqui: esse caminho de escrita não
+// passa pela cifragem automática do repositório.
 const DEMO_METER_CREDENTIALS = {
-    username: process.env.SIMULATOR_BROKER_USERNAME ?? "sim-demo-user",
-    password: encryptMeterCredential(process.env.SIMULATOR_BROKER_PASSWORD ?? "sim-demo-pass"),
+    username: DEMO_BROKER.username,
+    password: encryptMeterCredential(DEMO_BROKER.password),
 }
 
 type MeterTarget =
@@ -50,7 +45,7 @@ async function createDemoMeter(name: string, topic: string, target: MeterTarget)
         data: {
             name,
             protocol: "MQTT",
-            host: DEMO_METER_HOST,
+            host: DEMO_BROKER.host,
             port: DEMO_METER_PORT,
             topic,
             extra: DEMO_METER_CREDENTIALS,
