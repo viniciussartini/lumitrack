@@ -1,4 +1,5 @@
 {
+  "codeql": ["javascript-typescript"],
   "modulos": [
     {
       "nome": "raiz",

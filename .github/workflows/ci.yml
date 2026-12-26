@@ -13,10 +13,11 @@ on:
     branches: [main, staging]
 
 # Mínimo do 11-seguranca-infraestrutura.md (P0) — nenhum job deste workflow
-# escreve no repositório, comenta em PR ou precisa de qualquer escopo além
-# de ler o código (checkout, npm/docker, upload-artifact — este último usa
-# o ACTIONS_RUNTIME_TOKEN injetado automaticamente, não o GITHUB_TOKEN, e
-# não precisa de permissão extra aqui).
+# escreve no repositório nem comenta em PR, e o padrão é só ler o código
+# (checkout, npm/docker, upload-artifact — este último usa o
+# ACTIONS_RUNTIME_TOKEN injetado automaticamente, não o GITHUB_TOKEN, e não
+# precisa de permissão extra aqui). A única exceção é o job `codeql`, que
+# declara o próprio `security-events: write` para publicar a análise.
 permissions:
   contents: read
 
@@ -30,8 +31,9 @@ jobs:
   # PR) porque os achados já triados (.gitleaks.toml) precisam continuar
   # allowlistados em toda execução, não só na primeira. Imagem oficial do
   # gitleaks, versão fixa — sem Action de terceiro no Marketplace, mesmo
-  # padrão do resto do `ci.yml` (só `actions/*` oficiais).
+  # padrão do resto do `ci.yml` (só actions oficiais do GitHub).
   secret-scan:
+    name: Segredos no código (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,7 +48,7 @@ jobs:
   # build dos quatro pacotes, mais as verificações do kit: os comandos estão em
   # .agents/config/ci-local.json, os mesmos que rodam na máquina.
   verificacao:
-    name: CI local (completa)
+    name: Lint, tipagem, testes e build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -122,6 +124,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/ci-local.md" ]; then cat "$RUNNER_TEMP/ci-local.md" >> "$GITHUB_STEP_SUMMARY"; fi
 
   e2e:
+    name: Testes E2E (Playwright)
     runs-on: ubuntu-latest
     needs: [verificacao]
     services:
@@ -229,10 +232,49 @@ jobs:
           path: /tmp/backend-e2e.log
           retention-days: 7
 
+  # Análise estática de segurança (SAST). Roda também no push para a `main`,
+  # porque o PR precisa da análise da branch de destino para comparar. O job
+  # falha quando a análise não roda; o alerta encontrado aparece em um check
+  # à parte, do próprio code scanning. As linguagens vêm de `codeql` no
+  # ci-local.json.
+  codeql:
+    name: Análise de segurança (CodeQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Ler as linguagens
+        id: config
+        run: echo "linguagens=$(node -p "require('./.agents/config/ci-local.json').codeql.join(',')")" >> "$GITHUB_OUTPUT"
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        if: steps.config.outputs.linguagens != ''
+        with:
+          languages: ${{ steps.config.outputs.linguagens }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        if: steps.config.outputs.linguagens != ''
+
+  # Barra a entrada de dependência com vulnerabilidade conhecida, com o mesmo
+  # corte (`high`) do `npm audit`. A condição fica no passo, e não no job,
+  # porque só há o que comparar num PR e o job `CI` reprova job pulado.
+  dependency-review:
+    name: Vulnerabilidades em dependências novas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5
+        if: github.event_name == 'pull_request'
+        with:
+          fail-on-severity: high
+
   # Único check a marcar como obrigatório na proteção de branch.
   resultado:
     name: CI
-    needs: [secret-scan, verificacao, e2e]
+    needs: [secret-scan, verificacao, e2e, codeql, dependency-review]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
