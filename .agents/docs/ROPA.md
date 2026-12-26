@@ -173,7 +173,7 @@ vínculo a um titular).
 > e a tabela abaixo cobre os dois. A diferença entre eles **não é ter ou não
 > ter operador** — é *quantos*, *onde processam* e *a que têm acesso*:
 >
-> - **Produção** (VPS, São Paulo): um único operador, o **provedor de
+> - **Produção** (VPS no Brasil): um único operador, o **provedor de
 >   infraestrutura**, que processa integralmente no Brasil. Aplicação, banco
 >   e simulador rodam na mesma máquina alugada, sob controle direto do
 >   controlador; o provedor não tem acesso ao conteúdo da aplicação no curso
@@ -195,7 +195,7 @@ vínculo a um titular).
 
 | Operador | Serviço | Ambiente | Dado tratado | País de processamento | DPA assinado | SCC (se fora BR/UE) | Data |
 |---|---|---|---|---|---|---|---|
-| Provedor de infraestrutura (VPS) | Servidor dedicado que hospeda toda a produção (aplicação, banco e simulador na mesma máquina) | **Produção** | Todo o dado da aplicação, em repouso no disco da máquina alugada — sem acesso lógico do provedor no curso normal da operação | **Brasil (São Paulo)** | Não | n/a — processamento nacional | 2026-08-23 |
+| Provedor de infraestrutura (VPS) | Servidor dedicado que hospeda toda a produção (aplicação, banco e simulador na mesma máquina) | **Produção** | Todo o dado da aplicação, em repouso no disco da máquina alugada — sem acesso lógico do provedor no curso normal da operação | **Brasil** | Não | n/a — processamento nacional | 2026-08-23 |
 | Render | Hospedagem da aplicação (API + interface estática) | Staging/validação | Registros de acesso (IP, data/hora, rota) | Estados Unidos | Não | **Não** | 2026-08-09 |
 | Neon | PostgreSQL gerenciado | Staging/validação | Dados sintéticos das contas de demonstração **+ registro de acesso real de visitante** — `audit_logs.ipAddress`/`userAgent` de todo `POST /api/auth/demo-login` (ver item 5), reais e não sintéticos, retidos 730 dias | Estados Unidos | Não | **Não** | 2026-08-09 |
 
@@ -282,22 +282,22 @@ nesta tabela (nunca deixar o "S/N" desatualizado).
 **Revisada em 2026-08-23 (ADR-0012, e novamente pela ADR-0014): dois
 ambientes, duas conclusões diferentes — e a segunda agora é permanente.**
 
-A decisão original (ADR-0008, issue #158) hospedava tudo em São Paulo e
+A decisão original (ADR-0008, issue #158) hospedava tudo no Brasil e
 podia afirmar que não havia transferência internacional por inexistência do
 fato gerador. A demo pública foi para free tier fora do Brasil em
 2026-08-09 (ADR-0010, Render + Neon), e a afirmação deixou de ser
 verdadeira **para o ambiente publicado então**. A Fase 13.7 (ADR-0012,
 2026-08-23) não desfez isso — em vez disso, separou os dois papéis em
-ambientes distintos: a **produção** (VPS Hostinger, São Paulo,
+ambientes distintos: a **produção** (VPS no Brasil,
 `lumitrack.app.br`) retoma a conclusão da ADR-0008 na íntegra; o
 **staging/validação** (Render + Neon, mesma infraestrutura de antes)
 continua com a exposição da ADR-0010, agora permanentemente, não como
 estado transitório.
 
-### Produção (VPS Hostinger, São Paulo)
+### Produção (VPS no Brasil)
 
 Não há transferência internacional. Aplicação, banco de dados e simulador
-rodam na mesma máquina, sob controle direto do controlador, em São Paulo.
+rodam na mesma máquina, sob controle direto do controlador, no Brasil.
 As SCCs da ANPD (Res. CD/ANPD 19/2024) não se aplicam por inexistência do
 fato gerador — nenhum dado sai do país.
 

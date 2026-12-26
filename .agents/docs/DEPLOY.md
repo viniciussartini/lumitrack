@@ -4,10 +4,10 @@
 
 ## Dois ambientes
 
-| | **Produção — VPS Hostinger** | **Staging/integração — Render + Neon** |
+| | **Produção — VPS** | **Staging/integração — Render + Neon** |
 |---|---|---|
 | **Branch** | `main` | `staging` |
-| **Onde** | Máquina única, São Paulo | Render + Neon (EUA), free tier |
+| **Onde** | Máquina única, no Brasil | Render + Neon (EUA), free tier |
 | **Decisão** | [ADR-0008](adr/0008-hospedagem-brasil-oracle-always-free.md) + [ADR-0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md) + [ADR-0012](adr/0012-separacao-producao-vps-staging-render-neon.md) | [ADR-0010](adr/0010-demo-publica-free-tier-render-neon.md), continua vigente com o escopo redefinido pela ADR-0012 |
 | **Artefatos** | `docker-compose.yml`, `deploy/Caddyfile`, `deploy/provision-vm.sh`, scripts de backup | `render.yaml`, `Dockerfile` (raiz), `deploy/demo-entrypoint.sh` |
 | **Para quê** | O produto real — o que fica acessível ao público como "o LumiTrack" | Validação online de cada PR antes de chegar em produção; também onde a demo de portfólio permanece enquanto a VPS estabiliza |
@@ -25,7 +25,7 @@ Esta seção existe porque o Caminho B (a VPS) foi executado, na prática, por a
 - **Terminal:** a janela de texto onde você digita comandos em vez de clicar em botões. No Mac é o app "Terminal"; no Windows, o PowerShell ou o WSL; no Linux, qualquer emulador de terminal. Todo bloco de código cinza neste documento é algo para **colar dentro de um terminal e apertar Enter**.
 - **SSH:** o protocolo que permite abrir um terminal *dentro* de outro computador (a VPS), pela internet, de forma cifrada. `ssh usuario@ip-da-vm` abre uma sessão de terminal na VPS — a partir daquele momento, todo comando que você digitar roda **lá**, não no seu computador. É assim que se administra um servidor sem monitor nem teclado físico.
 - **Chave SSH em vez de senha:** um par de arquivos (uma chave pública, que fica no servidor, e uma chave privada, que fica só no seu computador e nunca deve ser copiada para lugar nenhum) que substitui a senha para provar "sou eu". É mais seguro porque não pode ser adivinhada por tentativa e erro — por isso um dos primeiros passos deste guia é desligar login por senha (passo 2).
-- **VPS ("Virtual Private Server"):** um computador que você aluga, ligado 24h, com IP público fixo — diferente do seu computador pessoal, que não é feito para ficar acessível pela internet o tempo todo. É "seu", mas alguém mais (a Hostinger, no seu caso) cuida do hardware físico.
+- **VPS ("Virtual Private Server"):** um computador que você aluga, ligado 24h, com IP público fixo — diferente do seu computador pessoal, que não é feito para ficar acessível pela internet o tempo todo. É "seu", mas alguém mais (o provedor) cuida do hardware físico.
 - **`.env` e segredo (*secret*):** um arquivo de texto simples (`chave=valor`, uma por linha) com as configurações e senhas que um programa lê ao iniciar. Nunca vai para o Git (por isso `.env` está no `.gitignore` e só o `.env.example` — sem valores reais — é versionado). "Segredo" = qualquer valor desse arquivo que, se vazar, dá acesso a alguma coisa (senha de banco, chave de criptografia, token de API). A regra de ouro deste guia: **todo segredo é gerado dentro da própria VPS, com um comando, e nunca digitado, colado ou enviado por fora dela** — inclusive nesta conversa com o Claude Code, que nunca vê o valor real de um segredo seu.
 - **Docker / container:** um jeito de empacotar um programa junto com tudo que ele precisa para rodar (bibliotecas, versão exata da linguagem), isolado do resto do sistema. Um "container" é uma instância rodando desse pacote. O LumiTrack roda como 5 containers (backend, banco de dados, simulador de medidores, Caddy, Uptime Kuma) orquestrados juntos pelo `docker-compose.yml` — o comando `docker compose up -d <nome>` liga um container, `docker compose logs <nome>` mostra o que ele andou "dizendo".
 - **Domínio e DNS:** o domínio (ex.: `<seu-dominio-real>`) é o nome amigável; o DNS é a "lista telefônica" que traduz esse nome para o IP numérico real da VPS. Sem essa tradução configurada, digitar o domínio não leva a lugar nenhum — é o assunto da seção "Comprar o domínio e apontar o DNS" mais abaixo.
@@ -253,7 +253,7 @@ Houve, até 2026-08-23, dois mecanismos mantendo este ambiente acordado 24/7 (um
 
 ---
 
-# Caminho B — self-hosted (produção, VPS Hostinger)
+# Caminho B — self-hosted (produção, VPS)
 
 > **Quando usar:** é a produção real, branch `main` (Fase 13.7, ADR-0012). Restaura a conclusão de conformidade da ADR-0008 — processamento exclusivamente no Brasil, sem operador estrangeiro, sem transferência internacional.
 
@@ -653,7 +653,7 @@ Consultar depois: `SELECT query, calls, mean_exec_time, total_exec_time FROM pg_
 Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a UI com frequência — o que não muda é o conceito.
 
 1. **Escolher e registrar o domínio.** Em [registro.br](https://registro.br) (para `.com.br`/`.app.br` — mais barato e mais simples para um projeto brasileiro que já processa dado exclusivamente no Brasil, em produção): crie uma conta, pesquise o nome desejado, escolha a terminação (`.com.br` é a mais reconhecida; `.app.br` é mais específico e mais barato), e finalize a compra. Leva minutos; o domínio fica ativo quase na hora.
-2. **Achar o IP da VPS.** É o mesmo IP que você usa para `ssh <usuario>@<ip-da-vm>` — no hPanel da Hostinger, também aparece no painel do servidor ("IP Address"). Se a VPS tiver IPv6, ele também aparece lá (`ip -6 addr show scope global` na própria VPS mostra o endereço). Guarde os dois (v4 e v6, se houver) — vai precisar deles no próximo passo. **Trate o IP como informação sensível na prática, não só o segredo em si**: não é preciso escondê-lo de você mesmo, mas evite colar em lugar público (issue do GitHub, chat aberto) sem necessidade — é o alvo de qualquer tentativa de acesso direto à máquina.
+2. **Achar o IP da VPS.** É o mesmo IP que você usa para `ssh <usuario>@<ip-da-vm>` — no painel do provedor, também aparece no painel do servidor ("IP Address"). Se a VPS tiver IPv6, ele também aparece lá (`ip -6 addr show scope global` na própria VPS mostra o endereço). Guarde os dois (v4 e v6, se houver) — vai precisar deles no próximo passo. **Trate o IP como informação sensível na prática, não só o segredo em si**: não é preciso escondê-lo de você mesmo, mas evite colar em lugar público (issue do GitHub, chat aberto) sem necessidade — é o alvo de qualquer tentativa de acesso direto à máquina.
 3. **Apontar o DNS.** No painel do registro.br, entre no domínio e procure "Editar Zona"/"Modo Avançado" (o nome exato varia). Crie três registros — o campo "Nome"/"Host" fica **em branco** para o domínio raiz:
    - **A**, nome em branco, apontando para o **IPv4** da VPS.
    - **AAAA**, nome em branco, apontando para o **IPv6** da VPS, se ela tiver um — sem esse registro, visitantes com internet só-IPv6 não conseguem alcançar o site.

@@ -62,7 +62,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0009-observabilidade-uptime-kuma-autohospedado.md` | Uptime Kuma auto-hospedado (Caminho B) | aceita |
 | `0010-demo-publica-free-tier-render-neon.md` | Demo pública em Render + Neon, escopo restrito a demonstração (Caminho A) | aceita |
 | `0011-keep-alive-monitor-externo-uptimerobot.md` | Keep-alive da demo via UptimeRobot (monitor externo); o raciocínio sobre ping externo e transferência internacional segue como precedente | substituída pela 0013 |
-| `0012-separacao-producao-vps-staging-render-neon.md` | Separação de ambientes — produção na VPS Hostinger (`main`), Render+Neon rebaixado a staging (`staging`) | aceita |
+| `0012-separacao-producao-vps-staging-render-neon.md` | Separação de ambientes — produção na VPS (`main`), Render+Neon rebaixado a staging (`staging`) | aceita |
 | `0013-fim-do-keep-alive-staging-hiberna-por-desenho.md` | Fim do keep-alive — o staging hiberna por desenho | aceita |
 | `0014-ambientes-permanentemente-demonstracao.md` | Ambientes permanentemente de demonstração — nunca dado real de titular; `REGISTRATION_ENABLED` com default `false` | aceita |
 | `0015-monitor-externo-producao-vps.md` | Monitor externo de disponibilidade para a produção (VPS) — `/health` exposto via Caddy | aceita |

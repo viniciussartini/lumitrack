@@ -2,7 +2,7 @@
 # deploy/provision-vm.sh
 #
 # Provisionamento inicial de uma VM Ubuntu 24.04 LTS com datacenter no
-# Brasil (já rodou em Oracle Cloud Always Free; hoje roda em VPS Hostinger,
+# Brasil (já rodou em Oracle Cloud Always Free; hoje roda em VPS,
 # ADR-0012 — o script é genérico, não depende do provedor) para rodar o
 # stack via Docker Compose. Rodar UMA VEZ, manualmente, via SSH na VM já
 # criada — este script não cria a VM em si (isso é console/CLI do provedor,

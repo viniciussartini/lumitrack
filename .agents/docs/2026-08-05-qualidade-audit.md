@@ -64,7 +64,7 @@ Há também **drift de documentação viva relevante**: `10-design-system.md` de
 
 ### Q-01 · Bug de lógica — `Rs485Connection` quebra frames por caractere
 **Tipo:** bug funcional · **Severidade:** Alto
-**Arquivo:** `/home/viniciussartini/Development/lumitrack/backend/src/modules/iot/iot-worker/protocols/ModbusTcpConnection.ts:626`
+**Arquivo:** `backend/src/modules/iot/iot-worker/protocols/ModbusTcpConnection.ts:626`
 
 ```ts
 // Rs485Connection.connect(), linha 626
@@ -105,7 +105,7 @@ Isto explica mecanicamente Q-05, Q-06, Q-11 e boa parte de Q-13/Q-14: são exata
 
 ### Q-03 · CI e Dependabot ignoram o pacote `iot-simulator/` inteiro
 **Tipo:** gate de CI · **Severidade:** Alto
-**Arquivos:** `/home/viniciussartini/Development/lumitrack/.github/workflows/ci.yml` (jobs: `frontend-*`, `backend-*`, `e2e`) · `/home/viniciussartini/Development/lumitrack/.github/dependabot.yml:4,24,37`
+**Arquivos:** `.github/workflows/ci.yml` (jobs: `frontend-*`, `backend-*`, `e2e`) · `.github/dependabot.yml:4,24,37`
 
 O `03-arquitetura.md:35-39` estabelece `iot-simulator/` como um dos três pacotes independentes do monorepo, "cada um com seu próprio `package.json`, lint e testes". Ele tem de fato **14 arquivos de teste** (`broker.test.ts`, `simulationEngine.test.ts`, `signalGenerator.test.ts`, `deviceRunner.test.ts`, `store.test.ts`, as 3 suítes de rotas, `useNetworks.test.tsx`, `useLiveStatus.test.ts`, …). Nenhum deles roda em CI.
 
@@ -120,7 +120,7 @@ Consequências concretas:
 
 ### Q-04 · 22 non-null assertions sobre dados vindos do banco no caminho de conexão IoT
 **Tipo:** tipagem insegura / falha aberta · **Severidade:** Alto
-**Arquivo:** `/home/viniciussartini/Development/lumitrack/backend/src/modules/iot/iot-worker/IoTConnectionManager.ts:62-250` (`config.host!` em `:72,:93,:138,:181`; `config.port!` em `:73,:94`; `config.address!` em `:95,:114,:162,:215,:234`; entre outras)
+**Arquivo:** `backend/src/modules/iot/iot-worker/IoTConnectionManager.ts:62-250` (`config.host!` em `:72,:93,:138,:181`; `config.port!` em `:73,:94`; `config.address!` em `:95,:114,:162,:215,:234`; entre outras)
 
 `MeterConnectionConfig` (`:44-52`) tipa `host`, `port`, `topic` e `address` corretamente como anuláveis — é o que o Prisma devolve. `createConnection` então **anula essa informação com `!`** em cada branch. O TypeScript para de reclamar, mas em runtime um `Meter` MQTT gravado sem `topic` (ou um MODBUS_TCP sem `host`) produz `undefined` dentro do adaptador, que tentará conectar em `undefined:undefined`.
 
@@ -241,7 +241,7 @@ A causa não é descuido isolado: **o tema Tailwind mapeia cores, fontes, raio e
 ---
 
 ### Q-12 · Código morto — variante `header` do `UserMenu` sem consumidor de produção
-**Tipo:** código morto · **Arquivo:** `/home/viniciussartini/Development/lumitrack/frontend/src/components/layout/UserMenu.tsx:22, 86-119`
+**Tipo:** código morto · **Arquivo:** `frontend/src/components/layout/UserMenu.tsx:22, 86-119`
 
 `variant` tem default `"header"` (`:22`), mas o **único** call site de produção é `components/layout/Sidebar.tsx:100`, que passa `variant="sidebar"`. A Fase 6 (#135/#136) moveu o menu para o rodapé da sidebar e o `Header.test.tsx:100` chega a asseverar que o Header *não* renderiza mais o `UserMenu`. O ramo `:86-119` — que concentra 4 das ocorrências de token pré-Industry do Q-10 — é inalcançável.
 
@@ -350,7 +350,7 @@ Todos usam `tseslint.configs.recommended` (sem type info). Isso desliga, entre o
 
 ### Q-21 · Doc drift — `10-design-system.md` descreve como pendente o que já foi feito, e omite o que falta
 **Tipo:** drift de documentação viva · **Severidade:** Médio
-**Arquivo:** `/home/viniciussartini/Development/lumitrack/.agents/context/10-design-system.md:30, 43`
+**Arquivo:** `.agents/context/10-design-system.md:30, 43`
 
 Linha 30 (tabela de bundle vigente): *"Chrome do app logado (sidebar, topbar) … `components/layout/` — **ainda não migrado**, ver aviso abaixo"*.
 Linha 43: *"**Divergência conhecida que resta:** `components/layout/Sidebar.tsx` e `Header.tsx` (mais o `bg-slate-50` de `AppShell.tsx`) ainda usam os tokens pré-Industry … Endereçado na **Fase 6** (issues #135 e #136)."*
@@ -369,7 +369,7 @@ Um agente que consultar o `10` antes de trabalhar em UI vai evitar tocar em `Sid
 
 ### Q-22 · Doc drift — `03-arquitetura.md` lista 4 das 7 ADRs
 **Tipo:** drift de documentação viva · **Severidade:** Médio
-**Arquivo:** `/home/viniciussartini/Development/lumitrack/.agents/context/03-arquitetura.md:75-81`
+**Arquivo:** `.agents/context/03-arquitetura.md:75-81`
 
 A seção "ADRs já tomadas" para em `0004`. Existem em `.agents/docs/adr/`: `0005-industry-como-design-system.md`, `0006-migracao-incremental-por-fase.md` e `0007-bandeira-tarifaria-fonte-oficial-aneel.md`. A ADR-0007 é particularmente relevante para o `03`, porque introduz uma **dependência externa (ANEEL) no caminho do cálculo de custo (RF13)** — exatamente o tipo de decisão que a seção "Considerações de System Design" do próprio `03` manda registrar.
 
@@ -379,7 +379,7 @@ A seção "ADRs já tomadas" para em `0004`. Existem em `.agents/docs/adr/`: `00
 
 ### Q-23 · Doc drift — `04-tech-stack.md` desatualizado em relação ao `package.json`
 **Tipo:** drift de documentação viva · **Severidade:** Médio
-**Arquivo:** `/home/viniciussartini/Development/lumitrack/.agents/context/04-tech-stack.md:5`
+**Arquivo:** `.agents/context/04-tech-stack.md:5`
 
 O documento se autodeclara fonte fiel (`:3`: *"Reflete o que está de fato em `package.json` — não um plano"*). Ausentes da lista de frontend, presentes em `frontend/package.json`:
 

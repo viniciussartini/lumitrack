@@ -592,7 +592,7 @@ Checklist de `.env` de produção (documentado por completo no bloco final de [`
 | `JWT_SECRET` + as 5 chaves de criptografia | regeradas | Nunca reaproveitar os valores do `.env.example` |
 | `SMTP_*` | sandbox / não contratado | Consequência aceita: "esqueci minha senha" não é funcional na demo pública |
 
-Procedimento completo de deploy (os dois ambientes: produção self-hosted no Brasil e staging/demo pública em free tier), checklist de variáveis, backup e rotação: `.agents/docs/DEPLOY.md`. Decisões de hospedagem: `.agents/docs/adr/0012-separacao-producao-vps-staging-render-neon.md` (topologia vigente de produção — VPS própria em São Paulo, retomando a conclusão de conformidade de `.agents/docs/adr/0008-hospedagem-brasil-oracle-always-free.md`) e `.agents/docs/adr/0010-demo-publica-free-tier-render-neon.md` (staging/demo pública, escopo redefinido pela ADR-0012).
+Procedimento completo de deploy (os dois ambientes: produção self-hosted no Brasil e staging/demo pública em free tier), checklist de variáveis, backup e rotação: `.agents/docs/DEPLOY.md`. Decisões de hospedagem: `.agents/docs/adr/0012-separacao-producao-vps-staging-render-neon.md` (topologia vigente de produção — VPS própria no Brasil, retomando a conclusão de conformidade de `.agents/docs/adr/0008-hospedagem-brasil-oracle-always-free.md`) e `.agents/docs/adr/0010-demo-publica-free-tier-render-neon.md` (staging/demo pública, escopo redefinido pela ADR-0012).
 
 ## Variáveis de ambiente
 
