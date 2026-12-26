@@ -11,7 +11,7 @@
 # BACKUP_ENCRYPTION_PUBLIC_KEY) e `age` instalado (deploy/provision-vm.sh já
 # instala). A chave PRIVADA correspondente nunca deve estar na VM — sem
 # ela, um backup vazado não expõe e-mail/nome/hash de senha/IP em texto
-# claro; procedimento de restauração testada em .claude/docs/DEPLOY.md.
+# claro; procedimento de restauração testada em .agents/docs/DEPLOY.md.
 
 set -euo pipefail
 
@@ -65,5 +65,5 @@ echo "==> Removendo dumps com mais de $RETENTION_DAYS dias..."
 find "$BACKUP_DIR" \( -name "lumitrack-*.sql.gz.age" -o -name "lumitrack-*.sql.gz" \) -mtime "+$RETENTION_DAYS" -print -delete
 
 echo "==> Backup concluído. Lembrete: um backup nunca restaurado não é um backup —"
-echo "    procedimento de restauração testada em .claude/docs/DEPLOY.md e"
+echo "    procedimento de restauração testada em .agents/docs/DEPLOY.md e"
 echo "    registro em deploy/BACKUP-RESTORE-LOG.md."

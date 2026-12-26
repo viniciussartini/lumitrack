@@ -199,10 +199,16 @@ reportScheduleScheduler.start()
  */
 const app = createApp({ processor, userEventHub, alertEvaluator, notificationStore })
 
+// Os logs de subida usam o endereço que o servidor abriu e um rótulo fixo por ambiente, sem
+// repassar ao log nenhum valor lido das variáveis de ambiente.
+const environmentLabels = { development: "desenvolvimento", production: "produção", test: "teste" }
+
 const server = app.listen(env.PORT, () => {
-    logger.info(`LumiTrack API rodando em http://localhost:${env.PORT}`)
-    logger.info(`Ambiente: ${env.NODE_ENV}`)
-    logger.info(`Health: http://localhost:${env.PORT}/health`)
+    const address = server.address()
+    const port = typeof address === "object" && address !== null ? address.port : "?"
+    logger.info(`LumiTrack API rodando em http://localhost:${port}`)
+    logger.info(`Ambiente: ${environmentLabels[env.NODE_ENV]}`)
+    logger.info(`Health: http://localhost:${port}/health`)
 
     // app.listen espera um callback () => void — a inicialização pós-boot é
     // async, então roda numa IIFE com catch explícito em vez de deixar a

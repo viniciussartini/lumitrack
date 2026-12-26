@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node .agents/hooks/sessao.mjs cursor"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node .agents/hooks/guard-shell.mjs cursor",
+        "failClosed": true
+      }
+    ],
+    "beforeReadFile": [
+      {
+        "command": "node .agents/hooks/guard-arquivos.mjs cursor",
+        "failClosed": true
+      }
+    ],
+    "preToolUse": [
+      {
+        "matcher": "Read|Grep|Write|Delete",
+        "command": "node .agents/hooks/guard-arquivos.mjs cursor",
+        "failClosed": true
+      }
+    ]
+  }
+}

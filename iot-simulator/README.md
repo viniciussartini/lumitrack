@@ -164,11 +164,11 @@ Erros seguem o formato `{ status: "error", message, issues? }` — `422` para co
 
 ### Segurança e perímetro
 
-Endurecido na issue [#180](https://github.com/viniciussartini/lumitrack/issues/180), que fechou o achado `[MÉDIA]` do laudo de segurança "`iot-simulator` exposto sem autenticação, sem helmet e sem rate limit; broker MQTT anônimo em `0.0.0.0`" e é um dos gates de go-live da [ADR-0008](../.claude/docs/adr/0008-hospedagem-brasil-oracle-always-free.md).
+Endurecido na issue [#180](https://github.com/viniciussartini/lumitrack/issues/180), que fechou o achado `[MÉDIA]` do laudo de segurança "`iot-simulator` exposto sem autenticação, sem helmet e sem rate limit; broker MQTT anônimo em `0.0.0.0`" e é um dos gates de go-live da [ADR-0008](../.agents/docs/adr/0008-hospedagem-brasil-oracle-always-free.md).
 
 - **Token de API** (`SIMULATOR_API_TOKEN`) — comparação em **tempo constante** (`timingSafeEqual`, `src/api/middlewares/apiToken.ts`), mesmo padrão do `backend/src/shared/security/csrf.ts`.
 - **Autenticação MQTT obrigatória** — o hook `authenticate` do `aedes` (`src/broker/broker.ts`) recusa qualquer cliente sem `BROKER_USERNAME`/`BROKER_PASSWORD` corretos (também comparação em tempo constante), incluindo o **publisher interno da própria simulação**. Antes da #180 o broker aceitava qualquer cliente anônimo.
-- **Sem ACL por tópico** — quem passa pela autenticação pode publicar em qualquer tópico. Decisão deliberada de YAGNI (`.claude/project_context/06-code-quality-standards.md`): há um único broker embutido e um único consumidor de confiança (o backend real); desenhar permissão por tópico sem um segundo consumidor seria complexidade sem necessidade real.
+- **Sem ACL por tópico** — quem passa pela autenticação pode publicar em qualquer tópico. Decisão deliberada de YAGNI (`.agents/context/06-code-quality-standards.md`): há um único broker embutido e um único consumidor de confiança (o backend real); desenhar permissão por tópico sem um segundo consumidor seria complexidade sem necessidade real.
 - **Bind em `127.0.0.1`** por padrão, tanto na API quanto no broker — **nunca altere isso fora de uma máquina de demonstração isolada**.
 - **Rate limit** — 300 requisições / 15 min por IP (`src/shared/rateLimiter.ts`), desligado só em `NODE_ENV=test`. Fixo (não configurável por env como no backend real): é ferramenta de dev local com um único operador, não precisa da tunabilidade de um serviço multi-tenant exposto.
 - **helmet com CSP restritiva** — `default-src 'none'`, `frame-ancestors 'none'`: a API é JSON+SSE pura, nunca serve HTML sob essa origem, mesma postura do `backend/src/app.ts`.
@@ -399,7 +399,7 @@ No CI (`.github/workflows/ci.yml`), o `iot-simulator` tem os mesmos 4 jobs bloqu
 ## Referências
 
 - [`server/README.md`](server/) — guia rápido específico do processo `server` (subconjunto deste documento, mantido por conveniência de quem só abre aquele diretório).
-- [`.claude/docs/roadmap.md`](../.claude/docs/roadmap.md) — Fase 13.5 (documentação pública) e o histórico de fases que endureceram este pacote (Fase 10, issue #161: gates de CI; Fase 13, issue #180: perímetro).
-- [`.claude/docs/adr/0008-hospedagem-brasil-oracle-always-free.md`](../.claude/docs/adr/0008-hospedagem-brasil-oracle-always-free.md) — por que o simulador roda co-locado com o backend em produção, com o broker preso a `127.0.0.1`.
-- [`.claude/docs/adr/0010-demo-publica-free-tier-render-neon.md`](../.claude/docs/adr/0010-demo-publica-free-tier-render-neon.md) — na demo pública o simulador roda **no mesmo container** do backend (o provedor não expõe TCP bruto entre serviços) e recria seus devices no boot via `DEMO_BOOTSTRAP_ENABLED`.
-- [`.claude/docs/2026-08-05-seguranca-audit.md`](../.claude/docs/2026-08-05-seguranca-audit.md) — achado de origem do endurecimento de perímetro (issue #180).
+- [`.agents/docs/roadmap.md`](../.agents/docs/roadmap.md) — Fase 13.5 (documentação pública) e o histórico de fases que endureceram este pacote (Fase 10, issue #161: gates de CI; Fase 13, issue #180: perímetro).
+- [`.agents/docs/adr/0008-hospedagem-brasil-oracle-always-free.md`](../.agents/docs/adr/0008-hospedagem-brasil-oracle-always-free.md) — por que o simulador roda co-locado com o backend em produção, com o broker preso a `127.0.0.1`.
+- [`.agents/docs/adr/0010-demo-publica-free-tier-render-neon.md`](../.agents/docs/adr/0010-demo-publica-free-tier-render-neon.md) — na demo pública o simulador roda **no mesmo container** do backend (o provedor não expõe TCP bruto entre serviços) e recria seus devices no boot via `DEMO_BOOTSTRAP_ENABLED`.
+- [`.agents/docs/2026-08-05-seguranca-audit.md`](../.agents/docs/2026-08-05-seguranca-audit.md) — achado de origem do endurecimento de perímetro (issue #180).

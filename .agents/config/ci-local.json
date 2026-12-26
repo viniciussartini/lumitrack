@@ -1,0 +1,61 @@
+{
+  "codeql": ["javascript-typescript"],
+  "modulos": [
+    {
+      "nome": "raiz",
+      "diretorio": ".",
+      "comandos": {
+        "instalacao": "npm ci",
+        "formatacao": "npm run format:check",
+        "lint": false,
+        "tipagem": false,
+        "arquitetura": false,
+        "testes": false,
+        "dependencias": false,
+        "build": false
+      }
+    },
+    {
+      "nome": "backend",
+      "diretorio": "backend",
+      "comandos": {
+        "instalacao": "npm ci && npx prisma generate",
+        "formatacao": "npm run format:check",
+        "lint": "npm run lint",
+        "tipagem": "npx tsc --noEmit",
+        "arquitetura": "npm run depcruise",
+        "testes": "npm test",
+        "dependencias": "npm audit --omit=dev --audit-level=high",
+        "build": "npm run build"
+      }
+    },
+    {
+      "nome": "frontend",
+      "diretorio": "frontend",
+      "comandos": {
+        "instalacao": "npm ci",
+        "formatacao": "npm run format:check",
+        "lint": "npm run lint",
+        "tipagem": "npx tsc -b",
+        "arquitetura": "npm run depcruise",
+        "testes": "npm test",
+        "dependencias": "npm audit --audit-level=high",
+        "build": "npm run build"
+      }
+    },
+    {
+      "nome": "iot-simulator",
+      "diretorio": "iot-simulator",
+      "comandos": {
+        "instalacao": "npm ci",
+        "formatacao": "npm run format:check -w server -w ui",
+        "lint": "npm run lint -w server -w ui",
+        "tipagem": "npx tsc --noEmit -p server && npx tsc -b ui",
+        "arquitetura": "npm run depcruise -w server -w ui",
+        "testes": "npm test -w server -w ui",
+        "dependencias": "npm audit --omit=dev --audit-level=high -w server -w ui",
+        "build": "npm run build -w server -w ui"
+      }
+    }
+  ]
+}

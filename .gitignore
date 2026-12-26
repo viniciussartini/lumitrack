@@ -44,4 +44,4 @@ Thumbs.db
 npm-debug.log*
 
 # Log de implementação (uso interno, não versionado)
-.claude/docs/IMPLEMENTATION_LOG.md
+.agents/docs/IMPLEMENTATION_LOG.md

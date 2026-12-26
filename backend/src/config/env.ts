@@ -256,7 +256,7 @@ export const envSchema = z
         // `meter_readings` em escala de produção, sim (medido em ~48s contra
         // uma massa sintética de 5,7M linhas com a linha de 9 colunas, e em
         // 97-104s com as 22 grandezas por fase — ver
-        // `.claude/docs/2026-10-13-baseline-desempenho-meter-readings.md`).
+        // `.agents/docs/2026-10-13-baseline-desempenho-meter-readings.md`).
         // Com a linha larga, o default de 120s deixa só ~1,15-1,24× de folga
         // sobre o pior caso (tabela inteira); o expurgo em lotes é o que
         // devolve a margem (ADR-0027).

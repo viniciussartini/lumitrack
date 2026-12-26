@@ -1,5 +1,5 @@
-# Orquestração de produção da Fase 13.5 (go-live) — ver .claude/docs/DEPLOY.md
-# para o passo a passo completo e .claude/docs/adr/0008-hospedagem-brasil-oracle-always-free.md
+# Orquestração de produção da Fase 13.5 (go-live) — ver .agents/docs/DEPLOY.md
+# para o passo a passo completo e .agents/docs/adr/0008-hospedagem-brasil-oracle-always-free.md
 # para a topologia e o racional de hospedagem (VM única, sem operador estrangeiro).
 #
 # Variáveis deste arquivo (${...}) vêm de deploy/.env (copiar de deploy/.env.example).

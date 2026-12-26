@@ -29,7 +29,7 @@ export type RetentionDays = {
 
 export type PurgeSummary = {
     authTokensDeleted: number
-    passwordResetsDeleted: number
+    resetRequestsDeleted: number
     auditLogsDeleted: number
     refreshTokensDeleted: number
     meterReadingsDeleted: number
@@ -61,7 +61,7 @@ export class RetentionService {
         const authTokensDeleted = await this.authRepository.deleteExpiredOrRevokedTokens(
             daysAgo(this.retentionDays.authToken),
         )
-        const passwordResetsDeleted = await this.authRepository.deleteExpiredPasswordResets(
+        const resetRequestsDeleted = await this.authRepository.deleteExpiredPasswordResets(
             daysAgo(this.retentionDays.passwordReset),
         )
         const auditLogsDeleted = await this.auditRepository.deleteOlderThan(
@@ -88,7 +88,7 @@ export class RetentionService {
 
         const summary: PurgeSummary = {
             authTokensDeleted,
-            passwordResetsDeleted,
+            resetRequestsDeleted,
             auditLogsDeleted,
             refreshTokensDeleted,
             meterReadingsDeleted,

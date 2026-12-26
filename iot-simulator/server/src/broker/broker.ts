@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "crypto"
 import { Aedes } from "aedes"
 import { createServer, type Server } from "net"
+import { formatListenAddress } from "@/shared/listenAddress.js"
 import { logger } from "@/shared/logger.js"
 
 const log = logger.child({ module: "broker" })
@@ -81,7 +82,7 @@ export function createBroker({ username, password }: BrokerCredentials): Embedde
                 resolve(actualPort)
             })
         })
-        log.info(`Broker MQTT embutido em mqtt://${host}:${boundPort}`)
+        log.info(`Broker MQTT embutido em mqtt://${formatListenAddress(server!.address())}`)
         return boundPort
     }
 

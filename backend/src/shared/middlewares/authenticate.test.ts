@@ -20,10 +20,10 @@ import { UnauthorizedError, ForbiddenError } from "@/shared/errors/AppError.js"
 // Usuário e token são reais (banco `lumitrack_test`), seguindo o mesmo
 // padrão de `auth.service.test.ts` (sem mock de Prisma neste projeto).
 
-const mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined)
+const mockSendResetEmail = vi.fn().mockResolvedValue(undefined)
 const authRepository = new AuthRepository(prismaTest)
 const userRepository = new UserRepository(prismaTest)
-const authService = new AuthService(authRepository, mockSendPasswordResetEmail)
+const authService = new AuthService(authRepository, mockSendResetEmail)
 const userService = new UserService(userRepository)
 
 const authenticate = createAuthenticateMiddleware(prismaTest)

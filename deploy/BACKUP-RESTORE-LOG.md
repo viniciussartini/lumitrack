@@ -3,7 +3,7 @@
 > Um backup nunca restaurado não é um backup. Este arquivo é o log
 > append-only exigido pelo DoD de `11-seguranca-infraestrutura.md`
 > ("restauração de backup testada, com data registrada") — toda vez que o
-> procedimento de `.claude/docs/DEPLOY.md` § "Backup e restauração testada"
+> procedimento de `.agents/docs/DEPLOY.md` § "Backup e restauração testada"
 > for executado, adicione uma entrada abaixo. Nunca apague entradas
 > antigas.
 

@@ -5,13 +5,13 @@ import { createAuthRateLimiter } from "@/shared/middlewares/rateLimiter.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
 
-const mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined)
+const mockSendResetEmail = vi.fn().mockResolvedValue(undefined)
 
 // O rate limit é desabilitado por padrão em ambiente de teste. Aqui forçamos
 // um limiter estrito (limit=3, skip desligado) para validar o retorno 429.
 const app = createApp({
     prismaClient: prismaHttpTest,
-    sendPasswordResetEmail: mockSendPasswordResetEmail,
+    sendPasswordResetEmail: mockSendResetEmail,
     authRateLimiter: createAuthRateLimiter({ limit: 3, skip: () => false }),
 })
 

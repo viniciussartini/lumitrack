@@ -210,7 +210,7 @@ describe("RetentionService.purgeExpiredData", () => {
 
         const summary = await retentionService.purgeExpiredData()
 
-        expect(summary.passwordResetsDeleted).toBe(2)
+        expect(summary.resetRequestsDeleted).toBe(2)
 
         const remaining = await prismaTest.passwordReset.findMany({ orderBy: { token: "asc" } })
         expect(remaining.map((r) => r.token).sort()).toEqual(
@@ -448,7 +448,7 @@ describe("RetentionService.purgeExpiredData", () => {
 
         expect(summary).toEqual({
             authTokensDeleted: 0,
-            passwordResetsDeleted: 0,
+            resetRequestsDeleted: 0,
             auditLogsDeleted: 0,
             refreshTokensDeleted: 0,
             meterReadingsDeleted: 0,

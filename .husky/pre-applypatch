@@ -1,0 +1,1 @@
+node .agents/githooks/bloquear-agente.mjs pre-applypatch "$@" || exit 1
