@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
 # deploy/seed-simulator-devices.sh
 #
-# O iot-simulator/server não persiste estado entre reinícios — a cada boot
-# do container `simulator`, a rede e os devices de demonstração precisam
-# ser recriados via API para o painel voltar a mostrar dado vivo. Este
-# script cria exatamente os 11 devices que casam com os tópicos fixos de
-# backend/prisma/seed-demo/topology.ts, e liga todos.
+# O iot-simulator/server não persiste estado entre reinícios. Com
+# DEMO_BOOTSTRAP_ENABLED (ligado pelo docker-compose.yml), ele mesmo cria na
+# subida os 11 devices que casam com os tópicos fixos de
+# backend/prisma/seed-demo/topology.ts. Este script é a conferência depois do
+# deploy e o conserto manual: cria via API só o que falta e liga o que estiver
+# desligado, então rodar de novo não duplica nada.
 #
-# Os mesmos 11 devices (nome/tópico/perfil/params) de
-# iot-simulator/server/src/simulation/demoBootstrap.ts (usado só no
-# Caminho A, onde DEMO_BOOTSTRAP_ENABLED=true recria tudo em memória a
-# cada boot) — aqui replicados via chamada HTTP porque no Caminho B
-# (self-hosted) DEMO_BOOTSTRAP_ENABLED=false e a criação é só deste script,
-# rodado uma vez. Se um lado mudar (topology.ts ganhar/perder medidor),
-# os dois arquivos precisam mudar junto.
+# A lista abaixo espelha DEMO_DEVICES, de
+# iot-simulator/server/src/simulation/demoBootstrap.ts. Se um lado mudar
+# (topology.ts ganhar ou perder medidor), os dois arquivos precisam mudar junto.
 #
 # As chamadas HTTP rodam via `fetch` nativo do Node (Node 18+, sem
 # dependência extra) — a imagem `node:24-slim` do backend não tem `curl`
@@ -77,29 +74,46 @@ const headers = {
     Authorization: `Bearer ${process.env.SIMULATOR_API_TOKEN}`,
 }
 
-async function main() {
-    console.log("==> Criando rede 'Demo'...")
-    const networkRes = await fetch(`${API}/api/networks`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ name: "Demo" }),
-    })
-    if (!networkRes.ok) {
-        throw new Error(`Falha ao criar a rede (HTTP ${networkRes.status}) — confira se o serviço 'simulator' está de pé.`)
+async function call(path, body) {
+    const method = body ? "POST" : "GET"
+    const res = await fetch(`${API}${path}`, { method, headers, body: body && JSON.stringify(body) })
+    if (!res.ok) {
+        throw new Error(`${method} ${path} falhou (HTTP ${res.status}). Confira se o serviço 'simulator' está de pé.`)
     }
-    const network = await networkRes.json()
-    console.log(`==> Rede criada: ${network.id}`)
+    return res.json()
+}
 
+// O simulador aceita tópico repetido, e dois medidores no mesmo tópico dobram
+// o consumo gravado: a existência é conferida por tópico, não por rede.
+async function main() {
+    const networks = await call("/api/networks")
+    const devices = networks.flatMap((item) => item.devices)
     const rows = process.env.DEVICES_LIST.trim().split("\n")
+
+    // Com o tópico já repetido, ligar ou criar qualquer coisa poderia piorar.
+    const repeated = rows
+        .map((row) => row.split("|")[1])
+        .filter((topic) => devices.filter((device) => device.topic === topic).length > 1)
+    if (repeated.length > 0) {
+        throw new Error(
+            `Há mais de um device no mesmo tópico (${repeated.join(", ")}), e o consumo gravado dobra. ` +
+                "Reinicie o serviço 'simulator', que recria a lista do zero.",
+        )
+    }
+
+    const existing = new Map(devices.map((device) => [device.topic, device]))
+    let network = networks.find((item) => item.name === "Demo")
+    let created = 0
+
     for (const row of rows) {
         const [name, topic, profile, nominalVoltage, nominalPowerW, powerFactorBase, noiseAmplitudePercent] =
             row.split("|")
-        console.log(`==> Criando device '${name}' (${topic}, perfil ${profile})...`)
+        let device = existing.get(topic)
 
-        const deviceRes = await fetch(`${API}/api/networks/${network.id}/devices`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
+        if (!device) {
+            network ??= await call("/api/networks", { name: "Demo" })
+            console.log(`==> Criando device '${name}' (${topic}, perfil ${profile})...`)
+            device = await call(`/api/networks/${network.id}/devices`, {
                 name,
                 topic,
                 params: {
@@ -109,25 +123,14 @@ async function main() {
                     powerFactorBase: Number(powerFactorBase),
                     noiseAmplitudePercent: Number(noiseAmplitudePercent),
                 },
-            }),
-        })
-        if (!deviceRes.ok) {
-            throw new Error(`Falha ao criar o device '${name}' (HTTP ${deviceRes.status}).`)
+            })
+            created += 1
         }
-        const device = await deviceRes.json()
 
-        console.log(`    -> ligando device ${device.id}`)
-        const powerRes = await fetch(`${API}/api/devices/${device.id}/power`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ on: true }),
-        })
-        if (!powerRes.ok) {
-            throw new Error(`Falha ao ligar o device '${name}' (HTTP ${powerRes.status}).`)
-        }
+        if (!device.poweredOn) await call(`/api/devices/${device.id}/power`, { on: true })
     }
 
-    console.log("==> Concluído. Verifique no painel do LumiTrack se os 11 medidores mostram potência ao vivo via SSE.")
+    console.log(`==> Concluído: ${created} device(s) criado(s), ${rows.length - created} já existiam.`)
 }
 
 main().catch((err) => {

@@ -450,13 +450,12 @@ uname -r                    # deve mostrar a versão nova
 docker compose ps           # todos os serviços de volta e saudáveis
 ```
 
-> **Armadilha real desta VPS: "saudável" não quer dizer "com dados".** O simulador IoT guarda os medidores virtuais só em memória, de propósito. Qualquer reinício dele (inclusive o da máquina inteira) apaga a lista de medidores: o container volta saudável, o backend continua conectado ao broker, e **nenhuma leitura chega**. Num reinício de manutenção isso passou despercebido e deixou um buraco de ~20 minutos nos gráficos, porque a conferência olhou os containers e não os dados.
+> **Armadilha real desta VPS: "saudável" não quer dizer "com dados".** O simulador IoT guarda os medidores virtuais só em memória e os recria a cada subida. Antes de fazer isso sozinho, um reinício de manutenção deixou um buraco nos gráficos com todos os containers saudáveis, porque a conferência olhou os containers e não os dados.
 >
-> Depois de reiniciar a máquina (ou só o `simulator`), recrie os medidores e confira que as leituras voltaram. Rode como o usuário de serviço, dentro da pasta do projeto: os arquivos `.env` são `600` dele, e o usuário administrativo não os lê.
+> Depois de reiniciar a máquina (ou só o `simulator`), confira que as leituras voltaram. Rode como o usuário de serviço, dentro da pasta do projeto: os arquivos `.env` são `600` dele, e o usuário administrativo não os lê.
 >
 > ```bash
 > cd /opt/<projeto>
-> sudo -u <usuario-de-servico> ./deploy/seed-simulator-devices.sh
 > # depois de pelo menos 1 minuto completo, deve mostrar a quantidade de medidores da demo:
 > sudo -u <usuario-de-servico> docker compose --env-file deploy/.env exec -T postgres \
 >   sh -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
@@ -465,9 +464,7 @@ docker compose ps           # todos os serviços de volta e saudáveis
 > SQL
 > ```
 >
-> **O seed não é idempotente.** Cada execução cria uma rede e todos os medidores de novo, e o simulador não recusa tópico repetido. Rodá-lo com os medidores ainda presentes põe dois emissores em cada tópico, e o backend soma a energia de ambos: o consumo gravado dobra e estraga gráficos, relatórios e metas da demo. Rode-o só logo depois de um reinício (a memória do simulador está vazia). Se a contagem vier baixa, **não repita o seed**: reinicie o simulador primeiro (`sudo -u <usuario-de-servico> docker compose --env-file deploy/.env restart simulator`) e aí rode o seed, uma vez. A contagem só vale depois de pelo menos 1 minuto completo; antes disso, um valor baixo é normal.
->
-> O `deploy/update-production.sh` já recria os medidores quando ele mesmo reconstrói o simulador; o reinício manual não tem esse automatismo.
+> A contagem só vale depois de pelo menos 1 minuto completo; antes disso, um valor baixo é normal. Se continuar baixa, rode `sudo -u <usuario-de-servico> ./deploy/seed-simulator-devices.sh`, que cria só o que faltar. Se a máquina inteira reiniciou e o backend subiu antes do simulador, reinicie também o `backend`: ele não tenta de novo a primeira conexão.
 
 ## 4.3 Backup cifrado — e por que a chave privada nunca vai para o servidor
 
@@ -594,7 +591,7 @@ sudo find /opt/<projeto>/backups -type f ! -perm 600 -print   # não deve listar
 | 11 | Reincidentes | `File list: /var/log/fail2ban.log` (não `No file is currently monitored`) |
 | 12 | Rede do kernel | `send_redirects = 0` em `all`, `default` e na interface pública (só `lo` pode ficar em `1`); `log_martians = 1`; tudo conferido também depois de reiniciar |
 | 13 | Containers | `no-new-privileges:true` em backend, simulador e proxy; `ALL` em `CapDrop` no simulador e no proxy |
-| 14 | Dados | A quantidade de medidores da demo, depois de pelo menos 1 minuto completo. Se vier menor ou `0`, **não rode o seed às cegas**: ele duplica os medidores existentes. Reinicie o `simulator` e rode o seed uma vez (item 4.2) |
+| 14 | Dados | A quantidade de medidores da demo, depois de pelo menos 1 minuto completo. Se vier menor ou `0`, rode o seed, que cria só o que faltar (item 4.2) |
 | 15 | Backups | Pasta `700` e a segunda linha vazia (nenhum arquivo fora de `600`) |
 
 E, do lado de fora da máquina, três confirmações que só fazem sentido pela internet:

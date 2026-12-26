@@ -26,9 +26,9 @@ export const envSchema = z.object({
     BROKER_PASSWORD: z.string().min(1, { message: "BROKER_PASSWORD é obrigatório" }),
     // Cria no boot a rede "Demo" com os devices que casam com os tópicos
     // do seed de demonstração do backend (ver simulation/demoBootstrap.ts).
-    // Existe para a demo pública da ADR-0010: o host gratuito hiberna, e o
-    // store é em memória — sem isso, todo despertar deixaria o painel sem
-    // dado ao vivo. Default `false`: em desenvolvimento o operador cria as
+    // Ligado nos ambientes publicados: o store é em memória, e sem isso um
+    // reinício (ou o despertar do host que hiberna, ADR-0010) deixaria o
+    // painel sem dado ao vivo. Default `false`: em desenvolvimento o operador cria as
     // redes pela UI, e ninguém ganha devices fantasma sem pedir.
     // `z.stringbool()` (não `z.coerce.boolean()`) pelo mesmo motivo do
     // backend: coerce faz `Boolean("false") === true`, impossibilitando

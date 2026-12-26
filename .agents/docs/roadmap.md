@@ -3009,12 +3009,12 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 > **Gate:** a ingestão deixa de parar em silêncio (o incidente de 2026-09-21 ficou 2,8 dias sem leitura, com o `/health` em 200) e o stream do tempo real fica barato e corta sessão encerrada na hora. **Será detalhada ao chegar.** Fontes: `2026-10-10-desempenho-audit.md`, `2026-10-12-qualidade-audit.md`.
 
-- **Ingestão silenciosa:** #444 simulador perde os devices ao reiniciar (P1 · M) → #445 sinal de "ingestão viva" no `/health` (P1 · M) → #541 retry da conexão MQTT inicial (P1 · S) → #540 MQTT com TLS (P1 · M; os dois últimos editam `MqttConnection.ts`, em sequência).
+- **Ingestão silenciosa** (os três primeiros itens estão adiantados: executam antes do épico #508): #444 simulador perde os devices ao reiniciar (P1 · M) → #541 retry da conexão MQTT inicial (P1 · S) → #445 sinal de "ingestão viva" no `/health` (P1 · M) → #540 MQTT com TLS (P1 · M; edita o `MqttConnection.ts`, depois do #541).
 - **#543 (P1 · M)** — Prisma só em repository, e-mail para `shared/`, regra no dependency-cruiser. **Antes do #522**: os dois reescrevem `resolveUserMeterIds`.
 - **Épico #510 (P1 · L):** #521 evento `reading` compacto (M) → #522 corte do stream na hora ao encerrar sessão (M) → #523 store externo por medidor (M, **só se o Profiler com 11 medidores confirmar**) → #524 backoff na reconexão SSE (P2 · XS).
 - **Armazenamento (ADR-0027):** #564 expurgo de `meter_readings` em lotes (P1 · S, junto do #553 B-14) → #565 retenção menor no staging (P1 · XS). Sobem para antes se o banco do staging estiver perto do limite do plano gratuito (tamanho ainda não medido).
 - **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória; junto, #551 B-12, pelo `GoalAlertScheduler`).
-- **Estado do #444:** o `deploy/update-production.sh` recria os medidores virtuais quando o deploy recria o contêiner do simulador. Um reinício fora do deploy (máquina ou contêiner) ainda deixa o simulador vazio.
+- **Estado do #444:** corrigido no PR #662 (o simulador cria os medidores ao subir); vale em produção depois da promoção. Num reinício da máquina, o backend subir antes do broker segue sendo o #541.
 
 ### Fase 36 — Qualidade: componentes e travas
 
@@ -3715,4 +3715,12 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 - Conferir com `curl -I` os cabeçalhos nos dois ambientes (#539).
 - O envio de e-mail funciona em produção, e o ROPA e a política de privacidade dizem que não há provedor contratado. Falta informar qual é e em que país processa os dados.
 - Editar os corpos de #549 e #550 (trechos já feitos) e marcar os itens feitos em #551 (B-07, B-10, B-13) e #552 (B-01, B-09, B-15; B-08 dispensado).
-- A ordem de retomada da implementação está em discussão.
+
+**Ordem de retomada (decidida em 2026-12-26):**
+
+1. **Ingestão de leituras, adiantada da Fase 35:** #444 → #541 → #445.
+2. **Fase 34:** épico #508 (#513 → #517) e a decisão do #545.
+3. **Resto da Fase 35:** #543 → épico #510 (#521–#524), #540, #547, #553, #564 e #565.
+4. **Fase 36** e, por último, a Fase 31.
+
+**Por que adiantar:** a ingestão parada é a única falha em aberto que já aconteceu em produção (2,8 dias sem leitura, com o `/health` em 200); a severidade da Fase 34 é reduzida pela ADR-0014; e as três issues não tocam os arquivos de autenticação.

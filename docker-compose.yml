@@ -5,7 +5,8 @@
 # Variáveis deste arquivo (${...}) vêm de deploy/.env (copiar de deploy/.env.example).
 # Os serviços de aplicação (backend, simulator) usam seus próprios .env
 # (backend/.env, iot-simulator/server/.env — copiados dos respectivos
-# .env.example) via env_file, nunca variáveis inline aqui.
+# .env.example) via env_file, sem variáveis inline aqui. Única exceção:
+# DEMO_BOOTSTRAP_ENABLED no simulador, fixada para não depender do servidor.
 
 services:
   postgres:
@@ -79,6 +80,11 @@ services:
     restart: unless-stopped
     env_file:
       - iot-simulator/server/.env
+    # A rede e os medidores vivem só em memória: sem criá-los na subida, um
+    # reinício para a ingestão sem nenhum erro. `environment` vence o
+    # `env_file`, então vale mesmo onde o arquivo ainda diz `false`.
+    environment:
+      DEMO_BOOTSTRAP_ENABLED: "true"
     # Roda sempre como `node` e escuta só em portas acima de 1024 (1883 e
     # 4100): não precisa de nenhuma capability nem de ganhar privilégio.
     security_opt:
