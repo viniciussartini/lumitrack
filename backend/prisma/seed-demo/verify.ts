@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/database/prisma.js"
-import { DEMO_PASSWORD, DEMO_COMMERCIAL_EMAIL, DEMO_RESIDENTIAL_EMAIL } from "./constants.js"
+import { DEMO_COMMERCIAL_EMAIL, DEMO_RESIDENTIAL_EMAIL } from "./constants.js"
 
 export async function printSummary(
     residentialUserId: string,
@@ -39,18 +39,9 @@ export async function printSummary(
     )
 
     console.log("\nCredenciais de login:")
-    if (process.env["DEMO_SEED_PASSWORD"]) {
-        // O operador já definiu a senha (é o valor de DEMO_SEED_PASSWORD) —
-        // reimprimi-la aqui só duplicaria a exposição num log de CI/deploy
-        // sem necessidade nenhuma.
-        console.log(`  Residencial: ${DEMO_RESIDENTIAL_EMAIL}`)
-        console.log(`  Comercial:   ${DEMO_COMMERCIAL_EMAIL}`)
-        console.log("  (senha: a definida em DEMO_SEED_PASSWORD)")
-    } else {
-        // Saída de desenvolvimento (console local ou log de CI/deploy) —
-        // nunca persistida em arquivo. Com DEMO_PASSWORD gerada
-        // (constants.ts), este é o único lugar onde ela aparece.
-        console.log(`  Residencial: ${DEMO_RESIDENTIAL_EMAIL} / ${DEMO_PASSWORD}`)
-        console.log(`  Comercial:   ${DEMO_COMMERCIAL_EMAIL} / ${DEMO_PASSWORD}`)
-    }
+    console.log(`  Residencial: ${DEMO_RESIDENTIAL_EMAIL}`)
+    console.log(`  Comercial:   ${DEMO_COMMERCIAL_EMAIL}`)
+    // A senha nunca é impressa: a saída deste script vai para o log de deploy. Quem
+    // precisa dela define DEMO_SEED_PASSWORD antes de rodar.
+    console.log("  (senha: a definida em DEMO_SEED_PASSWORD; sem ela, uma aleatória é gerada)")
 }

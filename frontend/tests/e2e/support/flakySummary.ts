@@ -51,7 +51,8 @@ const collectFlaky = (suite: ReportSuite): FlakyTest[] => {
     return [...own, ...nested]
 }
 
-const escapeCell = (text: string): string => text.replace(/\|/g, "\\|").replace(/\s+/g, " ")
+const escapeCell = (text: string): string =>
+    text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s+/g, " ")
 
 const toMarkdown = (flaky: FlakyTest[]): string =>
     [
