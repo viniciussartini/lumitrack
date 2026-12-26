@@ -591,7 +591,7 @@ sudo find /opt/<projeto>/backups -type f ! -perm 600 -print   # não deve listar
 | 11 | Reincidentes | `File list: /var/log/fail2ban.log` (não `No file is currently monitored`) |
 | 12 | Rede do kernel | `send_redirects = 0` em `all`, `default` e na interface pública (só `lo` pode ficar em `1`); `log_martians = 1`; tudo conferido também depois de reiniciar |
 | 13 | Containers | `no-new-privileges:true` em backend, simulador e proxy; `ALL` em `CapDrop` no simulador e no proxy |
-| 14 | Dados | A quantidade de medidores da demo, depois de pelo menos 1 minuto completo. Se vier menor ou `0`, **não rode o seed às cegas**: ele duplica os medidores existentes. Reinicie o `simulator` e rode o seed uma vez (item 4.2) |
+| 14 | Dados | A quantidade de medidores da demo, depois de pelo menos 1 minuto completo. Se vier menor ou `0`, rode o seed, que cria só o que faltar (item 4.2) |
 | 15 | Backups | Pasta `700` e a segunda linha vazia (nenhum arquivo fora de `600`) |
 
 E, do lado de fora da máquina, três confirmações que só fazem sentido pela internet:

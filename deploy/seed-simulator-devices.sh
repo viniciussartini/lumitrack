@@ -87,11 +87,24 @@ async function call(path, body) {
 // o consumo gravado: a existência é conferida por tópico, não por rede.
 async function main() {
     const networks = await call("/api/networks")
-    const existing = new Map(networks.flatMap((item) => item.devices).map((device) => [device.topic, device]))
+    const devices = networks.flatMap((item) => item.devices)
+    const rows = process.env.DEVICES_LIST.trim().split("\n")
+
+    // Com o tópico já repetido, ligar ou criar qualquer coisa poderia piorar.
+    const repeated = rows
+        .map((row) => row.split("|")[1])
+        .filter((topic) => devices.filter((device) => device.topic === topic).length > 1)
+    if (repeated.length > 0) {
+        throw new Error(
+            `Há mais de um device no mesmo tópico (${repeated.join(", ")}), e o consumo gravado dobra. ` +
+                "Reinicie o serviço 'simulator', que recria a lista do zero.",
+        )
+    }
+
+    const existing = new Map(devices.map((device) => [device.topic, device]))
     let network = networks.find((item) => item.name === "Demo")
     let created = 0
 
-    const rows = process.env.DEVICES_LIST.trim().split("\n")
     for (const row of rows) {
         const [name, topic, profile, nominalVoltage, nominalPowerW, powerFactorBase, noiseAmplitudePercent] =
             row.split("|")

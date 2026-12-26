@@ -268,7 +268,8 @@ if [ "$rebuild_simulator" = true ] || [ "$SIMULATOR_BEFORE" != "$SIMULATOR_AFTER
         node -e "require('http').get('http://localhost:4100/health',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
 
     # O simulador cria os medidores virtuais ao subir; o script completa o que
-    # faltar (bootstrap desligado, por exemplo) sem duplicar o que existe.
+    # faltar sem duplicar o que existe, e interrompe o deploy se algum tópico
+    # tiver dois medidores.
     echo "==> Conferindo os 11 medidores virtuais..."
     ./deploy/seed-simulator-devices.sh
 fi

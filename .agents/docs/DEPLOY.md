@@ -535,7 +535,7 @@ O simulador já cria, ao subir, os 11 dispositivos que a topologia de demonstra�
 
 **7.6 — Fazer o backend "descobrir" os medidores recém-cadastrados.**
 
-A conexão MQTT de cada medidor só é estabelecida **uma vez, no boot do processo** (não existe reconexão automática em segundo plano neste código) — então o backend, que já estava rodando desde o passo 7.3, não sabe dos 11 medidores cadastrados no banco no passo 7.4. Ele precisa reiniciar para "descobri-los". Com a rede própria do `simulator` (ADR-0017), isso é **só o `backend`**:
+A conexão MQTT de cada medidor é aberta **no boot do processo**. Depois da primeira conexão o backend reconecta sozinho, e por isso reiniciar só o `simulator` não exige nada dele; o que não se repete é a primeira tentativa, e um medidor cadastrado com o processo já no ar não é descoberto. Então o backend, que já estava rodando desde o passo 7.3, não sabe dos 11 medidores cadastrados no banco no passo 7.4. Ele precisa reiniciar para "descobri-los". Com a rede própria do `simulator` (ADR-0017), isso é **só o `backend`**:
 
 ```bash
 docker compose up -d --force-recreate backend

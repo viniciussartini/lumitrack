@@ -72,6 +72,11 @@ async function rodarSeed(url) {
     processo.stderr.on("data", (parte) => (saida += parte))
     processo.stdin.end(programa.replace("http://simulator:4100", url))
     const [codigo] = await once(processo, "close")
+    return { codigo, saida }
+}
+
+async function rodarSeedComSucesso(url) {
+    const { codigo, saida } = await rodarSeed(url)
     assert.equal(codigo, 0, saida)
 }
 
@@ -83,13 +88,13 @@ function assertUmLigadoPorTopico(simulador) {
 
 test("o compose manda o simulador criar os medidores na subida", () => {
     const simulador = ler("docker-compose.yml").match(/^ {2}simulator:\n([\s\S]*?)(?=^ {2}\w)/m)[1]
-    assert.match(simulador, /^ {6}DEMO_BOOTSTRAP_ENABLED: \$\{DEMO_BOOTSTRAP_ENABLED:-true\}$/m)
+    assert.match(simulador, /^ {6}DEMO_BOOTSTRAP_ENABLED: "true"$/m)
 })
 
 test("o seed cria e liga os medidores num simulador vazio", async () => {
     const simulador = await simuladorFalso()
     try {
-        await rodarSeed(simulador.url)
+        await rodarSeedComSucesso(simulador.url)
         assertUmLigadoPorTopico(simulador)
     } finally {
         simulador.fechar()
@@ -99,8 +104,8 @@ test("o seed cria e liga os medidores num simulador vazio", async () => {
 test("o seed não duplica medidores que já existem", async () => {
     const simulador = await simuladorFalso()
     try {
-        await rodarSeed(simulador.url)
-        await rodarSeed(simulador.url)
+        await rodarSeedComSucesso(simulador.url)
+        await rodarSeedComSucesso(simulador.url)
         assertUmLigadoPorTopico(simulador)
         assert.equal(simulador.redes.length, 1)
     } finally {
@@ -114,9 +119,39 @@ test("o seed completa o que falta e religa o que está desligado", async () => {
         { id: randomUUID(), name: "Demo", devices: [desligado] },
     ])
     try {
-        await rodarSeed(simulador.url)
+        await rodarSeedComSucesso(simulador.url)
         assertUmLigadoPorTopico(simulador)
         assert.equal(simulador.redes.length, 1)
+    } finally {
+        simulador.fechar()
+    }
+})
+
+test("o seed reconhece o medidor pelo tópico, em qualquer rede", async () => {
+    const emOutraRede = { id: randomUUID(), topic: topicos[0], poweredOn: true }
+    const simulador = await simuladorFalso([
+        { id: randomUUID(), name: "Bancada", devices: [emOutraRede] },
+    ])
+    try {
+        await rodarSeedComSucesso(simulador.url)
+        assertUmLigadoPorTopico(simulador)
+    } finally {
+        simulador.fechar()
+    }
+})
+
+test("o seed falha, sem mexer em nada, se um tópico tiver dois medidores", async () => {
+    const ligado = { id: randomUUID(), topic: topicos[0], poweredOn: true }
+    const desligado = { id: randomUUID(), topic: topicos[0], poweredOn: false }
+    const simulador = await simuladorFalso([
+        { id: randomUUID(), name: "Demo", devices: [ligado, desligado] },
+    ])
+    try {
+        const { codigo, saida } = await rodarSeed(simulador.url)
+        assert.notEqual(codigo, 0, saida)
+        assert.ok(saida.includes(topicos[0]), saida)
+        assert.equal(simulador.medidores().length, 2)
+        assert.equal(desligado.poweredOn, false)
     } finally {
         simulador.fechar()
     }
