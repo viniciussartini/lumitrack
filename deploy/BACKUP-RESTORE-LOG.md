@@ -27,7 +27,7 @@
 - **Resultado:** passou. As 3 linhas voltaram idênticas (`SELECT * FROM t` no banco restaurado bateu com o banco de origem). Chave de teste e os dois bancos descartáveis foram apagados ao final — nada disso toca produção nem fica no repositório.
 - **Notas:** valida que o pipe `pg_dump | gzip | age -r <chave-pública>` (escrita) e `age -d -i <chave-privada> | gunzip | psql` (leitura) funcionam ponta a ponta com o binário real do `age` (v1.3.1). **Não substitui** o primeiro teste de restauração real, contra um dump de produção de verdade — essa entrada ainda falta, a ser preenchida assim que a Fase 13.7 (ou a cifra em Neon) estiver no ar e o timer `lumitrack-backup.timer` tiver produzido pelo menos um dump real.
 
-## 2026-08-23 — produção (VPS Hostinger), restauração completa
+## 2026-08-23 — produção (VPS), restauração completa
 
 - **Quem:** Claude Code (execução da Fase 13.7), a pedido do autor.
 - **Arquivo restaurado:** `lumitrack-20260823T012102Z.sql.gz.age` — dump real do `lumitrack-backup.timer`/`deploy/backup-postgres.sh` rodando pela primeira vez na VPS (dados do seed de demonstração, não há usuário real ainda).

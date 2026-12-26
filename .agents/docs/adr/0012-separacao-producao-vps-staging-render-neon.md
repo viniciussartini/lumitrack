@@ -1,15 +1,15 @@
-# ADR-0012 — Separação de ambientes: VPS Hostinger (produção) + Render/Neon (staging)
+# ADR-0012 — Separação de ambientes: VPS (produção) + Render/Neon (staging)
 
 - **Data:** 2026-08-22
 - **Status:** aceita
 - **Branch/Issue relacionada:** Fase 13.7 do roadmap (a criar via `criar-issues`)
-- **Relação com outras ADRs:** **retoma a conclusão de conformidade da ADR-0008** para o ambiente de produção — região São Paulo confirmada, sem operador estrangeiro. **Redefine o escopo da ADR-0010**, que continua vigente: Render+Neon deixa de ser "a" produção e passa a ser o ambiente de staging/integração, mantendo a mesma exposição residual já registrada lá (transferência internacional de registros de acesso de visitante). **A ADR-0014 (2026-08-23) declara essa separação permanente** — não é mais "produção pode um dia abrir cadastro real", é "não vai abrir".
+- **Relação com outras ADRs:** **retoma a conclusão de conformidade da ADR-0008** para o ambiente de produção — região no Brasil confirmada, sem operador estrangeiro. **Redefine o escopo da ADR-0010**, que continua vigente: Render+Neon deixa de ser "a" produção e passa a ser o ambiente de staging/integração, mantendo a mesma exposição residual já registrada lá (transferência internacional de registros de acesso de visitante). **A ADR-0014 (2026-08-23) declara essa separação permanente** — não é mais "produção pode um dia abrir cadastro real", é "não vai abrir".
 
 ## Contexto
 
 A ADR-0010 já previa este momento: *"se o projeto passar a operar com usuários reais, a hospedagem migra para infraestrutura brasileira antes disso... o caminho já está implementado e versionado neste repositório — `docker-compose.yml`, `deploy/Caddyfile`, `deploy/provision-vm.sh`, os scripts de backup... foi exatamente para isso que ele foi preservado"* (Caminho B do `DEPLOY.md`).
 
-O autor contratou uma VPS paga (Hostinger, plano KVM 4 — tipicamente 4 vCPU / 16 GB RAM / 200 GB NVMe, confirmar specs exatas no hPanel — Ubuntu 24.04 LTS, datacenter São Paulo) e decidiu executar essa migração agora, com um objetivo adicional que a ADR-0010 não previa: **separar formalmente produção de um ambiente de testes/integração**, em vez de ter uma única branch (`main`) fazendo as duas funções.
+O autor contratou uma VPS paga (Ubuntu 24.04 LTS, datacenter no Brasil) e decidiu executar essa migração agora, com um objetivo adicional que a ADR-0010 não previa: **separar formalmente produção de um ambiente de testes/integração**, em vez de ter uma única branch (`main`) fazendo as duas funções.
 
 ## Decisão
 
@@ -17,7 +17,7 @@ O autor contratou uma VPS paga (Hostinger, plano KVM 4 — tipicamente 4 vCPU / 
 
 | | Branch | Infraestrutura | Papel |
 |---|---|---|---|
-| **Produção** | `main` | VPS Hostinger, São Paulo (Caminho B do `DEPLOY.md`) | Ambiente estável, testado e consolidado — o que fica acessível ao público como "o produto". |
+| **Produção** | `main` | VPS no Brasil (Caminho B do `DEPLOY.md`) | Ambiente estável, testado e consolidado — o que fica acessível ao público como "o produto". |
 | **Staging** | `staging` (nova) | Render + Neon (Caminho A, inalterado) | Recebe o merge de toda branch de implementação para validação online antes da promoção. Continua público — é também onde a demo de portfólio permanece enquanto a VPS estabiliza. |
 
 **Fluxo:** `feat/fix/epic/{N}-...` → PR → `staging` → validado online → PR → `main`.
@@ -26,7 +26,7 @@ Isso muda a convenção de `08-convencoes-git.md` ("Base: sempre `main`") para "
 
 ### Por que a VPS retoma a conclusão da ADR-0008, e o Render não
 
-A condição que a ADR-0008 exigia era **região Brasil + always-on + sem operador estrangeiro**. A VPS Hostinger em São Paulo satisfaz as três: Postgres roda na própria máquina (nenhum banco gerenciado de terceiro), backend/frontend/simulador na própria máquina, e o provedor de infraestrutura (Hostinger) é o único agente externo — mesma natureza que a Oracle Cloud já era na ADR-0008 original, só que paga em vez de free tier.
+A condição que a ADR-0008 exigia era **região Brasil + always-on + sem operador estrangeiro**. A VPS no Brasil satisfaz as três: Postgres roda na própria máquina (nenhum banco gerenciado de terceiro), backend/frontend/simulador na própria máquina, e o provedor de infraestrutura é o único agente externo — mesma natureza que a Oracle Cloud já era na ADR-0008 original, só que paga em vez de free tier.
 
 O Render+Neon continua nos EUA. A exposição residual documentada na ADR-0010 (IP e registro de acesso de visitante, sem SCC) **não desaparece** com esta ADR — ela persiste enquanto o staging for público, e é exatamente por isso que a Fase 13.6 do roadmap (correções críticas de conformidade nesse ambiente) continua necessária mesmo depois desta decisão.
 

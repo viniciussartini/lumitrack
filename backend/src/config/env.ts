@@ -36,7 +36,10 @@ export const envSchema = z
 
         SMTP_HOST: z.string(),
         SMTP_PORT: z.coerce.number().default(587),
-        SMTP_SECURE: z.coerce.boolean().default(false),
+        // TLS desde a conexão (porta 465); com `false` a conexão usa STARTTLS
+        // quando o servidor oferece (porta 587). `z.stringbool()` porque
+        // coerce faz `Boolean("false") === true`.
+        SMTP_SECURE: z.stringbool().default(false),
         SMTP_USER: z.string(),
         SMTP_PASS: z.string(),
         SMTP_FROM: z.string(),

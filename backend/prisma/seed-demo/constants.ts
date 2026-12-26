@@ -25,4 +25,23 @@ function randomSeedPassword(): string {
 // direto pro passwordSchema e falhar a validação de 8 caracteres.
 export const DEMO_PASSWORD = process.env["DEMO_SEED_PASSWORD"] || randomSeedPassword()
 
+/**
+ * Endereço e credenciais do broker MQTT gravados nos medidores de
+ * demonstração. Os padrões repetem os de exemplo do simulador: é dado
+ * sintético, não segredo de produção.
+ *
+ * Usa `||` porque o arquivo de exemplo traz as variáveis em branco, e `??`
+ * gravaria o texto vazio.
+ *
+ * @param env Variáveis de ambiente do processo de carga.
+ * @returns Host, usuário e senha (em texto claro) do broker.
+ */
+export function resolveDemoBroker(env: NodeJS.ProcessEnv) {
+    return {
+        host: env["DEMO_METER_HOST"] || "localhost",
+        username: env["SIMULATOR_BROKER_USERNAME"] || "sim-demo-user",
+        password: env["SIMULATOR_BROKER_PASSWORD"] || "sim-demo-pass",
+    }
+}
+
 export { DEMO_COMMERCIAL_EMAIL, DEMO_RESIDENTIAL_EMAIL }

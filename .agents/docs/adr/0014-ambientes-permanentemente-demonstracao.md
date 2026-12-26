@@ -7,7 +7,7 @@
 
 ## Contexto
 
-O LumiTrack roda hoje em dois ambientes públicos — produção (VPS Hostinger, São Paulo, branch `main`, ADR-0012) e staging/validação (Render + Neon, EUA, branch `staging`, ADR-0010/0012). Os dois têm cadastro público fechado (`REGISTRATION_ENABLED=false`) e só contêm contas de demonstração sintéticas (`backend/prisma/seed-demo/`).
+O LumiTrack roda hoje em dois ambientes públicos — produção (VPS no Brasil, branch `main`, ADR-0012) e staging/validação (Render + Neon, EUA, branch `staging`, ADR-0010/0012). Os dois têm cadastro público fechado (`REGISTRATION_ENABLED=false`) e só contêm contas de demonstração sintéticas (`backend/prisma/seed-demo/`).
 
 Desde a ADR-0008, todo documento de conformidade do projeto (ROPA, RIPD, `09-conformidade-legal.md`) trata isso como um estado **transitório**: o cadastro está fechado *por enquanto*, e há uma lista de "gates de go-live" e de trabalho pendente (DPA com os operadores, SCC do staging, retenção de dado por titular, DSAR completo, atribuição formal de base legal, reaceite de consentimento) que se tornaria obrigatório no dia em que ele abrisse. A Fase 14 do roadmap (épicos #259 e #266, criados a partir dela) foi desenhada inteiramente em cima dessa premissa: que a produção real do LumiTrack um dia teria titulares reais para proteger.
 

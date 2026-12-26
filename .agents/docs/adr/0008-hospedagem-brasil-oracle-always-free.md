@@ -107,7 +107,7 @@ Topologia:
 
 ```
 ┌──────────────────────────────────────────────────┐
-│  Oracle Cloud Always Free — São Paulo            │
+│  Oracle Cloud Always Free — Brasil             │
 │                                                  │
 │   Reverse proxy (TLS, host canônico)             │
 │     ├── /      → frontend estático (Vite build)  │
@@ -228,7 +228,7 @@ Ver "Gates de go-live", abaixo.
   Node, reverse proxy, TLS, `systemd`, firewall e, principalmente,
   **backup do PostgreSQL** (`pg_dump` agendado). Não há backup gerenciado.
 - **Risco de capacidade:** há relatos consistentes de indisponibilidade de
-  capacidade ARM (Ampere A1) em São Paulo para contas Always Free. Fallback
+  capacidade ARM (Ampere A1) no Brasil para contas Always Free. Fallback
   documentado: 2 VMs x86 micro (1 GB RAM cada) — apertado para Postgres +
   Node + simulador, possivelmente exigindo separar o banco numa VM e a
   aplicação na outra. Se nem isso for possível, a alternativa é o Fly.io GRU.

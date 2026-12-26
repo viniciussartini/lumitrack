@@ -26,6 +26,10 @@ backups/
 # verdade (ancorada na raiz do repo, não em backend/) — inócua por acidente,
 # não por intenção (#165).
 
+# Termos que a verificação de dados expostos barra; a lista revelaria o que se
+# quer esconder.
+.termos-privados
+
 # Testes
 coverage/
 playwright-report/

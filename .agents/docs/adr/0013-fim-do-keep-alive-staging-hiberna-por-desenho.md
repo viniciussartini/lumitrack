@@ -9,7 +9,7 @@
 
 A ADR-0011 e o `.github/workflows/keep-alive.yml` existiam para manter o `lumitrack-api` do Render acordado 24/7, contra a hibernação por inatividade de 15 min do free tier. A justificativa era inteiramente do papel que aquele ambiente tinha à época: era **a demo pública de portfólio** (ADR-0010) — a URL que um recrutador abriria sem aviso, onde um cold start de 60–90s no primeiro clique é um custo real de primeira impressão.
 
-**A ADR-0012 mudou esse papel.** A produção real passou a ser a VPS Hostinger, servindo a branch `main` sob domínio próprio. O ambiente Render+Neon foi rebaixado a **staging/validação**: existe para exercitar um PR online antes da promoção para `main`, e seu público é o próprio autor, num momento em que ele sabe que está validando.
+**A ADR-0012 mudou esse papel.** A produção real passou a ser a VPS, servindo a branch `main` sob domínio próprio. O ambiente Render+Neon foi rebaixado a **staging/validação**: existe para exercitar um PR online antes da promoção para `main`, e seu público é o próprio autor, num momento em que ele sabe que está validando.
 
 Um ambiente de validação acordado 24/7 não tem beneficiário. Ninguém chega nele por acaso — não é a URL divulgada, não é o que o portfólio aponta. O que era proteção de primeira impressão virou custo sem contrapartida, e a auditoria de conformidade de 2026-08-22 já havia registrado esse custo pelo lado que importa: o keep-alive mantinha o ambiente processando 24/7 (e retendo registro de acesso) sem que houvesse uso real correspondente.
 

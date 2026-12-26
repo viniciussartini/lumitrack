@@ -7,10 +7,10 @@
       "comandos": {
         "instalacao": "npm ci",
         "formatacao": "npm run format:check",
-        "lint": false,
+        "lint": "npm run check:exposicao",
         "tipagem": false,
         "arquitetura": false,
-        "testes": false,
+        "testes": "npm test",
         "dependencias": false,
         "build": false
       }

@@ -3,13 +3,13 @@
 - **Data:** 2026-08-29
 - **Status:** aceita
 - **Branch/Issue relacionada:** issue #255, Fase 16 do roadmap
-- **Relação com outras ADRs:** revisa especificamente o item 3 ("Simulador IoT co-locado, com o broker MQTT em `127.0.0.1`") e os Gates de go-live 3/4 da [ADR-0008](0008-hospedagem-brasil-oracle-always-free.md) — o racional de hospedagem geral (VM única, sem operador estrangeiro) da ADR-0008 continua valendo, inclusive sob a VPS Hostinger da [ADR-0012](0012-separacao-producao-vps-staging-render-neon.md). Não afeta o Caminho A (Render, ADR-0010), onde backend e simulador rodam no mesmo processo/container, sem Docker Compose.
+- **Relação com outras ADRs:** revisa especificamente o item 3 ("Simulador IoT co-locado, com o broker MQTT em `127.0.0.1`") e os Gates de go-live 3/4 da [ADR-0008](0008-hospedagem-brasil-oracle-always-free.md) — o racional de hospedagem geral (VM única, sem operador estrangeiro) da ADR-0008 continua valendo, inclusive sob a VPS da [ADR-0012](0012-separacao-producao-vps-staging-render-neon.md). Não afeta o Caminho A (Render, ADR-0010), onde backend e simulador rodam no mesmo processo/container, sem Docker Compose.
 
 ## Contexto
 
 O `docker-compose.yml` de produção (Caminho B, VPS) configurava o serviço `simulator` com `network_mode: "service:backend"` — ele compartilhava o namespace de rede do container `backend` em vez de ter o seu próprio, para que o backend falasse com o broker MQTT do simulador em `localhost:1883` sem publicar essa porta.
 
-A execução real da Fase 13.7 (VPS Hostinger, 2026-08-23) expôs dois custos operacionais recorrentes dessa amarração (issue #255):
+A execução real da Fase 13.7 (VPS, 2026-08-23) expôs dois custos operacionais recorrentes dessa amarração (issue #255):
 
 1. **Qualquer reinício do `backend`** — mesmo um `docker compose restart backend` simples, sem `--force-recreate` — quebra a rede compartilhada do `simulator`, porque `network_mode: service:backend` é resolvido uma única vez, no instante em que o `simulator` liga, e não se atualiza dinamicamente quando o `backend` muda. A única recuperação confiável era recriar os dois **juntos**, o que apaga a lista de medidores do simulador (estado só em memória) e exige rodar `deploy/seed-simulator-devices.sh` de novo — documentado como "o ponto mais frágil de todo o processo" no `DEPLOY.md`.
 2. **`IOT_ALLOWED_HOSTS` precisava incluir `localhost` como hostname** (não só `127.0.0.1/32`), porque dentro do namespace compartilhado "localhost" resolve para IPv4 e IPv6, e um CIDR só de IPv4 deixava o `::1` de fora — a checagem de SSRF (issue #150) negava a conexão. Funcionava, mas era uma exceção de loopback num guard desenhado para negar por padrão.

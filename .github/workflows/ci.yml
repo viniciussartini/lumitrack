@@ -117,6 +117,10 @@ jobs:
           DATABASE_URL="$DATABASE_TEST_URL" npx prisma migrate deploy
           DATABASE_URL="$DATABASE_HTTP_TEST_URL" npx prisma migrate deploy
       - name: CI local
+        env:
+          # Nomes que o repositório público não pode citar. Sem o segredo (PR
+          # de fork ou do Dependabot), valem só as regras genéricas.
+          TERMOS_PRIVADOS: ${{ secrets.TERMOS_PRIVADOS }}
         run: node .agents/scripts/ci-local.mjs completa --instalar --relatorio "$RUNNER_TEMP/ci-local.md"
       - name: Resumo
         if: always()

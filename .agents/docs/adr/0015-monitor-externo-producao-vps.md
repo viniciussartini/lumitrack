@@ -7,7 +7,7 @@
 
 ## Contexto
 
-A ADR-0009 aceitou, como custo do monitoramento auto-hospedado (Uptime Kuma na própria VM), que uma queda da VM inteira não é detectada — o vigia cai junto com o que deveria vigiar. Hoje a produção (VPS Hostinger, `lumitrack.app.br`) não tem nenhum monitor externo.
+A ADR-0009 aceitou, como custo do monitoramento auto-hospedado (Uptime Kuma na própria VM), que uma queda da VM inteira não é detectada — o vigia cai junto com o que deveria vigiar. Hoje a produção (VPS, `lumitrack.app.br`) não tem nenhum monitor externo.
 
 O bloqueio nunca foi técnico — é a pergunta de conformidade que a ADR-0011 já respondeu para o Render: **um ping HTTP externo e não-autenticado em `/health` configura transferência internacional de dado pessoal?** A resposta da ADR-0011 foi não, porque o endpoint não tem autenticação, não expõe dado pessoal e não é registrado em log de acesso — o próprio raciocínio, não o mecanismo (UptimeRobot), é o que se aplica aqui.
 

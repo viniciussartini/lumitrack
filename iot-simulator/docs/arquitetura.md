@@ -1,0 +1,85 @@
+<!-- doc: fontes=iot-simulator/server/src/**/*.ts,iot-simulator/ui/src/**/*.ts,iot-simulator/ui/src/**/*.tsx verificado=2026-12-26 hash=a3b212abbf79 -->
+
+# Arquitetura do simulador
+
+## Como se liga ao LumiTrack
+
+```mermaid
+flowchart LR
+    subgraph SIM["iot-simulator"]
+        UI["ui<br/>painel :5180"]
+        API["API de controle :4100"]
+        MOTOR["motor de simulação"]
+        BROKER["broker MQTT :1883"]
+        UI -- "REST com token" --> API
+        API -- "SSE de status" --> UI
+        API --> MOTOR
+        MOTOR -- "publica cerca de 1 por segundo" --> BROKER
+    end
+    BACK["Backend do LumiTrack"] -- "assina o tópico" --> BROKER
+```
+
+O simulador não chama o backend. Os dois se encontram no broker: um publica, o outro assina o mesmo tópico com as mesmas credenciais. Para o backend, é um medidor MQTT como qualquer outro.
+
+Cada mensagem leva `voltage`, `current`, `powerW`, `powerFactor` e o horário do simulador. O backend usa o próprio relógio e ignora esse horário.
+
+## API de controle
+
+| Método e rota | Token | Descrição |
+| --- | --- | --- |
+| `GET /health` | não | Verificação de funcionamento |
+| `GET /api/broker/info` | não | Host e porta do broker |
+| `GET /api/status/stream` | não | SSE com o estado completo a cada mudança |
+| `GET`, `POST /api/networks` | sim | Lista e cria redes (`{ name }`) |
+| `DELETE /api/networks/:id` | sim | Remove a rede e para seus dispositivos |
+| `GET`, `POST /api/networks/:id/devices` | sim | Lista e cria dispositivos (`{ name, topic, params? }`) |
+| `PATCH`, `DELETE /api/devices/:id` | sim | Altera ou remove |
+| `POST /api/devices/:id/power` | sim | `{ on }` liga ou desliga |
+| `POST /api/devices/:id/anomaly` | sim | `{ multiplier?, durationSeconds? }`, padrão 3 e 30 s |
+| `DELETE /api/devices/:id/anomaly` | sim | Encerra a anomalia antes do prazo |
+
+O token vai em `Authorization: Bearer`. As rotas sem token só permitem leitura. O stream de status é uma delas porque o `EventSource` do navegador não envia cabeçalhos, e um token na URL ficaria registrado nos logs.
+
+Erros saem como `{ status: "error", message, issues? }`, com `401`, `404`, `422` ou `500`.
+
+## Proteções
+
+- O broker exige usuário e senha de todo cliente, inclusive do próprio simulador. Não há permissão por tópico.
+- Token e senha são comparados em tempo constante.
+- A API tem `helmet`, CORS restrito ao painel e limite de 300 requisições a cada 15 minutos.
+
+## Modelo de simulação
+
+Tudo fica em memória: reiniciar apaga redes e dispositivos. Cada dispositivo tem tensão nominal (padrão 220 V), potência (1000 W), fator de potência (0,95), ruído (1%) e um perfil. O perfil é só um rótulo: não muda a forma do sinal.
+
+A cada segundo, o sinal de um dispositivo ligado é calculado assim:
+
+1. Uma onda lenta, de cerca de 5 minutos e 5% da potência.
+2. Ruído gaussiano proporcional à potência.
+3. Durante uma anomalia, a potência é multiplicada e a tensão cai 3%.
+4. A corrente é derivada de potência, tensão e fator de potência, para as três grandezas serem coerentes.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Normal
+    Normal --> Anomalia: POST /anomaly
+    Anomalia --> Normal: DELETE /anomaly
+    Anomalia --> Normal: prazo esgotado
+```
+
+## Painel
+
+O que o painel mostra vem todo do SSE de status; o que ele altera vai por REST. Não há consulta periódica nem cópia local do estado. O visual reaproveita os tokens do design system do frontend principal, sem compartilhar código com ele.
+
+## Organização do servidor
+
+| Diretório | Conteúdo |
+| --- | --- |
+| `api/` | Rotas, middlewares e validação |
+| `broker/` | Broker MQTT e autenticação |
+| `mqtt/` | Cliente que publica as amostras |
+| `simulation/` | Estado, motor, gerador de sinal e medidores de demonstração |
+| `config/` | Variáveis de ambiente |
+| `shared/` | Log, limite de requisições e erros |
+
+A ordem de subida é broker, cliente publicador, motor e API; o desligamento faz o caminho inverso.

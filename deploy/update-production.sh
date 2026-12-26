@@ -254,6 +254,7 @@ if [ "$rebuild_caddy" = true ]; then
     # mais restritivo de quem roda o `git pull` ou o build tiraria essa leitura
     # e o site cairia na recriação; garantir aqui é idempotente.
     chmod o+r "$REPO_DIR/deploy/Caddyfile"
+    chmod o+rx "$REPO_DIR/deploy/caddy-sites"
     [ -d "$REPO_DIR/frontend/dist" ] && chmod -R o+rX "$REPO_DIR/frontend/dist"
 
     echo "==> Caddyfile mudou e/ou frontend foi rebuildado — forçando recriação do Caddy (bind mount, o compose não detecta sozinho)..."

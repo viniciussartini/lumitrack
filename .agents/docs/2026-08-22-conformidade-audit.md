@@ -14,7 +14,7 @@
 | 🟢 Baixo | 5 | TLS SMTP; UX de direitos; ticket SSE em log; serviços externos não inventariados; credenciais demo versionadas |
 | **Total** | **22** | |
 
-**Veredito.** A camada técnica continua forte (cifra por categoria com chaves segregadas, blind index, redação de PII no log, trilha de auditoria, expurgo agendado, MFA, autorização por posse). O que mudou desde 2026-08-05 é a **topologia**: o produto saiu de "VM em São Paulo, zero operador estrangeiro" para "Render + Neon nos EUA", e a governança documental **não acompanhou por inteiro** — o ROPA, o RIPD e o § 5 do aviso de privacidade ainda descrevem o mundo da ADR-0008. Pior: a premissa que sustenta juridicamente toda a ADR-0010 ("não há dado pessoal de pessoa real no ambiente") é **falsa hoje em dois pontos verificáveis no código** — o IP de cada visitante que faz demo-login é gravado no Neon por 730 dias, e qualquer visitante pode digitar endereço real numa propriedade da conta demo. O ambiente não está apto a operar com titulares reais, e os três Críticos abaixo são corrigíveis com esforço baixo.
+**Veredito.** A camada técnica continua forte (cifra por categoria com chaves segregadas, blind index, redação de PII no log, trilha de auditoria, expurgo agendado, MFA, autorização por posse). O que mudou desde 2026-08-05 é a **topologia**: o produto saiu de "VM no Brasil, zero operador estrangeiro" para "Render + Neon nos EUA", e a governança documental **não acompanhou por inteiro** — o ROPA, o RIPD e o § 5 do aviso de privacidade ainda descrevem o mundo da ADR-0008. Pior: a premissa que sustenta juridicamente toda a ADR-0010 ("não há dado pessoal de pessoa real no ambiente") é **falsa hoje em dois pontos verificáveis no código** — o IP de cada visitante que faz demo-login é gravado no Neon por 730 dias, e qualquer visitante pode digitar endereço real numa propriedade da conta demo. O ambiente não está apto a operar com titulares reais, e os três Críticos abaixo são corrigíveis com esforço baixo.
 
 ---
 
@@ -118,7 +118,7 @@
 ### [ALTO] O RIPD não foi reavaliado após a mudança de hospedagem e ainda afirma que o dado comportamental não sai do Brasil — Art. 38
 
 - **Evidência (`.agents/docs/RIPD.md`):**
-  - Risco residual 6.3 (linha 207): *"**Tratado.** Resolvido pela ADR-0008 (issue #158): hospedagem própria em São Paulo… o dado comportamental avaliado neste RIPD não sai do Brasil."* — falso desde a ADR-0010.
+  - Risco residual 6.3 (linha 207): *"**Tratado.** Resolvido pela ADR-0008 (issue #158): hospedagem própria no Brasil… o dado comportamental avaliado neste RIPD não sai do Brasil."* — falso desde a ADR-0010.
   - Risco residual 6.2 (linha 206): `Meter.extra` em texto claro "planejado para a Fase 13" — já implementado (`meterCredentialEncryption.ts`).
   - § 7 "Reavaliação" (linha 222) lista explicitamente *"mudança na topologia de hospedagem"* como gatilho obrigatório de revisão. O gatilho disparou em 2026-08-09 e a revisão não ocorreu; a única atualização feita (linhas 115-129, sobre a granularidade de minuto) reconhece a mudança de premissa mas adia a conclusão.
 - **Impacto:** o RIPD é o artefato do Art. 38 e a base do argumento de proporcionalidade que a Fase 14 vai usar para fixar retenção. Um RIPD que afirma "o dado não sai do Brasil" enquanto o banco está no Oregon torna a avaliação de risco inutilizável — e, numa fiscalização, é evidência de que a avaliação não acompanha o tratamento real.

@@ -7,7 +7,7 @@
 
 ## Contexto
 
-A ADR-0008 escolheu a Oracle Cloud Always Free (São Paulo) por ser, no levantamento de 2026-08-06, a única opção que combinava **região Brasil + always-on + custo zero**. Ao partir para o deploy real, dois fatos mudaram a decisão:
+A ADR-0008 escolheu a Oracle Cloud Always Free (Brasil) por ser, no levantamento de 2026-08-06, a única opção que combinava **região Brasil + always-on + custo zero**. Ao partir para o deploy real, dois fatos mudaram a decisão:
 
 1. **A Oracle exige cartão de crédito** para verificação de identidade mesmo no Always Free (não há cobrança, mas o dado precisa ser informado). Requisito novo do autor: não informar dados de pagamento.
 2. **O cenário de free tier degradou.** Re-verificação em **2026-08-09**:
@@ -78,7 +78,7 @@ Nesse momento voltam a valer integralmente a conclusão da ADR-0008 e os itens d
 
 ## Alternativas consideradas
 
-- **Manter a Oracle Cloud Always Free** — grátis, always-on e em São Paulo, com a melhor postura de conformidade das opções. Descartada apenas pelo requisito de não informar cartão. Continua sendo o destino natural da migração prometida acima.
+- **Manter a Oracle Cloud Always Free** — grátis, always-on e no Brasil, com a melhor postura de conformidade das opções. Descartada apenas pelo requisito de não informar cartão. Continua sendo o destino natural da migração prometida acima.
 - **VPS brasileiro pago via PIX (~R$ 20/mês)** — avaliada e chegou a ser implementada nesta mesma sessão, depois revertida por decisão do autor: preservaria a conformidade integralmente, mas o projeto é portfólio e não justifica custo recorrente enquanto não houver usuário real.
 - **Render + PostgreSQL do próprio Render** — descartada: o banco gratuito expira em 30 dias e não tem backup, o que obrigaria a recriar e re-semear o ambiente mensalmente.
 - **Koyeb / Fly.io** — descartadas por indisponibilidade factual (ver tabela do contexto).
@@ -91,7 +91,7 @@ Nesse momento voltam a valer integralmente a conclusão da ADR-0008 e os itens d
 - Deploy declarativo e versionado (`render.yaml`), com build direto do repositório — o critério de "fácil deploy" que motivou a revisão.
 - Site estático não hiberna: a interface responde instantaneamente mesmo com a API fria.
 - O caminho de volta para o Brasil fica pronto e documentado, em vez de virar dívida.
-- Elimina o risco de capacidade ARM em São Paulo, que era o **maior risco externo** da Fase 13.5.
+- Elimina o risco de capacidade ARM no Brasil, que era o **maior risco externo** da Fase 13.5.
 
 **Negativas e custos aceitos**
 
