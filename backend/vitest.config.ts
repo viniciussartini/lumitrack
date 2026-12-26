@@ -17,6 +17,11 @@ export default defineConfig({
             IOT_ALLOWED_HOSTS: "localhost,novo-host,h,127.0.0.1/32,::1/128",
         },
 
+        // Testes de integração usam banco real e hash de senha; na suíte inteira há
+        // pausas ocasionais que estouram o padrão de 5s em testes que, isolados,
+        // levam menos de 1s.
+        testTimeout: 15_000,
+
         maxWorkers: 1, // Força testes a rodarem em série para evitar conflitos no banco de dados compartilhado. O cleanDatabase() apaga tudo antes de cada teste, mas se rodarem em paralelo, podem interferir um no outro.
 
         // O default do Vitest 4.x só exclui node_modules/.git — sem isto,

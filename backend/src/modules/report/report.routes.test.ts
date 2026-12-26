@@ -340,6 +340,12 @@ describe("POST /api/reports", () => {
     it("registra a emissão na auditoria, sem o conteúdo", async () => {
         const { token, propertyId } = await setupProperty()
 
+        // Linha de outra emissão: como a gravação ocorre depois da resposta, a de
+        // um teste anterior pode chegar após a limpeza do banco.
+        await prismaHttpTest.auditLog.create({
+            data: { action: "REPORT_GENERATE", outcome: "SUCCESS", resourceId: "outra-emissao" },
+        })
+
         const created = await request(app)
             .post("/api/reports")
             .set("Authorization", `Bearer ${token}`)
@@ -347,9 +353,10 @@ describe("POST /api/reports", () => {
 
         // A auditoria é gravada depois da resposta — ver waitFor.
         const entry = await waitFor(() =>
-            prismaHttpTest.auditLog.findFirst({ where: { action: "REPORT_GENERATE" } }),
+            prismaHttpTest.auditLog.findFirst({
+                where: { action: "REPORT_GENERATE", resourceId: created.body.data.id },
+            }),
         )
-        expect(entry.resourceId).toBe(created.body.data.id)
         expect(entry.outcome).toBe("SUCCESS")
         expect(JSON.stringify(entry.metadata)).not.toContain("Consumo total")
     })

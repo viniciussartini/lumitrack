@@ -19,6 +19,11 @@ const TEM_GIT = spawnSync('git', ['--version']).status === 0;
 function ambienteHumano() {
   const env = { ...process.env };
   for (const v of ['KIT_AGENTE', 'CLAUDECODE', 'CURSOR_AGENT', 'CODEX_SANDBOX', 'CODEX_SANDBOX_NETWORK_DISABLED']) delete env[v];
+  // Sem a configuração global e a de sistema: assinatura de commit e afins da máquina
+  // de quem roda não podem mudar o resultado (com chave protegida por senha, o commit
+  // no repositório temporário trava até falhar).
+  env.GIT_CONFIG_GLOBAL = os.devNull;
+  env.GIT_CONFIG_NOSYSTEM = '1';
   return env;
 }
 

@@ -204,12 +204,15 @@ function verificarCi() {
 /**
  * Diz se o arquivo é do kit — os únicos em que caminho antigo ou inexistente é defeito.
  * Contexto do projeto (`01`–`04`, `07`), laudos, ADRs, roadmap, log, design e os arquivos
- * do próprio projeto citam caminhos como histórico e ficam de fora.
+ * do próprio projeto citam caminhos como histórico e ficam de fora, assim como as
+ * configurações pessoais do Claude Code: não são versionadas e acumulam permissões
+ * com os comandos de cada época.
  *
  * @param {string} rel Caminho relativo com `/`.
  * @returns {boolean} true se é arquivo do kit.
  */
 function arquivoDoKit(rel) {
+  if (rel === '.claude/settings.local.json') return false;
   if (['AGENTS.md', 'CLAUDE.md', 'README-DO-KIT.md', '.gitattributes'].includes(rel)) return true;
   if (/^\.agents\/context\/(?:0[5689]|1\d)-/.test(rel)) return true;
   if (/^\.agents\/(?:docs|design|log\/entries)\/README\.md$/.test(rel) || rel === '.agents/docs/adr/0000-template.md') return true;
