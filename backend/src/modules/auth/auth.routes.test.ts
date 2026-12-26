@@ -13,13 +13,13 @@ import { generate } from "otplib"
 // Isso garante que nenhum e-mail real seja disparado durante os testes HTTP.
 // As funções são spies: além de não fazerem nada, registram todas as
 // chamadas — útil para verificar que o e-mail foi "enviado" ao endereço certo.
-const mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined)
+const mockSendResetEmail = vi.fn().mockResolvedValue(undefined)
 const mockSendEmailChangeConfirmation = vi.fn().mockResolvedValue(undefined)
 const mockSendEmailChangedNotice = vi.fn().mockResolvedValue(undefined)
 
 const app = createApp({
     prismaClient: prismaHttpTest,
-    sendPasswordResetEmail: mockSendPasswordResetEmail,
+    sendPasswordResetEmail: mockSendResetEmail,
     sendEmailChangeConfirmation: mockSendEmailChangeConfirmation,
     sendEmailChangedNotice: mockSendEmailChangedNotice,
 })
@@ -499,7 +499,7 @@ describe("POST /api/auth/forgot-password", () => {
         expect(response.status).toBe(200)
         expect(response.body.status).toBe("success")
         // Confirmamos que o mock de e-mail foi chamado — sem disparar nada real
-        expect(mockSendPasswordResetEmail).toHaveBeenCalledTimes(1)
+        expect(mockSendResetEmail).toHaveBeenCalledTimes(1)
     })
 
     it("deve retornar 200 para e-mail inexistente (user enumeration prevention)", async () => {
@@ -510,7 +510,7 @@ describe("POST /api/auth/forgot-password", () => {
         expect(response.status).toBe(200)
         expect(response.body.status).toBe("success")
         // E-mail não deve ter sido "enviado" — usuário não existe
-        expect(mockSendPasswordResetEmail).not.toHaveBeenCalled()
+        expect(mockSendResetEmail).not.toHaveBeenCalled()
     })
 
     it("deve retornar 422 para e-mail com formato inválido", async () => {
@@ -535,7 +535,7 @@ describe("POST /api/auth/reset-password", () => {
         await request(app).post("/api/users").send(validUser)
         await request(app).post("/api/auth/forgot-password").send({ email: validUser.email })
 
-        const call = mockSendPasswordResetEmail.mock.calls.at(-1) as [string, string]
+        const call = mockSendResetEmail.mock.calls.at(-1) as [string, string]
         return call[1]
     }
 
@@ -618,7 +618,7 @@ describe("POST /api/auth/reset-password", () => {
         // getResetToken(), não tenta recriar o usuário.
         async function requestResetToken(email: string): Promise<string> {
             await request(app).post("/api/auth/forgot-password").send({ email })
-            const call = mockSendPasswordResetEmail.mock.calls.at(-1) as [string, string]
+            const call = mockSendResetEmail.mock.calls.at(-1) as [string, string]
             return call[1]
         }
 

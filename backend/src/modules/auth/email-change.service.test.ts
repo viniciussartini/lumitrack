@@ -13,7 +13,7 @@ import { BadRequestError, ConflictError, ValidationError } from "@/shared/errors
 
 const mockSendEmailChangeConfirmation = vi.fn().mockResolvedValue(undefined)
 const mockSendEmailChangedNotice = vi.fn().mockResolvedValue(undefined)
-const mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined)
+const mockSendResetEmail = vi.fn().mockResolvedValue(undefined)
 
 const authRepository = new AuthRepository(prismaTest)
 const userRepository = new UserRepository(prismaTest)
@@ -22,7 +22,7 @@ let emailChangeService: EmailChangeService
 
 // authService só é usado para logar de verdade e obter uma sessão real a
 // revogar — não é o objeto sob teste neste arquivo.
-const authService = new AuthService(authRepository, mockSendPasswordResetEmail)
+const authService = new AuthService(authRepository, mockSendResetEmail)
 
 // ─── Dados de apoio ───────────────────────────────────────────────────────────
 

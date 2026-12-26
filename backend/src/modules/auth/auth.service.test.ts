@@ -23,7 +23,7 @@ import { generate } from "otplib"
 // Analogia: quando você testa o freio de um carro, não precisa sair na estrada
 // — você usa uma bancada de testes. O mock é essa bancada para o e-mail.
 
-const mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined)
+const mockSendResetEmail = vi.fn().mockResolvedValue(undefined)
 
 const authRepository = new AuthRepository(prismaTest)
 const userRepository = new UserRepository(prismaTest)
@@ -60,7 +60,7 @@ const validUser = {
 beforeEach(async () => {
     await cleanDatabase()
     vi.clearAllMocks() // reseta contadores e retornos de todos os mocks
-    authService = new AuthService(authRepository, mockSendPasswordResetEmail)
+    authService = new AuthService(authRepository, mockSendResetEmail)
 })
 
 afterAll(async () => {
@@ -242,11 +242,7 @@ describe("AuthService", () => {
 
         it("autentica a conta demo residencial sem exigir senha quando a flag está ligada", async () => {
             await createDemoUsers()
-            const demoAuthService = new AuthService(
-                authRepository,
-                mockSendPasswordResetEmail,
-                true,
-            )
+            const demoAuthService = new AuthService(authRepository, mockSendResetEmail, true)
 
             const result = await demoAuthService.demoLogin({
                 profile: "residential",
@@ -268,11 +264,7 @@ describe("AuthService", () => {
 
         it("autentica a conta demo comercial sem exigir senha", async () => {
             await createDemoUsers()
-            const demoAuthService = new AuthService(
-                authRepository,
-                mockSendPasswordResetEmail,
-                true,
-            )
+            const demoAuthService = new AuthService(authRepository, mockSendResetEmail, true)
 
             const result = await demoAuthService.demoLogin({
                 profile: "commercial",
@@ -285,11 +277,7 @@ describe("AuthService", () => {
         })
 
         it("lança UnauthorizedError se a conta demo não existir (seed não rodou)", async () => {
-            const demoAuthService = new AuthService(
-                authRepository,
-                mockSendPasswordResetEmail,
-                true,
-            )
+            const demoAuthService = new AuthService(authRepository, mockSendResetEmail, true)
 
             await expect(
                 demoAuthService.demoLogin({ profile: "residential", channel: "WEB" }),
@@ -297,11 +285,7 @@ describe("AuthService", () => {
         })
 
         it("lança ValidationError para profile fora do enum", async () => {
-            const demoAuthService = new AuthService(
-                authRepository,
-                mockSendPasswordResetEmail,
-                true,
-            )
+            const demoAuthService = new AuthService(authRepository, mockSendResetEmail, true)
 
             await expect(
                 demoAuthService.demoLogin({ profile: "admin", channel: "WEB" }),
@@ -383,8 +367,8 @@ describe("AuthService", () => {
             expect(reset?.expiresAt.getTime()).toBeGreaterThan(Date.now())
 
             // E que o serviço de e-mail foi chamado uma vez com o e-mail correto
-            expect(mockSendPasswordResetEmail).toHaveBeenCalledTimes(1)
-            expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(
+            expect(mockSendResetEmail).toHaveBeenCalledTimes(1)
+            expect(mockSendResetEmail).toHaveBeenCalledWith(
                 "joao@example.com",
                 expect.any(String), // o token UUID — não sabemos o valor exato
             )
@@ -400,7 +384,7 @@ describe("AuthService", () => {
 
             await authService.forgotPassword({ email: "joao@example.com" })
 
-            const rawToken = mockSendPasswordResetEmail.mock.calls[0]?.[1] as string
+            const rawToken = mockSendResetEmail.mock.calls[0]?.[1] as string
 
             const reset = await prismaTest.passwordReset.findFirst({
                 where: { user: { email: "joao@example.com" } },
@@ -423,7 +407,7 @@ describe("AuthService", () => {
             ).resolves.not.toThrow()
 
             // E o serviço de e-mail NÃO deve ter sido chamado
-            expect(mockSendPasswordResetEmail).not.toHaveBeenCalled()
+            expect(mockSendResetEmail).not.toHaveBeenCalled()
         })
 
         it("não deve criar PasswordReset nem enviar e-mail para uma conta de demonstração", async () => {
@@ -443,7 +427,7 @@ describe("AuthService", () => {
                 where: { user: { email: DEMO_RESIDENTIAL_EMAIL } },
             })
             expect(reset).toBeNull()
-            expect(mockSendPasswordResetEmail).not.toHaveBeenCalled()
+            expect(mockSendResetEmail).not.toHaveBeenCalled()
         })
     })
 
@@ -461,7 +445,7 @@ describe("AuthService", () => {
             await authService.forgotPassword({ email: "joao@example.com" })
 
             // Capturamos o token gerado pelo forgotPassword via mock
-            const resetToken = mockSendPasswordResetEmail.mock.calls[0]?.[1] as string
+            const resetToken = mockSendResetEmail.mock.calls[0]?.[1] as string
             return resetToken
         }
 

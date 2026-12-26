@@ -14,7 +14,7 @@ describe("generateTotpUri", () => {
 
         expect(uri).toMatch(/^otpauth:\/\/totp\//)
         expect(uri).toContain("issuer=LumiTrack")
-        expect(uri).toContain(encodeURIComponent("joao@example.com").replace(/%40/g, "%40"))
+        expect(uri).toContain(encodeURIComponent("joao@example.com"))
     })
 })
 

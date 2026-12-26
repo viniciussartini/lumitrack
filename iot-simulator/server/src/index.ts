@@ -6,6 +6,7 @@ import { SimulationStore } from "@/simulation/store.js"
 import { SimulationEngine } from "@/simulation/simulationEngine.js"
 import { bootstrapDemoDevices, startDemoDevices } from "@/simulation/demoBootstrap.js"
 import { createApp } from "@/api/app.js"
+import { formatListenAddress } from "@/shared/listenAddress.js"
 
 async function main(): Promise<void> {
     const credentials = { username: env.BROKER_USERNAME, password: env.BROKER_PASSWORD }
@@ -40,8 +41,7 @@ async function main(): Promise<void> {
 
     const app = createApp({ store, engine })
     const server = app.listen(env.API_PORT, env.API_HOST, () => {
-        logger.info(`API de controle em http://${env.API_HOST}:${env.API_PORT}`)
-        logger.info(`Broker MQTT embutido em mqtt://${env.BROKER_HOST}:${env.BROKER_PORT}`)
+        logger.info(`API de controle em http://${formatListenAddress(server.address())}`)
     })
 
     let shuttingDown = false
