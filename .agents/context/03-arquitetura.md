@@ -112,7 +112,7 @@ Todo módulo em `backend/src/modules/<nome>/` segue a mesma cadeia de camadas:
 ### Integrações externas
 
 - **SMTP** (nodemailer, `modules/auth/email.service.ts`) — quatro finalidades: recuperação de senha, confirmação de troca de e-mail (enviada ao endereço novo), aviso de troca (enviado ao endereço antigo) e relatório agendado com anexo (ADR-0024), este último enviado a **destinatários que o titular informou, não ao titular**. Nenhum provedor SMTP está contratado nos ambientes publicados.
-- **Protocolos IoT** — MQTT, Modbus TCP/RTU, EtherNet/IP, Profibus, PROFINET, RS232, RS485 (adaptadores em `modules/iot/iot-worker/protocols/`).
+- **Protocolos IoT** — MQTT, Modbus TCP/RTU, EtherNet/IP, Profibus, PROFINET, RS232, RS485 (adaptadores em `modules/iot/iot-worker/protocols/`). O do Profibus é um stub: o medidor é cadastrado, mas `connect()` sempre falha.
 - **API de Dados Abertos da ANEEL** (`AneelTariffFlagSource.ts`) — a única chamada de saída não-IoT do backend: `fetch` para `https://dadosabertos.aneel.gov.br` no boot e a cada 24h, com schema de anti-corrupção próprio (ADR-0007). Relevante para quem mexer em SSRF/allowlist de saída.
 - O UptimeRobot que fazia polling do `/health` no staging foi removido pela ADR-0013. A ADR-0015 decidiu (re)expor `/health` na produção via Caddy para um futuro monitor externo (ex.: UptimeRobot) — a exposição já está versionada (`deploy/Caddyfile`); criar o monitor em si é ação pendente do usuário fora do repositório. A produção também tem monitoramento **interno** (Uptime Kuma auto-hospedado, ADR-0009), que não é integração externa.
 - Nenhuma integração de pagamento, mapa ou terceiro de observability (Sentry/APM) está implementada — ver `07-decisoes-em-aberto.md`.
