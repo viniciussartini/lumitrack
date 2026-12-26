@@ -47,7 +47,7 @@
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 e #565, da ADR-0027, seguem abertas |
 | 34 | Segurança — sessão, MFA e perímetro | **Em andamento** — #539 entregue (PR #589); faltam o épico #508 (#513–#517) e a decisão do #545; riders de #546, #549, #550 |
-| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | Planejada (#444, #445, #541, #540, #543, épico #510: #521–#524, #547, #553, #564, #565) |
+| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Iniciada** — #444 em `staging` (PR #662), aguardando a `main`; faltam #541, #445, #540, #543, épico #510 (#521–#524), #547, #553, #564 e #565 |
 | 36 | Qualidade — componentes e travas; fecha a milestone | Planejada (#544, épico #512: #530–#533, #548, #554) |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3014,7 +3014,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **Épico #510 (P1 · L):** #521 evento `reading` compacto (M) → #522 corte do stream na hora ao encerrar sessão (M) → #523 store externo por medidor (M, **só se o Profiler com 11 medidores confirmar**) → #524 backoff na reconexão SSE (P2 · XS).
 - **Armazenamento (ADR-0027):** #564 expurgo de `meter_readings` em lotes (P1 · S, junto do #553 B-14) → #565 retenção menor no staging (P1 · XS). Sobem para antes se o banco do staging estiver perto do limite do plano gratuito (tamanho ainda não medido).
 - **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória; junto, #551 B-12, pelo `GoalAlertScheduler`).
-- **Estado do #444:** corrigido no PR #662 (o simulador cria os medidores ao subir); vale em produção depois da promoção. Num reinício da máquina, o backend subir antes do broker segue sendo o #541.
+- **Estado do #444:** corrigido e mesclado em `staging` (PR #662: o simulador cria os medidores ao subir); vale em produção depois da promoção. Num reinício da máquina, o backend subir antes do broker segue sendo o #541.
 
 ### Fase 36 — Qualidade: componentes e travas
 
@@ -3024,7 +3024,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 - **#544 (P1 · M)** — quebrar `PropertyForm` em subcomponentes (e eliminar os casts de `watch`).
 - **Épico #512 (P1 · L), nesta ordem:** #533 escopo do JSDoc (M) → #532 `#NNN` e "Fase N" na trava de rastreabilidade e varredura dos ~45 pontos (M) → #531 regex de tokens de design e tokens de `leading` e título (M) → #530 catálogo de exceções do ESLint, **por último**, porque os tetos só podem ser medidos com o código final.
-- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, e o de e-mail só depois do #543; no e-mail, a leitura do `SMTP_SECURE` já saiu com o #657 e faltam o escape do HTML e o `requireTLS`) e #554 (constantes, tipagem e testes; junto, #551 B-06, o teto de `pageSize`, com o Q-16).
+- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, o item de e-mail já saiu, com o #657 e o PR #663, e o #543 só move o arquivo) e #554 (constantes, tipagem e testes; junto, #551 B-06, o teto de `pageSize`, com o Q-16).
 
 ## Itens avulsos, fora das fases
 
@@ -3044,6 +3044,9 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 | 2026-12-26 | `SMTP_SECURE=false` deixa de ligar o TLS implícito | #657 |
 | 2026-12-26 | Seed de demonstração ignora variável em branco | #658 |
 | 2026-12-26 | READMEs enxutos e documentação em `docs/` por projeto | PR #659 |
+| 2026-12-26 | Arquivo de exemplo do simulador com os 11 medidores (em `staging`) | #661, PR #662 |
+| 2026-12-26 | O e-mail só sai com conexão cifrada e o endereço novo é escapado no HTML (em `staging`) | #548 (item de e-mail), PR #663 |
+| 2026-12-26 | RF09 e arquitetura dizem que o PROFIBUS ainda não conecta (em `staging`) | #660, PR #663 |
 
 ### CodeQL e dependency review no CI (#636)
 
@@ -3079,12 +3082,14 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ### RF09 e arquitetura citam PROFIBUS (#660)
 
+- **Status:** **concluído** em 2026-12-26 (PR #663), em `staging`.
 - **Comportamento:** os documentos dizem que o PROFIBUS é aceito no cadastro e ainda não conecta.
 - **Priority:** P3 · **Size:** XS
 - **Áreas:** `02-requisitos.md`, `03-arquitetura.md`
 
 ### Comentário do simulador com a contagem antiga de medidores (#661)
 
+- **Status:** **concluído** em 2026-12-26 (PR #662), em `staging`.
 - **Comportamento:** o arquivo de exemplo do simulador deixa de falar em 4 medidores de demonstração, que são 11.
 - **Priority:** P3 · **Size:** XS
 - **Áreas:** `iot-simulator/server`
@@ -3724,3 +3729,16 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 4. **Fase 36** e, por último, a Fase 31.
 
 **Por que adiantar:** a ingestão parada é a única falha em aberto que já aconteceu em produção (2,8 dias sem leitura, com o `/health` em 200); a severidade da Fase 34 é reduzida pela ADR-0014; e as três issues não tocam os arquivos de autenticação.
+
+### Replanejamento de 2026-12-26 (pendências fechadas antes de retomar as fases)
+
+**O que mudou:**
+
+- **#444** (PR #662): o simulador cria os 11 medidores ao subir em produção, e o script de carga passou a não duplicá-los. No mesmo PR saiu o #661.
+- **E-mail e PROFIBUS** (PR #663): o envio passa a exigir STARTTLS quando a conexão não começa cifrada, e o RF09 e a arquitetura descrevem o PROFIBUS como stub (#660). Do #548 só o item de e-mail foi feito.
+
+**Estado:** os dois PRs estão em `staging` e **ainda não foram promovidos**. As issues #444, #660 e #661 seguem abertas no GitHub até chegarem à `main`.
+
+**Na próxima promoção:** conferir que os 11 medidores voltam sozinhos no deploy e que o e-mail de redefinição de senha chega, já que um servidor SMTP sem STARTTLS passa a ser recusado.
+
+**Ordem de retomada:** a mesma decidida acima, agora a partir do #541.
