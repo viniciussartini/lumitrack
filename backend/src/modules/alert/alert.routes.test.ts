@@ -172,7 +172,7 @@ describe("POST /api/alerts", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao vincular medidor de outro usuário", async () => {
+    it("deve retornar 404 ao vincular medidor de outro usuário", async () => {
         const { meterId } = await setupUserWithMeter(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -181,7 +181,7 @@ describe("POST /api/alerts", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ ...validAlertBody, meterId })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para nome vazio", async () => {
@@ -339,7 +339,7 @@ describe("GET /api/alerts/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao acessar alerta de outro usuário", async () => {
+    it("deve retornar 404 ao acessar alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithMeter(validUser)
         const alert = await createAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -348,7 +348,7 @@ describe("GET /api/alerts/:id", () => {
             .get(`/api/alerts/${alert.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })
 
@@ -382,7 +382,7 @@ describe("PUT /api/alerts/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao atualizar alerta de outro usuário", async () => {
+    it("deve retornar 404 ao atualizar alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithMeter(validUser)
         const alert = await createAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -392,7 +392,7 @@ describe("PUT /api/alerts/:id", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ name: "Tentativa" })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para dados inválidos", async () => {
@@ -438,7 +438,7 @@ describe("PATCH /api/alerts/:id/enabled", () => {
         expect(response.status).toBe(422)
     })
 
-    it("deve retornar 403 para alerta de outro usuário", async () => {
+    it("deve retornar 404 para alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithMeter(validUser)
         const alert = await createAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -448,7 +448,7 @@ describe("PATCH /api/alerts/:id/enabled", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ enabled: false })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })
 
@@ -472,7 +472,7 @@ describe("DELETE /api/alerts/:id", () => {
         expect(getResponse.status).toBe(404)
     })
 
-    it("deve retornar 403 ao deletar alerta de outro usuário", async () => {
+    it("deve retornar 404 ao deletar alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithMeter(validUser)
         const alert = await createAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -480,7 +480,7 @@ describe("DELETE /api/alerts/:id", () => {
         const response = await request(app)
             .delete(`/api/alerts/${alert.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para ID inexistente", async () => {

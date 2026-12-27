@@ -66,3 +66,46 @@ updates:
       - "tipo: chore"
     commit-message:
       prefix: "chore"
+
+  # Raiz do monorepo: só as ferramentas dos hooks de git.
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "staging"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      root-dependencies:
+        update-types: ["minor", "patch"]
+    labels:
+      - "tipo: chore"
+    commit-message:
+      prefix: "chore"
+
+  # Imagens fixadas por digest: sem estas duas entradas, nunca receberiam
+  # correção. As imagens citadas no workflow do CI são atualizadas à mão.
+  - package-ecosystem: "docker"
+    directories: ["/", "/backend", "/iot-simulator/server"]
+    target-branch: "staging"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      docker-images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    labels:
+      - "tipo: chore"
+    commit-message:
+      prefix: "chore"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    target-branch: "staging"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "tipo: chore"
+    commit-message:
+      prefix: "chore"

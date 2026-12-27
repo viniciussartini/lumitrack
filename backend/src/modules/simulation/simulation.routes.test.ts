@@ -167,7 +167,7 @@ describe("POST /api/properties/:propertyId/simulation — target: PROPERTY", () 
         expect(response.body.data.projectedDays).toBe(365)
     })
 
-    it("deve retornar 403 para property de outro usuário", async () => {
+    it("deve retornar 404 para property de outro usuário", async () => {
         const { propertyId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -181,7 +181,7 @@ describe("POST /api/properties/:propertyId/simulation — target: PROPERTY", () 
                 kwhConsumed: 10,
             })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para propertyId inexistente", async () => {
@@ -360,7 +360,7 @@ describe("POST /api/properties/:propertyId/simulation — target: AREA", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 para área de outro usuário", async () => {
+    it("deve retornar 404 para área de outro usuário", async () => {
         const { propertyId, areaId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -374,7 +374,7 @@ describe("POST /api/properties/:propertyId/simulation — target: AREA", () => {
                 kwhConsumed: 10,
             })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })
 
@@ -486,7 +486,7 @@ describe("POST /api/properties/:propertyId/simulation — target: DEVICE", () =>
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 para device de outro usuário", async () => {
+    it("deve retornar 404 para device de outro usuário", async () => {
         const { propertyId, areaId, deviceId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -500,7 +500,7 @@ describe("POST /api/properties/:propertyId/simulation — target: DEVICE", () =>
                 kwhConsumed: 10,
             })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 401 sem token", async () => {

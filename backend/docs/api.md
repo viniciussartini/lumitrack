@@ -19,7 +19,7 @@
 
 O canal é escolhido no login, pelo campo `channel` (`WEB` ou `MOBILE`).
 
-Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta; emitir relatório e simular são permitidos.
+Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos, e pedir o de outra conta responde `404`, como se ele não existisse. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta, e ao excluir relatório; emitir relatório e simular são permitidos.
 
 ## Códigos de resposta
 
@@ -28,14 +28,14 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 | `200`, `201`, `204` | Sucesso, criado, sem conteúdo |
 | `400` | Requisição malformada ou host não reconhecido |
 | `401` | Sem sessão, sessão expirada ou revogada, ou CSRF inválido |
-| `403` | Sem permissão, recurso de outro usuário ou conta de demonstração |
-| `404` | Recurso não encontrado |
+| `403` | Sem permissão ou conta de demonstração |
+| `404` | Recurso não encontrado ou de outra conta |
 | `409` | Duplicidade, como e-mail ou CPF já cadastrado |
 | `422` | Dados inválidos |
 | `429` | Limite de requisições |
 | `500` | Erro interno. A mensagem é genérica; o detalhe fica no log |
 
-O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. O restante usa o limite geral.
+O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. Nessas rotas há um limite por IP e e-mail e outro só por IP. O restante usa o limite geral. A API recebe apenas JSON, e a senha tem no máximo 72 bytes.
 
 ## Autenticação: `/api/auth`
 
@@ -143,6 +143,8 @@ Em `/api/consumption`, `granularity` é o tamanho do intervalo, e `from` e `to` 
 | `POST`, `GET /api/report-schedules` | Envio automático por e-mail, diário a anual, até 10 destinatários e 20 agendamentos |
 | `PUT`, `DELETE /api/report-schedules/:id` | Um agendamento |
 
+Cada usuário guarda até 100 relatórios emitidos por `POST /api/reports`; no teto, a emissão responde `422`. A conta de demonstração guarda os 10 mais recentes, e a emissão seguinte apaga o mais antigo.
+
 ## Administração
 
 | Método e rota | Descrição |
@@ -164,3 +166,5 @@ Em `/api/consumption`, `granularity` é o tamanho do intervalo, e `from` e `to` 
 | `notification` | A notificação completa |
 
 A cada 60 s o servidor revalida a sessão e a lista de medidores, e envia um sinal de vida a cada 30 s. Por isso um logout encerra o stream em até um minuto.
+
+Cada conta mantém até 5 streams abertos ao mesmo tempo, e o sexto recebe `429`. Nas contas de demonstração, que são compartilhadas, o limite vale por sessão. A emissão de tickets é limitada a 30 por minuto em cada sessão.

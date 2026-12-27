@@ -383,6 +383,6 @@ describe("validação do período por tipo", () => {
             freePeriod("POWER_QUALITY", propertyId, "CSV"),
         )
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })

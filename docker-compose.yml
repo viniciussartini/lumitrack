@@ -10,7 +10,7 @@
 
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     restart: unless-stopped
     # `shared_preload_libraries` só tem efeito com o servidor iniciado com a
     # flag — não dá para ativar via `CREATE EXTENSION` depois.
@@ -31,6 +31,23 @@ services:
       ]
     env_file:
       - deploy/.env
+    # A imagem sobe como root só para preparar o volume e trocar para o usuário
+    # `postgres`. Sem DAC_OVERRIDE, SETGID ou SETUID ela não sobe; CHOWN
+    # conserta o dono de um volume restaurado, e FOWNER evita erro de `chmod`
+    # no log a cada início.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    # Sem a variável, não há limite.
+    mem_limit: ${POSTGRES_MEM_LIMIT:-0}
+    cpus: ${POSTGRES_CPUS:-0}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # Rodam uma única vez, no primeiro boot com volume vazio — criam o
@@ -53,12 +70,16 @@ services:
       context: ./backend
     restart: unless-stopped
     stop_grace_period: 30s # folga para o graceful shutdown (flush do MinuteBuffer) em server.ts
-    # Nenhum processo do container ganha privilégio depois de iniciado (bloqueia
-    # binário setuid). Sem `cap_drop`: o deploy roda a migração do Prisma com
-    # `--user root` nesta mesma imagem (deploy/update-production.sh), e o
-    # processo normal já roda como `node`, sem capability efetiva.
+    # Nenhum processo do container ganha privilégio depois de iniciado, nem o
+    # root que o deploy usa para a migração do Prisma
+    # (deploy/update-production.sh): a imagem escuta acima da porta 1024 e não
+    # precisa de capability nenhuma.
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${BACKEND_MEM_LIMIT:-0}
+    cpus: ${BACKEND_CPUS:-0}
     env_file:
       - backend/.env
     depends_on:
@@ -91,6 +112,8 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    mem_limit: ${SIMULATOR_MEM_LIMIT:-0}
+    cpus: ${SIMULATOR_CPUS:-0}
     # Rede própria (a mesma `lumitrack_default` dos demais serviços, por
     # padrão do compose) — não mais `network_mode: "service:backend"` (ver
     # ADR-0017, que revisa a decisão de co-localização de rede da ADR-0008).
@@ -105,7 +128,7 @@ services:
     # independentes agora, e reiniciar uma não derruba a rede da outra.
 
   caddy:
-    image: caddy:2
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     # A imagem não declara USER: o processo roda como root, mas sem
     # capabilities. Sem `DAC_OVERRIDE`, esse root só lê o Caddyfile e o build
@@ -121,6 +144,8 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    mem_limit: ${CADDY_MEM_LIMIT:-0}
+    cpus: ${CADDY_CPUS:-0}
     ports:
       - "80:80"
       - "443:443"
@@ -136,8 +161,13 @@ services:
       - backend
 
   uptime-kuma:
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:1@sha256:70233f4acb5163fd2a59a49909cf01e44415cecff13dba69e3a86647a2919f83
     restart: unless-stopped
+    # Sem `cap_drop`: o monitor do tipo ping depende de capability de rede.
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${KUMA_MEM_LIMIT:-0}
+    cpus: ${KUMA_CPUS:-0}
     volumes:
       - kuma_data:/app/data
     ports:

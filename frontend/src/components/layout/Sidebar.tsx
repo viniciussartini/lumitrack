@@ -16,7 +16,7 @@ interface SidebarProps {
 /** Divisor sutil sobre o fundo sempre-escuro da sidebar (--color-accent-900)
  *  — cor literal, não token: mesmo raciocínio do BrandPanel.tsx (painel
  *  sempre-escuro, independente do tema claro/escuro do resto do app). */
-const SIDEBAR_DIVIDER = { borderColor: "color-mix(in srgb, #fff 12%, transparent)" }
+const SIDEBAR_DIVIDER = { borderColor: "color-mix(in srgb, white 12%, transparent)" }
 
 /**
  * Sidebar com nav vertical — LumiTrack Home v2.dc.html.
@@ -68,7 +68,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => (
                     type="button"
                     onClick={onClose}
                     aria-label="Fechar menu"
-                    className="inline-flex h-8 w-8 items-center justify-center text-[#d7e0ea] hover:bg-white/6 md:hidden"
+                    className="text-on-accent-dark-muted inline-flex h-8 w-8 items-center justify-center hover:bg-white/6 md:hidden"
                 >
                     <X className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -96,7 +96,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => (
                 <div className="min-w-0 flex-1">
                     <UserMenu />
                 </div>
-                <ThemeToggle className="shrink-0 border border-white/26 text-[#d7e0ea] hover:bg-white/6" />
+                <ThemeToggle className="text-on-accent-dark-muted shrink-0 border border-white/26 hover:bg-white/6" />
             </div>
         </aside>
     </>

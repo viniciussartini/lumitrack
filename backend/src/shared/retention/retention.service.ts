@@ -5,19 +5,21 @@ import type { AlertTriggerEventRepository } from "@/modules/alert/alert-trigger-
 import type { ReportRepository } from "@/modules/report/report.repository.js"
 import type { TariffFlagHistoryRepository } from "@/modules/tariff-flag/tariff-flag-history.repository.js"
 import { logger } from "@/shared/logger/logger.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "RetentionService" })
 
-// Retenção e expurgo de dados. As 4 primeiras chaves são o número de dias
+// Retenção e expurgo de dados. As 5 primeiras chaves são o número de dias
 // de retenção após o evento que torna o dado "inativo" (token
-// expirado/revogado, reset usado/expirado, log antigo) — depois disso, o
-// dado é removido. As 4 últimas (ADR-0014) já não são Art. 15/16 — sem
+// expirado/revogado, reset ou troca de e-mail usados/expirados, log antigo) —
+// depois disso, o dado é removido. As demais (ADR-0014) já não são Art. 15/16 — sem
 // titular real, é armazenamento/performance, não prazo LGPD. Vem de env.ts
 // (DATA_RETENTION_*), nunca hardcoded aqui, para que o período possa ser
 // ajustado sem deploy de código.
 export type RetentionDays = {
     authToken: number
     passwordReset: number
+    emailChange: number
     auditLog: number
     refreshToken: number
     meterReading: number
@@ -27,20 +29,22 @@ export type RetentionDays = {
     report: number
 }
 
+/** Linhas apagadas por etapa; `null` quando a etapa falhou. */
 export type PurgeSummary = {
-    authTokensDeleted: number
-    resetRequestsDeleted: number
-    auditLogsDeleted: number
-    refreshTokensDeleted: number
-    meterReadingsDeleted: number
-    alertTriggerEventsDeleted: number
-    mfaBackupCodesDeleted: number
-    tariffFlagHistoryDeleted: number
-    reportsDeleted: number
+    authTokensDeleted: number | null
+    resetRequestsDeleted: number | null
+    emailChangesDeleted: number | null
+    auditLogsDeleted: number | null
+    refreshTokensDeleted: number | null
+    meterReadingsDeleted: number | null
+    alertTriggerEventsDeleted: number | null
+    mfaBackupCodesDeleted: number | null
+    tariffFlagHistoryDeleted: number | null
+    reportsDeleted: number | null
 }
 
 function daysAgo(days: number): Date {
-    return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    return new Date(Date.now() - days * DAY_MS)
 }
 
 export class RetentionService {
@@ -54,41 +58,64 @@ export class RetentionService {
         private readonly retentionDays: RetentionDays,
     ) {}
 
+    // Cada etapa falha sozinha: um erro numa delas não pode deixar as
+    // seguintes sem expurgo até o próximo ciclo.
+    private async runStep(step: string, purge: () => Promise<number>): Promise<number | null> {
+        try {
+            return await purge()
+        } catch (err) {
+            log.error({ step, err }, "Falha numa etapa do expurgo de retenção")
+            return null
+        }
+    }
+
     // Ponto de entrada único, chamado pelo RetentionPurgeScheduler (1x no
     // boot + a cada 24h) — também exposto diretamente para testes, sem
     // precisar esperar o scheduler.
     async purgeExpiredData(): Promise<PurgeSummary> {
-        const authTokensDeleted = await this.authRepository.deleteExpiredOrRevokedTokens(
-            daysAgo(this.retentionDays.authToken),
+        const authTokensDeleted = await this.runStep("authTokens", () =>
+            this.authRepository.deleteExpiredOrRevokedTokens(daysAgo(this.retentionDays.authToken)),
         )
-        const resetRequestsDeleted = await this.authRepository.deleteExpiredPasswordResets(
-            daysAgo(this.retentionDays.passwordReset),
+        const resetRequestsDeleted = await this.runStep("resetRequests", () =>
+            this.authRepository.deleteExpiredPasswordResets(
+                daysAgo(this.retentionDays.passwordReset),
+            ),
         )
-        const auditLogsDeleted = await this.auditRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.auditLog),
+        const emailChangesDeleted = await this.runStep("emailChanges", () =>
+            this.authRepository.deleteExpiredEmailChanges(daysAgo(this.retentionDays.emailChange)),
         )
-        const refreshTokensDeleted = await this.authRepository.deleteExpiredOrRevokedRefreshTokens(
-            daysAgo(this.retentionDays.refreshToken),
+        const auditLogsDeleted = await this.runStep("auditLogs", () =>
+            this.auditRepository.deleteOlderThan(daysAgo(this.retentionDays.auditLog)),
         )
-        const meterReadingsDeleted = await this.meterReadingRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.meterReading),
+        const refreshTokensDeleted = await this.runStep("refreshTokens", () =>
+            this.authRepository.deleteExpiredOrRevokedRefreshTokens(
+                daysAgo(this.retentionDays.refreshToken),
+            ),
         )
-        const alertTriggerEventsDeleted = await this.alertTriggerEventRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.alertTriggerEvent),
+        const meterReadingsDeleted = await this.runStep("meterReadings", () =>
+            this.meterReadingRepository.deleteOlderThan(daysAgo(this.retentionDays.meterReading)),
         )
-        const mfaBackupCodesDeleted = await this.authRepository.deleteUsedMfaBackupCodes(
-            daysAgo(this.retentionDays.mfaBackupCode),
+        const alertTriggerEventsDeleted = await this.runStep("alertTriggerEvents", () =>
+            this.alertTriggerEventRepository.deleteOlderThan(
+                daysAgo(this.retentionDays.alertTriggerEvent),
+            ),
         )
-        const tariffFlagHistoryDeleted = await this.tariffFlagHistoryRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.tariffFlagHistory),
+        const mfaBackupCodesDeleted = await this.runStep("mfaBackupCodes", () =>
+            this.authRepository.deleteUsedMfaBackupCodes(daysAgo(this.retentionDays.mfaBackupCode)),
         )
-        const reportsDeleted = await this.reportRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.report),
+        const tariffFlagHistoryDeleted = await this.runStep("tariffFlagHistory", () =>
+            this.tariffFlagHistoryRepository.deleteOlderThan(
+                daysAgo(this.retentionDays.tariffFlagHistory),
+            ),
+        )
+        const reportsDeleted = await this.runStep("reports", () =>
+            this.reportRepository.deleteOlderThan(daysAgo(this.retentionDays.report)),
         )
 
         const summary: PurgeSummary = {
             authTokensDeleted,
             resetRequestsDeleted,
+            emailChangesDeleted,
             auditLogsDeleted,
             refreshTokensDeleted,
             meterReadingsDeleted,

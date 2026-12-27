@@ -1094,6 +1094,18 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(newRefreshCookie).toBeDefined()
         })
 
+        it("a renovação não grava outro LOGIN na trilha de auditoria", async () => {
+            const { agent, refreshCsrfToken } = await loginWebWithAgent()
+
+            const response = await agent
+                .post("/api/auth/refresh")
+                .set(env.REFRESH_CSRF_HEADER_NAME, refreshCsrfToken)
+
+            expect(response.status).toBe(200)
+            const logs = await prismaHttpTest.auditLog.findMany({ where: { action: "LOGIN" } })
+            expect(logs).toHaveLength(1)
+        })
+
         it("após refresh, o refresh token antigo não funciona mais (fora da janela de graça)", async () => {
             const { agent, refreshCsrfToken, loginRes } = await loginWebWithAgent()
 
@@ -1146,5 +1158,29 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(deletedNames).toContain(env.REFRESH_COOKIE_NAME)
             expect(deletedNames).toContain(env.REFRESH_CSRF_COOKIE_NAME)
         })
+    })
+})
+
+describe("corpo de formulário", () => {
+    it("não autentica por application/x-www-form-urlencoded", async () => {
+        const app = createApp({ prismaClient: prismaHttpTest })
+        const user = {
+            email: "form@example.com",
+            password: "Senha@123",
+            userType: "INDIVIDUAL",
+            acceptedTerms: true,
+            firstName: "Form",
+            lastName: "Teste",
+            cpf: "529.982.247-25",
+        }
+        await request(app).post("/api/users").send(user)
+
+        const response = await request(app)
+            .post("/api/auth/login")
+            .type("form")
+            .send({ email: user.email, password: user.password, channel: "WEB" })
+
+        expect(response.status).toBe(422)
+        expect(response.headers["set-cookie"]).toBeUndefined()
     })
 })

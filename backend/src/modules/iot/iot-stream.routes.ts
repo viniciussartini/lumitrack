@@ -19,8 +19,10 @@
  *   alert-firing  { type: "start"|"end", alertId, alertName, meterId, startedAt, endedAt? }
  *   notification  { ...Notification }
  */
+import { createStreamConnectionLimiter } from "@/modules/iot/sse-connection-limiter.js"
+import { createStreamTicketRateLimiter } from "@/shared/middlewares/rateLimiter.js"
 import { Router, type Request, type RequestHandler, type Response } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import type {
     IoTDataProcessor,
     MeterReadingSample,
@@ -29,6 +31,7 @@ import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 import type { UserEventHub } from "@/shared/sse/user-event-hub.js"
 import { logger } from "@/shared/logger/logger.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
+import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
 import { SseTicketService } from "@/modules/iot/sse-ticket.service.js"
 
@@ -37,26 +40,6 @@ import { SseTicketService } from "@/modules/iot/sse-ticket.service.js"
 // removido) depois de abrir a conexão passa a (deixar de) transmitir sem
 // que o cliente precise reconectar.
 const DEFAULT_MEMBERSHIP_REFRESH_INTERVAL_MS = 60_000
-
-/**
- * Resolve o conjunto de meterIds que pertencem a um usuário, unindo os 3
- * caminhos de posse (medidor vinculado a property, area ou device do
- * usuário).
- */
-async function resolveUserMeterIds(userId: string, prisma: PrismaClient): Promise<Set<string>> {
-    const meters = await prisma.meter.findMany({
-        where: {
-            OR: [
-                { property: { userId } },
-                { area: { property: { userId } } },
-                { device: { area: { property: { userId } } } },
-            ],
-        },
-        select: { id: true },
-    })
-
-    return new Set(meters.map((m) => m.id))
-}
 
 // SSE nunca passa pelo middleware `authenticate` de novo depois do
 // handshake inicial (a conexão fica aberta indefinidamente). Sem esta
@@ -224,13 +207,13 @@ function startMembershipRefresh(options: {
     res: Response
     userId: string
     authToken: string
-    prismaClient: PrismaClient
+    meterRepository: MeterRepository
     authRepository: AuthRepository
     intervalMs: number
     onMeterIdsRefreshed: (ids: Set<string>) => void
     cleanup: () => void
 }): NodeJS.Timeout {
-    const { res, userId, authToken, prismaClient, authRepository, intervalMs } = options
+    const { res, userId, authToken, meterRepository, authRepository, intervalMs } = options
 
     return setInterval(() => {
         void (async () => {
@@ -249,7 +232,7 @@ function startMembershipRefresh(options: {
                     res.end()
                     return
                 }
-                options.onMeterIdsRefreshed(await resolveUserMeterIds(userId, prismaClient))
+                options.onMeterIdsRefreshed(new Set(await meterRepository.findIdsOwnedBy(userId)))
             } catch {
                 // Falha transitória (rede, banco) durante a revalidação
                 // periódica — a conexão segue aberta e tenta de novo no
@@ -262,7 +245,7 @@ function startMembershipRefresh(options: {
 // Corpo da conexão SSE em si (uma vez já autenticada por qualquer um dos
 // dois caminhos acima) — extraído pelo mesmo motivo do middleware acima.
 function createStreamHandler(
-    prismaClient: PrismaClient,
+    meterRepository: MeterRepository,
     processor: IoTDataProcessor,
     userEventHub: UserEventHub,
     authRepository: AuthRepository,
@@ -289,7 +272,7 @@ function createStreamHandler(
         res.setHeader("X-Accel-Buffering", "no")
         res.flushHeaders()
 
-        let userMeterIds = await resolveUserMeterIds(userId, prismaClient)
+        let userMeterIds = new Set(await meterRepository.findIdsOwnedBy(userId))
 
         const { writeEvent, writeRaw } = createEventWriter(res, userId, () => cleanup())
 
@@ -329,7 +312,7 @@ function createStreamHandler(
             res,
             userId,
             authToken,
-            prismaClient,
+            meterRepository,
             authRepository,
             intervalMs: membershipRefreshIntervalMs,
             onMeterIdsRefreshed: (ids) => {
@@ -354,10 +337,12 @@ export function iotStreamRoutes(
     processor: IoTDataProcessor,
     userEventHub: UserEventHub,
     membershipRefreshIntervalMs: number = DEFAULT_MEMBERSHIP_REFRESH_INTERVAL_MS,
+    limits: { ticketLimiter?: RequestHandler } = {},
 ): Router {
     const router = Router()
     const authRepository = new AuthRepository(prismaClient)
     const ticketService = new SseTicketService()
+    const ticketLimiter = limits.ticketLimiter ?? createStreamTicketRateLimiter()
 
     /**
      * POST /api/iot/stream-ticket
@@ -366,7 +351,7 @@ export function iotStreamRoutes(
      * sessão não atravessa domínio (ver comentário em sse-ticket.service.ts).
      * Autenticado normalmente (cookie/CSRF, mesma origem via rewrite).
      */
-    router.post("/stream-ticket", authenticate, (req, res) => {
+    router.post("/stream-ticket", authenticate, ticketLimiter, (req, res) => {
         const { id, email, userType, sessionId, role, isDemo } = (req as AuthenticatedRequest).user
         const { authToken } = req as AuthenticatedRequest
 
@@ -400,8 +385,9 @@ export function iotStreamRoutes(
     router.get(
         "/stream",
         createStreamAuthMiddleware(authenticate, ticketService),
+        createStreamConnectionLimiter(),
         createStreamHandler(
-            prismaClient,
+            new MeterRepository(prismaClient),
             processor,
             userEventHub,
             authRepository,

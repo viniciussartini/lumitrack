@@ -13,7 +13,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 const meterRepository = new MeterRepository(prismaTest)
 const meterReadingRepository = new MeterReadingRepository(prismaTest)
@@ -129,7 +129,7 @@ describe("MeterReadingService.list", () => {
         ).rejects.toThrow(NotFoundError)
     })
 
-    it("lança ForbiddenError quando a propriedade pertence a outro usuário", async () => {
+    it("lança HiddenResourceError quando a propriedade pertence a outro usuário", async () => {
         const { property } = await setupPropertyMeter()
         const userB = await userService.createUser({
             email: "outro@example.com",
@@ -149,7 +149,7 @@ describe("MeterReadingService.list", () => {
                 from: "2026-01-15T00:00:00Z",
                 to: "2026-01-16T00:00:00Z",
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 
     it("devolve os baldes agregados dentro da janela, com a granularidade ecoada", async () => {
@@ -322,7 +322,7 @@ describe("MeterReadingService.comparePeriods", () => {
         ).rejects.toThrow(NotFoundError)
     })
 
-    it("lança ForbiddenError quando a propriedade pertence a outro usuário", async () => {
+    it("lança HiddenResourceError quando a propriedade pertence a outro usuário", async () => {
         const { property } = await setupPropertyMeter()
         const userB = await userService.createUser({
             email: "outro2@example.com",
@@ -344,7 +344,7 @@ describe("MeterReadingService.comparePeriods", () => {
                 fromB: "2026-02-01T00:00:00Z",
                 toB: "2026-02-02T00:00:00Z",
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 
     it("compara dois períodos de mesma duração, devolvendo baldes completos e a diferença de B sobre A", async () => {

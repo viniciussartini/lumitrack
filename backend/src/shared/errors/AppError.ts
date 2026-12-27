@@ -17,6 +17,14 @@ export class NotFoundError extends AppError {
     }
 }
 
+/**
+ * Recurso que existe, mas é de outra conta ou de outro pai na hierarquia.
+ * Responde como um recurso inexistente, para a resposta não revelar que o id
+ * existe, e continua distinguível no servidor para a trilha de auditoria. A
+ * mensagem tem de ser a mesma do caso inexistente.
+ */
+export class HiddenResourceError extends NotFoundError {}
+
 export class UnauthorizedError extends AppError {
     constructor(message = "Não autorizado") {
         super(message, 401)

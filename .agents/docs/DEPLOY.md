@@ -192,7 +192,7 @@ Preenchidas por você no painel (`sync: false`):
 
 | Variável | Valor | Como gerar |
 |---|---|---|
-| `DATABASE_URL` | Connection string de `lumitrack_app` (passo 2), **não** a administrativa | Com `?sslmode=require`. |
+| `DATABASE_URL` | Connection string de `lumitrack_app` (passo 2), **não** a administrativa | Com `?sslmode=require` ou `verify-full`. Sem isso o backend não sobe. |
 | `JWT_SECRET` | Valor novo | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `CPF_CNPJ_ENCRYPTION_KEY`, `CPF_CNPJ_BLIND_INDEX_KEY`, `MFA_SECRET_ENCRYPTION_KEY`, `ADDRESS_ENCRYPTION_KEY`, `METER_CREDENTIAL_ENCRYPTION_KEY` | 5 valores novos, **todos distintos** | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` — nunca reaproveite a mesma chave entre categorias de dado. |
 | `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | Valores novos | Precisam bater com o que você usou no `db:seed:demo` do passo 3. |
@@ -281,6 +281,8 @@ Tudo numa única máquina, orquestrado via Docker Compose (`docker-compose.yml` 
 ```
 
 Ver [ADR-0008](adr/0008-hospedagem-brasil-oracle-always-free.md) para o racional (por que máquina única, por que sem operador estrangeiro), [ADR-0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md) para a escolha do Uptime Kuma, [ADR-0015](adr/0015-monitor-externo-producao-vps.md) para a decisão de expor `/health` publicamente via Caddy, e [ADR-0017](adr/0017-simulador-rede-propria-docker-compose.md) para a rede própria do `simulator` (revisão da co-localização de rede da ADR-0008) — o Kuma monitora o backend por dentro (detecta o processo parar), o monitor externo monitora de fora (detecta a VM inteira cair, o que o Kuma sozinho não consegue).
+
+A API confia em um único proxy à frente dela (`trust proxy: 1`, em `backend/src/app.ts`), que aqui é o Caddy. É dele que saem o IP usado pelos limites de requisição e o da auditoria. Se entrar outro intermediário, como uma CDN, esse número precisa mudar junto.
 
 **Efeito colateral desta mudança:** `curl https://{$DOMAIN}/health` agora devolve o JSON do backend (`{"status":"ok",...}`), não mais o HTML do SPA — o `Caddyfile` passou a rotear `/health` explicitamente (antes só roteava `/api/*`, e `/health` caía no fallback do SPA). Aplicar em produção exige o mesmo procedimento de sempre para mudança de `Caddyfile` (deploy + `docker compose restart caddy` ou equivalente) e, do lado do usuário, criar o monitor externo (ex.: UptimeRobot) apontando para essa URL.
 
@@ -440,7 +442,8 @@ Cada linha deve mostrar uma string longa e aleatória — nunca vazia, nunca igu
 **As demais variáveis não são segredo — são configuração, e o valor certo depende do estado do seu domínio:**
 
 - `IOT_ALLOWED_HOSTS=simulator` em `backend/.env` — a lista de hosts que o backend tem permissão de contatar como cliente de saída (proteção contra SSRF, OWASP A10 — o backend nunca deve poder ser instruído a bater em endereço arbitrário). O simulador tem rede própria nesta topologia (ADR-0017), alcançável pelo hostname do serviço Docker — `simulator` casa por comparação textual, antes de qualquer resolução de DNS, então não precisa da dobra IPv4/IPv6 que o antigo caso `localhost` exigia.
-- `DEMO_METER_HOST=simulator` em `backend/.env` — lido só por `npm run db:seed:demo` (passo 7.4), grava esse hostname no `host` dos 11 medidores de demonstração. Precisa bater com o valor acima.
+- `DEMO_METER_HOST=simulator` em `backend/.env` — lido só pelo seed da demo (passo 7.4), grava esse hostname no `host` dos 11 medidores de demonstração. Precisa bater com o valor acima.
+- **MQTT cifrado:** o que está em `IOT_ALLOWED_HOSTS` conecta sem TLS, que é o caso do simulador. Um medidor com broker fora dessa lista conecta por `mqtts://`, em geral na porta 8883, com certificado válido. Se o broker usar uma autoridade certificadora própria, aponte `NODE_EXTRA_CA_CERTS` para o certificado dela ([ADR-0029](adr/0029-mqtt-com-tls-fora-da-rede-interna.md)).
 - `DEMO_LOGIN_ENABLED=true` em `backend/.env` — liga a rota `POST /api/auth/demo-login` no backend (os botões "entrar com conta de demonstração"). Sem isso `true`, a rota responde 404/403 mesmo que o frontend mostre o botão.
 - `REGISTRATION_ENABLED=false` em `backend/.env` — mantém o cadastro de novos usuários fechado. É a premissa que sustenta toda a análise de conformidade LGPD deste ambiente de demonstração (`09-conformidade-legal.md`) — **não mude para `true`** sem reler aquele documento primeiro.
 - `DEMO_BOOTSTRAP_ENABLED` — não precisa ser definida: o `docker-compose.yml` a liga para o simulador, e o valor do `compose` vence o do `iot-simulator/server/.env`. Com ela o simulador cria os 11 medidores a cada subida, inclusive depois de um reinício da máquina.
@@ -473,7 +476,7 @@ A migração (criar as tabelas em si, a partir do schema do Prisma) é uma opera
 ```bash
 set -a && source deploy/.env && set +a
 DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public" \
-  docker compose run --rm --user root -e DATABASE_URL backend npm run db:migrate:deploy
+  docker compose run --rm --user root -e DATABASE_URL backend prisma migrate deploy
 ```
 
 O que cada parte faz: `source deploy/.env` carrega as variáveis daquele arquivo na sessão do seu terminal (só temporariamente, só nesta sessão SSH), para poder usá-las no comando seguinte. `docker compose run --rm` sobe um container **novo e temporário** do serviço `backend` (diferente de `up`, que sobe o container permanente) só para rodar esse um comando e depois se apagar sozinho (`--rm`). `--user root`: por padrão o container do backend roda como o usuário `node`, sem privilégio (boa prática de segurança — se alguém explorasse uma falha no backend, não ganharia root dentro do container) — mas o Prisma baixa, na hora, um executável (`schema-engine`) para aplicar a migração, e esse download precisa gravar em `node_modules/@prisma/engines`, uma pasta que o usuário `node` não tem permissão de escrita. `--user root` é uma exceção **só para este comando pontual** — o serviço `backend` de verdade (o que fica rodando 24h) continua sem privilégio, nada muda nisso.
@@ -498,11 +501,11 @@ Essa mensagem de erro é o resultado *correto* — confirma que o usuário de ru
 O frontend é um site estático (HTML/CSS/JS puro depois de compilado) — não roda como container próprio, o Caddy só serve os arquivos direto de uma pasta (`frontend/dist`). Como a VPS não tem Node.js instalado no sistema (só dentro dos containers), o build roda dentro de um container Node **descartável**, criado só para essa tarefa:
 
 ```bash
-docker run --rm -v "$(pwd)/frontend:/app" -w /app node:24-slim sh -c "npm ci && npm run build"
+docker run --rm -v "$(pwd)/frontend:/app" -w /app "$(awk '$1 == "FROM" { print $2; exit }' backend/Dockerfile)" sh -c "npm ci && npm run build"
 sudo chown -R lumitrack:lumitrack frontend/dist
 ```
 
-`-v "$(pwd)/frontend:/app"` monta a pasta `frontend/` do host dentro do container em `/app` — é assim que o resultado do build (`frontend/dist/`) aparece de volta no host depois que o container se apaga. `npm ci` instala as dependências exatas travadas em `package-lock.json` (mais rápido e mais previsível que `npm install` para isso). `npm run build` lê o `frontend/.env` que você preparou no passo 5 (**é aqui que `VITE_DEMO_MODE` e `VITE_PRIVACY_CONTACT_EMAIL` são gravados dentro do JavaScript compilado** — se `frontend/.env` não existisse ou estivesse com `VITE_DEMO_MODE=false` neste momento, os botões de login de demonstração simplesmente não existiriam no HTML final, mesmo com tudo certo no backend; a única forma de corrigir depois seria rodar este build de novo). A última linha corrige o dono dos arquivos gerados — o container rodou como `root` por padrão, e o Caddy (passo 8) precisa que `lumitrack` consiga ler esses arquivos.
+O `awk` lê do `backend/Dockerfile` a imagem fixada por digest, a mesma que o `update-production.sh` usa. `-v "$(pwd)/frontend:/app"` monta a pasta `frontend/` do host dentro do container em `/app` — é assim que o resultado do build (`frontend/dist/`) aparece de volta no host depois que o container se apaga. `npm ci` instala as dependências exatas travadas em `package-lock.json` (mais rápido e mais previsível que `npm install` para isso). `npm run build` lê o `frontend/.env` que você preparou no passo 5 (**é aqui que `VITE_DEMO_MODE` e `VITE_PRIVACY_CONTACT_EMAIL` são gravados dentro do JavaScript compilado** — se `frontend/.env` não existisse ou estivesse com `VITE_DEMO_MODE=false` neste momento, os botões de login de demonstração simplesmente não existiriam no HTML final, mesmo com tudo certo no backend; a única forma de corrigir depois seria rodar este build de novo). A última linha corrige o dono dos arquivos gerados — o container rodou como `root` por padrão, e o Caddy (passo 8) precisa que `lumitrack` consiga ler esses arquivos.
 
 **7.3 — Subir backend e simulador juntos.**
 
@@ -519,11 +522,11 @@ Por que **sem** o Caddy ainda: o Caddy, ao subir, tenta imediatamente obter um c
 **7.4 — Popular o catálogo e os dados de demonstração.**
 
 ```bash
-docker compose exec --user root backend npm run db:seed
-docker compose exec --user root backend npm run db:seed:demo
+docker compose exec --user root backend prisma db seed
+docker compose exec --user root backend tsx prisma/seed-demo.ts
 ```
 
-Nesta ordem exata: `db:seed` cria o catálogo de distribuidoras de energia (referência que a demo usa); `db:seed:demo` cria as contas de demonstração, a topologia de 11 medidores e os alertas — e depende do catálogo já existir. `--user root` pelo mesmo motivo do passo 7.1 (o `tsx` que executa esses scripts precisa resolver caminhos dentro de `node_modules`).
+A imagem não tem `npm`, por isso os comandos chamam `prisma` e `tsx` direto. Nesta ordem exata: o primeiro cria o catálogo de distribuidoras de energia (referência que a demo usa); o segundo cria as contas de demonstração, a topologia de 11 medidores e os alertas — e depende do catálogo já existir. `--user root` pelo mesmo motivo do passo 7.1 (o `tsx` que executa esses scripts precisa resolver caminhos dentro de `node_modules`).
 
 **7.5 — Conferir os 11 medidores simulados.**
 
@@ -615,6 +618,15 @@ ssh -f -N -L 3001:localhost:3001 <usuario>@<ip-da-vm>
 
 > **Um monitor sem canal de notificação é um painel que ninguém olha.** O Kuma registra o histórico de disponibilidade, mas só avisa se você configurar uma notificação em "Settings → Notifications" — a ADR-0009 sugere Telegram (gratuito, chega no celular). **Estado atual desta instalação: monitor ativo, notificação ainda não configurada** — a detecção funciona, o aviso não. Enquanto isso não for feito, a descoberta de uma queda continua dependendo de alguém abrir o painel.
 
+**Segundo monitor: ingestão parada.** O `/health` continua em 200 quando as leituras deixam de ser gravadas. Para isso existe o `/health/ingestion`, que responde 503 depois de `INGESTION_STALE_AFTER_SECONDS` (padrão 300) sem gravar nenhuma leitura, havendo medidor conectado ou tentando conectar ([ADR-0028](adr/0028-sinal-de-ingestao-parada.md)). Se um medidor emudecer e os outros continuarem gravando, o alerta não dispara.
+
+| Onde | URL | Observação |
+|---|---|---|
+| Uptime Kuma | `http://backend:3333/health/ingestion` | Mesmos valores da tabela acima |
+| Monitor externo | `https://<seu-domínio>/health/ingestion` | É o que avisa enquanto o Kuma não tiver notificação configurada |
+
+A rota só é alcançável pelo domínio depois de o `Caddyfile` novo ser aplicado (`docker compose restart caddy`). Confira com `curl -i https://<seu-domínio>/health/ingestion`.
+
 Ver [ADR-0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md) para a limitação estrutural aceita: como o Kuma roda na mesma máquina que monitora, **ele não detecta a VM inteira fora do ar** — se ela cair, o monitor cai junto e nenhum alerta sai. É um risco assumido, não um esquecimento.
 
 **`pg_stat_statements` (Fase 15, instrumentação de desempenho).** `docker-compose.yml` já sobe o serviço `postgres` com `shared_preload_libraries=pg_stat_statements` e monta `deploy/enable-pg-stat-statements.sql` — em volume **novo**, isso basta (o init script roda sozinho no primeiro boot). No volume **já provisionado** desta VPS (existe desde a Fase 13.7, antes desta mudança), a extensão exige dois passos manuais depois de atualizar o `docker-compose.yml`:
@@ -681,7 +693,7 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | Variável | Onde | Produção | Por quê |
 |---|---|---|---|
 | `NODE_ENV` | `backend/.env` | `production` | Liga as validações fail-closed de `config/env.ts`. |
-| `DATABASE_URL` | `backend/.env` | `postgresql://lumitrack_app:<LUMITRACK_APP_PASSWORD>@postgres:5432/<POSTGRES_DB>?schema=public` | Host é `postgres` (nome do serviço no compose), nunca `localhost`. Usuário `lumitrack_app` (sem DDL, criado automaticamente por `deploy/create-app-role.sql` no primeiro boot) — **não** `POSTGRES_USER`, que fica só para migração (passo 7). Senha deve bater com `LUMITRACK_APP_PASSWORD` de `deploy/.env`. |
+| `DATABASE_URL` | `backend/.env` | `postgresql://lumitrack_app:<LUMITRACK_APP_PASSWORD>@postgres:5432/<POSTGRES_DB>?schema=public` | Host é `postgres` (nome do serviço no compose), nunca `localhost`. Para esse host o backend não exige TLS; para um banco fora da máquina, a URL precisa de `sslmode=require` ou `verify-full`, senão ele não sobe. Usuário `lumitrack_app` (sem DDL, criado automaticamente por `deploy/create-app-role.sql` no primeiro boot) — **não** `POSTGRES_USER`, que fica só para migração (passo 7). Senha deve bater com `LUMITRACK_APP_PASSWORD` de `deploy/.env`. |
 | `JWT_SECRET` | `backend/.env` | Novo valor gerado | Gate de go-live #7. `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. |
 | `CPF_CNPJ_ENCRYPTION_KEY`, `CPF_CNPJ_BLIND_INDEX_KEY`, `MFA_SECRET_ENCRYPTION_KEY`, `ADDRESS_ENCRYPTION_KEY`, `METER_CREDENTIAL_ENCRYPTION_KEY` | `backend/.env` | 5 valores novos, todos distintos | Gate de go-live #7. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` — nunca reaproveitar a mesma chave entre categorias de dado. |
 | `CORS_ORIGIN` | `backend/.env` | `https://<seu-dominio>` | Nunca `*` em produção. |
@@ -690,7 +702,7 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | `REGISTRATION_ENABLED` | `backend/.env` | `false` enquanto for demonstração | Default do código já é `false` (fail-closed, ADR-0014). Ao abrir para usuários reais — não planejado —, este caminho é o pré-requisito. |
 | `DEMO_LOGIN_ENABLED` | `backend/.env` | `true` | Mantém o botão de demo funcional com o cadastro fechado. |
 | `IOT_ALLOWED_HOSTS` | `backend/.env` | `simulator` | O simulador tem rede própria nesta topologia (ADR-0017), alcançável pelo hostname do serviço Docker. `simulator` casa por comparação textual de hostname, antes de qualquer resolução de DNS — não precisa da dobra IPv4/IPv6 que o antigo caso `localhost` exigia. |
-| `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só por `npm run db:seed:demo` (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
+| `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só pelo seed da demo (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
 | `SMTP_*` | `backend/.env` | Sandbox, salvo se contratar provedor | Sem provedor, "esqueci minha senha" não é funcional. Contratar um cria um **operador** (DPA no ROPA). |
 | `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | `iot-simulator/server/.env` | Valores novos gerados | Devem bater com `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD` do `db:seed:demo`. |
 | `BROKER_HOST`, `API_HOST` | `iot-simulator/server/.env` | `0.0.0.0` | O simulador tem rede própria (ADR-0017) — `127.0.0.1` (default do `.env.example`, pensado para rodar fora de container) escutaria só dentro do próprio container do simulador, inalcançável pelo `backend`. `0.0.0.0` escuta em todas as interfaces do container; ainda não alcançável de fora, pois nenhum `ports:` é publicado para este serviço. |
@@ -719,6 +731,10 @@ sudo cp deploy/lumitrack-backup.service deploy/lumitrack-backup.timer /etc/syste
 sudo systemctl daemon-reload
 sudo systemctl enable --now lumitrack-backup.timer
 ```
+
+**Onde os backups ficam.** Só no próprio servidor. Não há cópia externa, por decisão: o banco tem apenas dados sintéticos e catálogo, que as migrações e os seeds recriam (ADR-0014). Perder o servidor leva junto o `audit_logs` e o que o administrador tiver editado à mão. A decisão se revê antes de qualquer operação com dado real.
+
+**Quando testar a restauração:** a cada seis meses e sempre que o servidor mudar. Os segredos envolvidos estão no inventário do [RUNBOOK_INCIDENTES.md](RUNBOOK_INCIDENTES.md), seção 2.1.
 
 **Restauração testada (obrigatória ao menos uma vez — um backup nunca restaurado não é um backup — registrar em `deploy/BACKUP-RESTORE-LOG.md` a cada execução, nunca apagar entradas antigas). Roda inteira na SUA máquina, nunca na VM — a chave privada não pode chegar perto do host que ela protege:**
 
@@ -755,9 +771,14 @@ Vale para o Caminho B, a cada merge de `staging` em `main` (o equivalente do Cam
 
 1. **Mescle o PR de promoção com "Create a merge commit"**, nunca com squash: o squash recria a divergência entre `main` e `staging` na promoção seguinte. Se algum hotfix entrou direto em `main`, faça o back-merge de `main` em `staging` antes de promover.
 2. **Backup e migrações antes do código (opcional, mas recomendado quando o lote tem muitas migrações).** `sudo -u lumitrack ./deploy/backup-postgres.sh`, depois aplique as migrações pendentes com o usuário administrativo do banco (a mesma chamada do passo 7.1). Migração aditiva convive com o backend antigo; o `update-production.sh` repete a aplicação como no-op.
-3. **Rode o script de atualização**, como o usuário de serviço: `sudo -u lumitrack ./deploy/update-production.sh`. Ele exige a branch `main` e um fast-forward, reconstrói o que mudou, recria o Caddy quando o `Caddyfile` ou o frontend mudam (garantindo a leitura dos arquivos pelo Caddy) e recria os medidores do simulador sempre que o contêiner dele é recriado.
-4. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend npm run db:seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
-5. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
+3. **Uma vez, na primeira promoção com as imagens sem `npm`,** atualize a árvore antes, como o usuário de serviço: `sudo -u lumitrack git pull --ff-only origin main`. Antes do `pull`, confira se `deploy/.last-deployed-sha` existe. Se não existir, grave nele o commit que está no ar, com `sudo -u lumitrack sh -c 'git rev-parse HEAD > deploy/.last-deployed-sha'`; sem o arquivo, o script toma o commit já atualizado como entregue e termina sem publicar nada. O script atualiza o repositório no meio da própria execução e o bash segue com a versão antiga, que ainda chama `npm run` para migrar. Sem este passo, a primeira execução para na migração, com os contêineres antigos no ar, e rodar de novo conclui.
+4. **Rode o script de atualização**, como o usuário de serviço: `sudo -u lumitrack ./deploy/update-production.sh`. Ele exige a branch `main` e um fast-forward, reconstrói o que mudou, recria o Caddy quando o `Caddyfile` ou o frontend mudam (garantindo a leitura dos arquivos pelo Caddy) e recria os medidores do simulador sempre que o contêiner dele é recriado.
+5. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend prisma db seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
+6. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
+
+### Limites e privilégios dos contêineres
+
+Nenhum contêiner ganha privilégio depois de iniciado. Backend, simulador, Postgres e Caddy rodam sem capabilities, salvo as que o Postgres e o Caddy recebem de volta. Memória e CPU não têm limite até você definir as variáveis `*_MEM_LIMIT` e `*_CPUS` em `deploy/.env` (modelo em `deploy/.env.example`). Meça o consumo com `docker stats` antes e passe `--env-file deploy/.env` em todo `docker compose` que recrie contêiner; sem ele os limites caem.
 
 ### Sites adicionais no mesmo Caddy
 

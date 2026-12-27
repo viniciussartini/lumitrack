@@ -28,8 +28,9 @@ Cada mensagem leva `voltage`, `current`, `powerW`, `powerFactor` e o horário do
 | Método e rota | Token | Descrição |
 | --- | --- | --- |
 | `GET /health` | não | Verificação de funcionamento |
-| `GET /api/broker/info` | não | Host e porta do broker |
-| `GET /api/status/stream` | não | SSE com o estado completo a cada mudança |
+| `GET /api/broker/info` | sim | Host e porta do broker |
+| `POST /api/status/ticket` | sim | Emite um ticket de uso único, válido por 30 segundos |
+| `GET /api/status/stream?ticket=` | ticket | SSE com o estado completo a cada mudança |
 | `GET`, `POST /api/networks` | sim | Lista e cria redes (`{ name }`) |
 | `DELETE /api/networks/:id` | sim | Remove a rede e para seus dispositivos |
 | `GET`, `POST /api/networks/:id/devices` | sim | Lista e cria dispositivos (`{ name, topic, params? }`) |
@@ -38,7 +39,7 @@ Cada mensagem leva `voltage`, `current`, `powerW`, `powerFactor` e o horário do
 | `POST /api/devices/:id/anomaly` | sim | `{ multiplier?, durationSeconds? }`, padrão 3 e 30 s |
 | `DELETE /api/devices/:id/anomaly` | sim | Encerra a anomalia antes do prazo |
 
-O token vai em `Authorization: Bearer`. As rotas sem token só permitem leitura. O stream de status é uma delas porque o `EventSource` do navegador não envia cabeçalhos, e um token na URL ficaria registrado nos logs.
+O token vai em `Authorization: Bearer`, e só `/health` o dispensa. O stream de status usa um ticket na URL porque o `EventSource` do navegador não envia cabeçalhos, e um token na URL ficaria registrado nos logs. Cada ticket abre uma conexão: quando ela cai, o painel pede outro e reconecta.
 
 Erros saem como `{ status: "error", message, issues? }`, com `401`, `404`, `422` ou `500`.
 

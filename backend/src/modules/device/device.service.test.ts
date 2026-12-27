@@ -11,7 +11,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
 
@@ -142,13 +142,13 @@ describe("DeviceService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao criar dispositivo em área de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao criar dispositivo em área de outro usuário", async () => {
             const { area } = await setupUserAndArea(validUserA)
             const userB = await userService.createUser(validUserB)
 
             await expect(
                 deviceService.create(area.id, area.propertyId, userB.id, validDeviceInput),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve lançar ValidationError para nome vazio", async () => {
@@ -214,7 +214,7 @@ describe("DeviceService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError quando a área pertence a outro usuário", async () => {
+        it("deve lançar HiddenResourceError quando a área pertence a outro usuário", async () => {
             const { area } = await setupUserAndArea(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -225,10 +225,10 @@ describe("DeviceService", () => {
                     area.propertyId,
                     userB.id,
                 ),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
-        it("deve lançar ForbiddenError quando o dispositivo pertence a outra área", async () => {
+        it("deve lançar HiddenResourceError quando o dispositivo pertence a outra área", async () => {
             // Cenário: dispositivo existe na área A, mas a requisição informa área B.
             // A verificação de pertencimento impede acesso cruzado entre áreas.
             const { user, property, area: areaA } = await setupUserAndArea()
@@ -242,7 +242,7 @@ describe("DeviceService", () => {
 
             await expect(
                 deviceService.findById(device.id, areaB.id, property.id, user.id),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
     })
 
@@ -303,13 +303,13 @@ describe("DeviceService", () => {
             expect(result.total).toBe(3)
         })
 
-        it("deve lançar ForbiddenError ao listar dispositivos de área de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao listar dispositivos de área de outro usuário", async () => {
             const { area } = await setupUserAndArea(validUserA)
             const userB = await userService.createUser(validUserB)
 
             await expect(
                 deviceService.findAll(area.id, area.propertyId, userB.id, {}),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
     })
 
@@ -355,7 +355,7 @@ describe("DeviceService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao tentar atualizar dispositivo de área de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao tentar atualizar dispositivo de área de outro usuário", async () => {
             const { area } = await setupUserAndArea(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -367,7 +367,7 @@ describe("DeviceService", () => {
                     userB.id,
                     { name: "X" },
                 ),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve lançar ValidationError para powerWatts negativo na atualização", async () => {
@@ -419,7 +419,7 @@ describe("DeviceService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao tentar deletar dispositivo de área de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao tentar deletar dispositivo de área de outro usuário", async () => {
             const { area } = await setupUserAndArea(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -430,7 +430,7 @@ describe("DeviceService", () => {
                     area.propertyId,
                     userB.id,
                 ),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve cascatear o delete para o medidor e leituras vinculadas ao dispositivo", async () => {

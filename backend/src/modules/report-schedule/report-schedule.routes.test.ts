@@ -184,7 +184,7 @@ describe("POST /api/report-schedules", () => {
         expect(response.body.data.type).toBe(type)
     })
 
-    it("retorna 403 para alvo de outro usuário", async () => {
+    it("retorna 404 para alvo de outro usuário", async () => {
         const { propertyId } = await setupProperty(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -193,7 +193,7 @@ describe("POST /api/report-schedules", () => {
             .set(authed(tokenB))
             .send(body(propertyId))
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
         expect(await prismaHttpTest.reportSchedule.count()).toBe(0)
     })
 
@@ -423,7 +423,7 @@ describe("PUT /api/report-schedules/:id", () => {
             .set(authed(token))
             .send(body(propertyB))
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
         const stored = await prismaHttpTest.reportSchedule.findFirstOrThrow()
         expect(stored.targetId).toBe(propertyId)
     })

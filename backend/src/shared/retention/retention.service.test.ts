@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest"
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
 import { createHash } from "node:crypto"
 import { RetentionService } from "@/shared/retention/retention.service.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
@@ -36,6 +36,7 @@ const retentionService = new RetentionService(
     {
         authToken: 30,
         passwordReset: 30,
+        emailChange: 30,
         auditLog: 730,
         refreshToken: 30,
         meterReading: 90,
@@ -115,6 +116,19 @@ afterAll(async () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("RetentionService.purgeExpiredData", () => {
+    it("segue para as etapas seguintes quando uma delas falha, e marca a que falhou", async () => {
+        const failing = vi
+            .spyOn(authRepository, "deleteExpiredOrRevokedTokens")
+            .mockRejectedValueOnce(new Error("banco fora"))
+
+        const summary = await retentionService.purgeExpiredData()
+
+        expect(summary.authTokensDeleted).toBeNull()
+        expect(summary.resetRequestsDeleted).toBe(0)
+        expect(summary.reportsDeleted).toBe(0)
+        failing.mockRestore()
+    })
+
     it("expurga AuthToken revogado ou expirado há mais tempo que o período de retenção, preservando os demais", async () => {
         const user = await userService.createUser(validUser)
 
@@ -215,6 +229,36 @@ describe("RetentionService.purgeExpiredData", () => {
         const remaining = await prismaTest.passwordReset.findMany({ orderBy: { token: "asc" } })
         expect(remaining.map((r) => r.token).sort()).toEqual(
             ["expired-recent", "used-recent", "still-valid"].sort(),
+        )
+    })
+
+    it("expurga pedido de troca de e-mail usado ou expirado há mais tempo que o período de retenção, preservando os demais", async () => {
+        const user = await userService.createUser(validUser)
+        const request = (token: string, expiresAt: Date, usedAt?: Date) => ({
+            userId: user.id,
+            newEmail: `${token}@example.com`,
+            token,
+            expiresAt,
+            ...(usedAt && { usedAt }),
+        })
+
+        await prismaTest.emailChange.createMany({
+            data: [
+                request("used-old", daysFromNow(1), daysAgo(35)),
+                request("expired-old", daysAgo(35)),
+                request("used-recent", daysFromNow(1), daysAgo(5)),
+                request("expired-recent", daysAgo(5)),
+                request("still-valid", daysFromNow(1)),
+            ],
+        })
+
+        const summary = await retentionService.purgeExpiredData()
+
+        expect(summary.emailChangesDeleted).toBe(2)
+
+        const remaining = await prismaTest.emailChange.findMany()
+        expect(remaining.map((r) => r.token).sort()).toEqual(
+            ["expired-recent", "still-valid", "used-recent"].sort(),
         )
     })
 
@@ -449,6 +493,7 @@ describe("RetentionService.purgeExpiredData", () => {
         expect(summary).toEqual({
             authTokensDeleted: 0,
             resetRequestsDeleted: 0,
+            emailChangesDeleted: 0,
             auditLogsDeleted: 0,
             refreshTokensDeleted: 0,
             meterReadingsDeleted: 0,

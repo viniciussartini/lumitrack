@@ -23,10 +23,16 @@
 // com Device).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { LookupFunction } from "net"
 import type { IConnection } from "@/modules/iot/iot-worker/protocols/IConnection.js"
-import { IoTProtocol } from "@/generated/prisma/client.js"
+import type { IoTProtocol } from "@/generated/prisma/client.js"
 import { logger } from "@/shared/logger/logger.js"
-import { checkOutboundHost } from "@/shared/security/outboundHost.js"
+import {
+    checkOutboundHost,
+    createValidatedLookup,
+    needsDnsValidation,
+    resolveValidatedAddresses,
+} from "@/shared/security/outboundHost.js"
 import { env } from "@/config/env.js"
 import { connectionConfigSchema } from "@/modules/iot/iot-worker/connectionConfigSchema.js"
 import { scheduleReconnect } from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
@@ -63,7 +69,40 @@ function withOptional<T, K extends keyof T>(target: T, key: K, value: T[K] | und
     }
 }
 
-function createConnection(config: MeterConnectionConfig): IConnection {
+// Fora da rede da allowlist a conexão MQTT é sempre cifrada, porque a
+// credencial do medidor passaria em claro; dentro dela, só a pedido.
+function requiresTls(internal: boolean, requested: boolean | undefined): boolean {
+    return !internal || requested === true
+}
+
+// Para os protocolos que só aceitam um endereço: resolve e valida a cada
+// conexão, inclusive nas reconexões do próprio adaptador.
+function withValidatedHost<T extends { host: string; resolveHost?: () => Promise<string> }>(
+    config: T,
+): T {
+    const { host } = config
+    if (needsDnsValidation(host, env.IOT_ALLOWED_HOSTS)) {
+        config.resolveHost = async () =>
+            (await resolveValidatedAddresses(host, env.IOT_ALLOWED_HOSTS))[0]
+    }
+    return config
+}
+
+// Sem cifra, o nome só pode resolver para a rede da allowlist, também nas
+// reconexões.
+function withValidatedLookup<T extends { host: string; tls?: boolean; lookup?: LookupFunction }>(
+    config: T,
+): T {
+    if (needsDnsValidation(config.host, env.IOT_ALLOWED_HOSTS)) {
+        config.lookup = createValidatedLookup(env.IOT_ALLOWED_HOSTS, undefined, {
+            requireInternal: !config.tls,
+        })
+    }
+    return config
+}
+
+// `internal` diz se o destino fica na rede da allowlist.
+function createConnection(config: MeterConnectionConfig, internal: boolean): IConnection {
     // Substitui os non-null assertions que existiam aqui — um Meter
     // restaurado do banco no boot (server.ts) não passa pela validação de
     // escrita (createMeterSchema/updateMeterSchema, módulo `meter`)
@@ -78,11 +117,12 @@ function createConnection(config: MeterConnectionConfig): IConnection {
                 host: parsed.host,
                 port: parsed.port,
                 topic: parsed.topic,
+                tls: requiresTls(internal, parsed.extra?.tls),
             }
             withOptional(mqttConfig, "username", parsed.extra?.username)
             withOptional(mqttConfig, "password", parsed.extra?.password)
 
-            return new MqttConnection(mqttConfig)
+            return new MqttConnection(withValidatedLookup(mqttConfig))
         }
 
         case "MODBUS_TCP": {
@@ -98,7 +138,7 @@ function createConnection(config: MeterConnectionConfig): IConnection {
             withOptional(modbusTcpConfig, "pollingIntervalMs", parsed.extra.pollingIntervalMs)
             withOptional(modbusTcpConfig, "unitId", parsed.extra.unitId)
 
-            return new ModbusTcpConnection(modbusTcpConfig)
+            return new ModbusTcpConnection(withValidatedHost(modbusTcpConfig))
         }
 
         case "MODBUS_RTU": {
@@ -129,7 +169,7 @@ function createConnection(config: MeterConnectionConfig): IConnection {
             withOptional(ethernetConfig, "port", parsed.port ?? undefined)
             withOptional(ethernetConfig, "pollingIntervalMs", parsed.extra.pollingIntervalMs)
 
-            return new EthernetIpConnection(ethernetConfig)
+            return new EthernetIpConnection(withValidatedHost(ethernetConfig))
         }
 
         case "PROFIBUS": {
@@ -157,7 +197,7 @@ function createConnection(config: MeterConnectionConfig): IConnection {
             withOptional(profinetConfig, "rack", parsed.extra.rack)
             withOptional(profinetConfig, "slot", parsed.extra.slot)
 
-            return new ProfinetConnection(profinetConfig)
+            return new ProfinetConnection(withValidatedHost(profinetConfig))
         }
 
         case "RS232": {
@@ -194,6 +234,7 @@ export class IoTConnectionManager {
     private readonly connections = new Map<string, IConnection>()
     private readonly pending = new Map<string, PendingConnection>()
     private dataHandler: ((meterId: string, data: Record<string, unknown>) => void) | null = null
+    private firstMonitoredAt: Date | null = null
 
     private static instance: IoTConnectionManager | null = null
     private constructor() {}
@@ -209,23 +250,15 @@ export class IoTConnectionManager {
         this.dataHandler = handler
     }
 
-    // Revalida o destino (SSRF — A01) imediatamente antes de conectar,
-    // não só na escrita (MeterService.assertOutboundHostAllowed).
-    // `tryConnect()` é o funil de toda conexão aberta por este manager: criação,
-    // restart via update, novas tentativas E restauração no boot do servidor
-    // (server.ts, um Meter por Meter já existente no banco, validado só uma vez — potencialmente dias
-    // ou meses atrás). Sem isso, um host cujo DNS aponte pra um endereço
-    // interno DEPOIS da validação original (DNS rebinding) reconecta sem
-    // checagem em todo restart do processo — a validação em `MeterService`
-    // sozinha cobre apenas o instante do create/update, não a vida útil da
-    // conexão. Resolve de novo aqui em vez de fixar (pin) o IP validado
-    // porque os 4 protocolos de rede (mqtt, net.Socket, ethernet-ip, node-snap7)
-    // não expõem um jeito uniforme de conectar por IP já resolvido sem reescrever cada adapter;
-    // revalidar a cada tentativa de conexão já reduz a janela de exploração
-    // de "indefinida" para o intervalo entre esta chamada e o connect() log
-    // abaixo — na prática, milissegundos.
-    private async assertOutboundHostAllowed(config: MeterConnectionConfig): Promise<boolean> {
-        if (config.host === null) return true
+    // Revalida o destino (SSRF — A01) antes de conectar, não só na escrita
+    // (MeterService): esta função é o funil de toda conexão aberta pelo manager,
+    // inclusive a restauração no boot, de um medidor validado há meses. As
+    // reconexões que o adaptador faz sozinho são cobertas pela resolução
+    // validada que ele recebe.
+    private async checkDestination(
+        config: MeterConnectionConfig,
+    ): Promise<{ internal: boolean } | null> {
+        if (config.host === null) return { internal: true }
 
         const result = await checkOutboundHost(config.host, config.port, env.IOT_ALLOWED_HOSTS)
         // DNS ainda indisponível não é recusa de destino: vale tentar de novo.
@@ -238,7 +271,7 @@ export class IoTConnectionManager {
                 "Conexão de saída recusada (SSRF)",
             )
         }
-        return result.allowed
+        return result.allowed ? { internal: result.internal === true } : null
     }
 
     /**
@@ -253,6 +286,7 @@ export class IoTConnectionManager {
             return
         }
 
+        if (this.monitoredCount() === 0) this.firstMonitoredAt = new Date()
         const attempt: PendingConnection = { cancelled: false }
         this.pending.set(meterId, attempt)
 
@@ -307,13 +341,14 @@ export class IoTConnectionManager {
         config: MeterConnectionConfig,
         attempt: PendingConnection,
     ): Promise<IConnection | null> {
-        if (!(await this.assertOutboundHostAllowed(config))) {
+        const destination = await this.checkDestination(config)
+        if (!destination) {
             return null
         }
 
         let connection: IConnection
         try {
-            connection = createConnection(config)
+            connection = createConnection(config, destination.internal)
         } catch (err) {
             log.error(
                 { meterId: config.meterId, protocol: config.protocol, err },
@@ -366,8 +401,23 @@ export class IoTConnectionManager {
         return this.connections.size
     }
 
+    /** Ids dos medidores conectados e dos que ainda tentam conectar. */
+    monitoredIds(): string[] {
+        return [...this.connections.keys(), ...this.pending.keys()]
+    }
+
+    /** Medidores dos quais se espera leitura: os conectados e os que ainda tentam conectar. */
+    monitoredCount(): number {
+        return this.connections.size + this.pending.size
+    }
+
+    /** Desde quando há medidor monitorado sem interrupção; null se não há nenhum. */
+    get monitoringSince(): Date | null {
+        return this.monitoredCount() > 0 ? this.firstMonitoredAt : null
+    }
+
     async stopAll(): Promise<void> {
-        const meterIds = [...this.connections.keys(), ...this.pending.keys()]
+        const meterIds = this.monitoredIds()
         await Promise.allSettled(meterIds.map((id) => this.stop(id)))
         log.info("Todas as conexões encerradas.")
     }

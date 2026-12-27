@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { targetTypeSchema } from "@/modules/meter/meter.schema.js"
 import { fromSaoPauloLocal } from "@/shared/time/localTime.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 export const reportFormatSchema = z.enum(["PDF", "CSV"])
 export type ReportFormat = z.infer<typeof reportFormatSchema>
@@ -13,8 +14,6 @@ export const reportTypeSchema = z.enum([
     "DEMAND",
 ])
 export type ReportType = z.infer<typeof reportTypeSchema>
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 // Teto do período — mesma razão do teto das comparações de período: sem ele,
 // `from`/`to` bastariam para pedir uma agregação arbitrariamente grande.

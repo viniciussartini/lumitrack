@@ -1,4 +1,5 @@
 import net from "net"
+import tls from "tls"
 
 /** Broker MQTT 3.1.1 mínimo, só com o necessário para um cliente conectar, assinar e receber. */
 export interface FakeMqttBroker {
@@ -33,15 +34,19 @@ export async function reserveFreePort(): Promise<number> {
     return port
 }
 
-/** Sobe o broker na porta dada e publica a mensagem a cada assinatura recebida. */
+/**
+ * Sobe o broker na porta dada e publica a mensagem a cada assinatura recebida.
+ * Com `certificate`, escuta só por TLS.
+ */
 export async function startFakeMqttBroker(
     port: number,
     message: { topic: string; payload: string },
+    certificate?: { key: string; cert: string },
 ): Promise<FakeMqttBroker> {
     const sockets = new Set<net.Socket>()
     let connections = 0
 
-    const server = net.createServer((socket) => {
+    const handle = (socket: net.Socket): void => {
         connections += 1
         sockets.add(socket)
         socket.on("close", () => sockets.delete(socket))
@@ -63,7 +68,8 @@ export async function startFakeMqttBroker(
                 socket.write(publishPacket(message.topic, message.payload))
             }
         })
-    })
+    }
+    const server = certificate ? tls.createServer(certificate, handle) : net.createServer(handle)
 
     await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve))
 

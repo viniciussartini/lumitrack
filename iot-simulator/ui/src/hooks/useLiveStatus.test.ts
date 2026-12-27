@@ -1,6 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { renderHook, waitFor } from "@testing-library/react"
 import { useLiveStatus } from "@/hooks/useLiveStatus"
+import { api } from "@/services/api"
+
+vi.mock("@/services/api", () => ({ api: { createStreamTicket: vi.fn() } }))
 
 type Listener = (event: { data: string }) => void
 
@@ -37,13 +40,24 @@ describe("useLiveStatus", () => {
     beforeEach(() => {
         FakeEventSource.instances = []
         vi.stubGlobal("EventSource", FakeEventSource)
+        let issued = 0
+        vi.mocked(api.createStreamTicket).mockImplementation(async () => ({
+            ticket: `t${++issued}`,
+        }))
     })
 
-    it("conecta em /api/status/stream e atualiza networks a cada evento 'snapshot'", async () => {
-        const { result } = renderHook(() => useLiveStatus())
+    afterEach(() => vi.useRealTimers())
 
-        expect(FakeEventSource.instances).toHaveLength(1)
-        expect(FakeEventSource.instances[0]!.url).toBe("/api/status/stream")
+    async function renderConnected() {
+        const rendered = renderHook(() => useLiveStatus())
+        await waitFor(() => expect(FakeEventSource.instances).toHaveLength(1))
+        return rendered
+    }
+
+    it("conecta com um ticket e atualiza networks a cada evento 'snapshot'", async () => {
+        const { result } = await renderConnected()
+
+        expect(FakeEventSource.instances[0]!.url).toBe("/api/status/stream?ticket=t1")
         expect(result.current.connected).toBe(false)
         expect(result.current.networks).toEqual([])
 
@@ -57,7 +71,7 @@ describe("useLiveStatus", () => {
     })
 
     it("marca connected como false quando o EventSource dispara erro", async () => {
-        const { result } = renderHook(() => useLiveStatus())
+        const { result } = await renderConnected()
         FakeEventSource.instances[0]!.emit("snapshot", [])
         await waitFor(() => expect(result.current.connected).toBe(true))
 
@@ -66,8 +80,30 @@ describe("useLiveStatus", () => {
         await waitFor(() => expect(result.current.connected).toBe(false))
     })
 
-    it("fecha a conexão ao desmontar", () => {
-        const { unmount } = renderHook(() => useLiveStatus())
+    it("reabre com um ticket novo depois de um erro", async () => {
+        vi.useFakeTimers()
+        renderHook(() => useLiveStatus())
+        await vi.advanceTimersByTimeAsync(0)
+
+        FakeEventSource.instances[0]!.triggerError()
+        await vi.advanceTimersByTimeAsync(5_000)
+
+        expect(FakeEventSource.instances[0]!.closed).toBe(true)
+        expect(FakeEventSource.instances[1]!.url).toBe("/api/status/stream?ticket=t2")
+    })
+
+    it("tenta de novo quando o ticket não sai", async () => {
+        vi.useFakeTimers()
+        vi.mocked(api.createStreamTicket).mockRejectedValueOnce(new Error("fora do ar"))
+        renderHook(() => useLiveStatus())
+
+        await vi.advanceTimersByTimeAsync(5_000)
+
+        expect(FakeEventSource.instances).toHaveLength(1)
+    })
+
+    it("fecha a conexão ao desmontar", async () => {
+        const { unmount } = await renderConnected()
         const instance = FakeEventSource.instances[0]!
 
         expect(instance.closed).toBe(false)

@@ -189,7 +189,7 @@ export const authService = {
 
     /**
      * Efetiva a nova senha a partir do token recebido por e-mail (link
-     * gerado em backend/src/modules/auth/email.service.ts, válido por
+     * gerado em backend/src/shared/email/passwordResetEmail.ts, válido por
      * 1h). Propaga erro (400) se o token for inválido, expirado ou já
      * usado — extractErrorMessage entrega a mensagem do backend pronta
      * pra exibir.
@@ -204,7 +204,7 @@ export const authService = {
     /**
      * Efetiva a troca de e-mail pedida via PUT /users/:id, a partir do
      * token recebido no NOVO endereço (link gerado em
-     * backend/src/modules/auth/email.service.ts, válido por 1h). Todas as
+     * backend/src/shared/email/emailChangeEmails.ts, válido por 1h). Todas as
      * sessões do usuário são revogadas no backend quando isso acontece —
      * inclusive a que estiver fazendo esta chamada, se houver.
      *

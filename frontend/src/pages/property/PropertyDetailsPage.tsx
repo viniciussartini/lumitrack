@@ -32,6 +32,7 @@ import {
 } from "@/types/property.types"
 import type { Distributor } from "@/types/distributor.types"
 import type { Meter } from "@/types/meter.types"
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 /**
  * Detalhe da propriedade na Análise — LumiTrack Home v2.dc.html,
@@ -58,7 +59,7 @@ export const PropertyDetailsPage = () => {
     const distributorQuery = useDistributor(propertyQuery.data?.distributorId)
     // Catálogo completo de distribuidoras — pro select do modal de edição
     // (distributorQuery acima é só a distribuidora JÁ vinculada, pras tags).
-    const distributorsQuery = useDistributors(1, 31)
+    const distributorsQuery = useDistributors(1, MAX_PAGE_SIZE)
     // KPI "Potência agora" — mesma fonte que MeterSection usa internamente
     // (useMeterByTarget dedupe via cache do TanStack Query, sem query extra
     // de verdade) + useLiveMeterReading (SSE, com fallback REST) pra

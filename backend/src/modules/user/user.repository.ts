@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from "@/generated/prisma/client.js"
+import { PrismaClient } from "@/generated/prisma/client.js"
 import type { CreateUserInput, UpdateUserInput } from "@/modules/user/user.schema.js"
 import { encrypt, decrypt } from "@/shared/crypto/encryption.js"
 import { generateBlindIndex } from "@/shared/crypto/blindIndex.js"
@@ -144,20 +144,19 @@ export class UserRepository {
             consentVersion: string
         },
     ): Promise<UserWithoutPassword> {
-        const { cpf, cnpj, ...rest } = data
-
-        const cleanData = Object.fromEntries(
-            Object.entries({
-                ...rest,
-                cpf: cpf ? encrypt(cpf) : cpf,
-                cpfBlindIndex: cpf ? generateBlindIndex(cpf) : undefined,
-                cnpj: cnpj ? encrypt(cnpj) : cnpj,
-                cnpjBlindIndex: cnpj ? generateBlindIndex(cnpj) : undefined,
-            }).filter(([, value]) => value !== undefined),
-        )
+        // Campo ausente fica fora do objeto: o Prisma não aceita `undefined` explícito.
+        const { cpf, cnpj, firstName, lastName, companyName, tradeName, ...required } = data
 
         const user = await this.prisma.user.create({
-            data: cleanData as unknown as Prisma.UserCreateInput,
+            data: {
+                ...required,
+                ...(firstName !== undefined && { firstName }),
+                ...(lastName !== undefined && { lastName }),
+                ...(companyName !== undefined && { companyName }),
+                ...(tradeName !== undefined && { tradeName }),
+                ...(cpf && { cpf: encrypt(cpf), cpfBlindIndex: generateBlindIndex(cpf) }),
+                ...(cnpj && { cnpj: encrypt(cnpj), cnpjBlindIndex: generateBlindIndex(cnpj) }),
+            },
             omit: READ_OMIT,
         })
 
@@ -178,7 +177,7 @@ export class UserRepository {
 
         const user = await this.prisma.user.update({
             where: { id },
-            data: cleanData as Prisma.UserUpdateInput,
+            data: cleanData,
             omit: READ_OMIT,
         })
 

@@ -76,6 +76,7 @@ const baseMeterFormSchema = z.object({
     // `.refine()` de obrigatoriedade como host/port/topic).
     mqttUsername: emptyToUndefined.pipe(z.string().max(255).optional()),
     mqttPassword: emptyToUndefined.pipe(z.string().max(255).optional()),
+    mqttTls: z.boolean().optional(),
 
     // Endereços de grandeza elétrica (extra.*) — só os 4 protocolos de
     // QUANTITY_ADDRESS_PROTOCOLS usam algum destes.

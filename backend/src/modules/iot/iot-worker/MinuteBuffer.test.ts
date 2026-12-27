@@ -478,4 +478,41 @@ describe("MinuteBuffer", () => {
             expect(latest?.voltage).toBe(225)
         })
     })
+
+    describe("discard", () => {
+        const sample = {
+            energyKwh: 0.001,
+            voltage: 220,
+            current: 1,
+            powerW: 220,
+            powerFactor: 1,
+            deltaSeconds: 1,
+        }
+        const at = new Date("2026-01-15T14:37:00.000Z")
+
+        it("apaga baldes e última leitura só do medidor descartado", () => {
+            const buffer = new MinuteBuffer()
+            buffer.add("meter-1", sample, at)
+            buffer.add("meter-2", sample, at)
+
+            buffer.discard("meter-1")
+
+            expect(buffer.meterIds()).toEqual(["meter-2"])
+            expect(buffer.getLatest("meter-1")).toBeNull()
+            expect(buffer.drainAll().map((s) => s.meterId)).toEqual(["meter-2"])
+        })
+
+        it("ignora o balde devolvido por um flush que já estava em andamento", () => {
+            const buffer = new MinuteBuffer()
+            buffer.add("meter-1", sample, at)
+            const [inFlight] = buffer.drainAll()
+
+            buffer.discard("meter-1")
+            buffer.merge(inFlight!)
+            buffer.add("meter-1", sample, at)
+
+            expect(buffer.drainAll()).toEqual([])
+            expect(buffer.meterIds()).toEqual([])
+        })
+    })
 })

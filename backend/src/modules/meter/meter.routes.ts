@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { MeterController } from "@/modules/meter/meter.controller.js"
 import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { MeterService } from "@/modules/meter/meter.service.js"

@@ -11,6 +11,7 @@ import type {
 import type { SeriesBucketValues } from "@/modules/meter/meter-reading-series-window.js"
 import { localTsExpr, rangeFilter } from "@/shared/database/timeBucket.js"
 import { withPurgeTimeout } from "@/shared/database/withPurgeTimeout.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 // Nomes das 22 colunas de grandezas por fase (ADR-0022) — usados para gerar
 // as cláusulas SQL do upsert abaixo em vez de escrevê-las 22 vezes à mão.
@@ -159,6 +160,9 @@ export type MeterReadingBucket = {
     bucketStart: Date
     avgPowerW: number
 }
+
+// Intervalo de leituras apagado por transação no expurgo.
+const PURGE_BATCH_WINDOW_MS = DAY_MS
 
 /**
  * Persistência das leituras minuto a minuto (MeterReading). Deliberadamente
@@ -450,18 +454,38 @@ export class MeterReadingRepository {
      * Expurgo por retenção — remove leituras mais antigas que `threshold`
      * por `minuteStart` (não `createdAt`): é o instante da leitura em si que
      * define a janela de retenção, não quando a linha foi persistida.
-     * Suportado pelo índice `meter_readings_minuteStart_idx`.
+     *
+     * Apaga um dia por transação, a partir da leitura mais antiga. Um
+     * represamento longo num `DELETE` só se aproxima do teto de tempo e, se o
+     * estoura, é revertido inteiro e cresce até a execução seguinte; em lotes,
+     * o que já saiu continua apagado. Os dois limites de cada `DELETE` mantêm
+     * a consulta no índice `meter_readings_minuteStart_idx`.
      *
      * @param threshold - Leituras com `minuteStart` anterior a este instante são removidas.
      * @returns Quantidade de leituras removidas.
      */
     async deleteOlderThan(threshold: Date): Promise<number> {
-        return withPurgeTimeout(this.prisma, async (tx) => {
-            const result = await tx.meterReading.deleteMany({
-                where: { minuteStart: { lt: threshold } },
+        let deleted = 0
+        let from: Date | undefined
+
+        for (;;) {
+            const oldest = await this.prisma.meterReading.findFirst({
+                where: { minuteStart: { lt: threshold, ...(from && { gte: from }) } },
+                orderBy: { minuteStart: "asc" },
+                select: { minuteStart: true },
             })
-            return result.count
-        })
+            if (!oldest) return deleted
+
+            const start = oldest.minuteStart
+            const end = new Date(
+                Math.min(start.getTime() + PURGE_BATCH_WINDOW_MS, threshold.getTime()),
+            )
+            const result = await withPurgeTimeout(this.prisma, (tx) =>
+                tx.meterReading.deleteMany({ where: { minuteStart: { gte: start, lt: end } } }),
+            )
+            deleted += result.count
+            from = end
+        }
     }
 
     /**

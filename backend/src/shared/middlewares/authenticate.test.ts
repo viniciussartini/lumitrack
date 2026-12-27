@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
 import type { Request, Response, NextFunction } from "express"
+import jwt from "jsonwebtoken"
+import { env } from "@/config/env.js"
+import { hashToken } from "@/shared/crypto/hashToken.js"
 import {
     createAuthenticateMiddleware,
     type AuthenticatedRequest,
@@ -223,5 +226,39 @@ describe("authenticate", () => {
 
         expect(next).toHaveBeenCalledWith()
         expect((req as AuthenticatedRequest).user.role).toBe("ADMIN")
+    })
+})
+
+describe("authenticate — claims do token", () => {
+    it.each([
+        ["sem emissor nem audiência", {}],
+        ["de outra audiência", { issuer: "lumitrack", audience: "lumitrack-mfa" }],
+        ["de outro emissor", { issuer: "outro", audience: "lumitrack-api" }],
+        ["com outro algoritmo", { algorithm: "HS512" as const }],
+    ])("recusa token %s, mesmo registrado como sessão", async (_label, options) => {
+        const user = await userService.createUser(validUser)
+        const token = jwt.sign(
+            { id: user.id, email: user.email, userType: user.userType },
+            env.JWT_SECRET,
+            options,
+        )
+        await authRepository.createAuthToken({
+            userId: user.id,
+            token: hashToken(token),
+            channel: "MOBILE",
+            expiresAt: new Date(Date.now() + 60_000),
+            sessionId: "11111111-1111-4111-8111-111111111111",
+            deviceLabel: null,
+            origin: null,
+        })
+        const next = vi.fn()
+
+        await authenticate(
+            makeReq({ headers: { authorization: `Bearer ${token}` } }),
+            {} as Response,
+            next as NextFunction,
+        )
+
+        expect(next).toHaveBeenCalledWith(expect.any(UnauthorizedError))
     })
 })

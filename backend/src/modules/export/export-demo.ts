@@ -1,8 +1,8 @@
 import { buildDemoSessions } from "@/modules/session/session-demo.js"
 import type { ExportedSession } from "@/modules/session/session.types.js"
 import type { AuditLogResponse } from "@/shared/audit/audit.repository.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const SESSION_LIFETIME_MS = 90 * DAY_MS
 
 /**

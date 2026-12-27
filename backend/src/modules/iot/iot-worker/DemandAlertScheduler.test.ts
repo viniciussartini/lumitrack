@@ -175,12 +175,26 @@ describe("DemandAlertScheduler.tick", () => {
         expect(fakes.addMock).toHaveBeenCalledTimes(1)
         expect(fakes.addMock).toHaveBeenCalledWith(
             "user-1",
-            expect.objectContaining({ alertId: "alert-1", meterId: "meter-1" }),
+            expect.objectContaining({ sourceId: "alert-1", meterId: "meter-1" }),
         )
         expect(fakes.emitMock).toHaveBeenCalledWith("user-1", "notification", { id: "notif-1" })
         expect(fakes.updateMock).toHaveBeenCalledWith("alert-1", {
             lastNotifiedPeriodStart: PERIOD_START,
         })
+    })
+
+    it("não notifica em dobro quando um ciclo começa antes de o anterior terminar", async () => {
+        const targets = new Map([["meter-1", fakeTargetRow(fakeProperty())]])
+        const fakes = buildFakes({
+            alerts: [fakeAlert()],
+            targets,
+            rollupRows: [fakeRollupRow({ post: "PEAK", maxAvgPowerW: 210_000 })],
+        })
+        const scheduler = buildScheduler(fakes)
+
+        await Promise.all([scheduler.tick(NOW), scheduler.tick(NOW)])
+
+        expect(fakes.addMock).toHaveBeenCalledTimes(1)
     })
 
     it("não dispara quando a demanda medida fica abaixo do limiar", async () => {
@@ -335,7 +349,7 @@ describe("DemandAlertScheduler.tick", () => {
         expect(fakes.addMock).toHaveBeenCalledTimes(1)
         expect(fakes.addMock).toHaveBeenCalledWith(
             "user-1",
-            expect.objectContaining({ alertId: "alert-ok" }),
+            expect.objectContaining({ sourceId: "alert-ok" }),
         )
     })
 })

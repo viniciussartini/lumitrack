@@ -20,6 +20,17 @@ const VALUE_PROPS = [
     "Dados protegidos conforme a LGPD",
 ] as const
 
+const ValueProps = () => (
+    <ul className="mt-7 flex list-none flex-col gap-[13px] p-0">
+        {VALUE_PROPS.map((item) => (
+            <li key={item} className="text-on-accent-dark/85 flex gap-[11px] text-sm">
+                <span className="text-status-highlight font-bold">→</span>
+                {item}
+            </li>
+        ))}
+    </ul>
+)
+
 export const RegisterPage = () => {
     const navigate = useNavigate()
     const { register: registerUser } = useAuth()
@@ -108,16 +119,7 @@ export const RegisterPage = () => {
                 eyebrow="Comece agora"
                 headline="Sua energia, medida e sob controle."
                 description="Crie uma conta para pessoa física ou jurídica e comece a monitorar o consumo de todas as suas unidades."
-                extra={
-                    <ul className="mt-7 flex list-none flex-col gap-[13px] p-0">
-                        {VALUE_PROPS.map((item) => (
-                            <li key={item} className="flex gap-[11px] text-sm text-[#e6ecf2]/85">
-                                <span className="text-status-highlight font-bold">→</span>
-                                {item}
-                            </li>
-                        ))}
-                    </ul>
-                }
+                extra={<ValueProps />}
             />
 
             <main className="flex items-center justify-center p-7 py-10 lg:p-14">

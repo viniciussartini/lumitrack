@@ -46,17 +46,15 @@ export function createApp({
         res.json({ status: "ok" })
     })
 
-    app.get("/api/broker/info", (_req, res) => {
+    // Só /health dispensa credencial. O stream de status usa ticket de uso
+    // único, porque o EventSource do browser não envia cabeçalho.
+    const authenticate = requireApiToken(apiToken)
+    app.get("/api/broker/info", authenticate, (_req, res) => {
         res.json({ host: "localhost", port: env.BROKER_PORT })
     })
-
-    // Token de API só nas rotas de controle — /api/broker/info e
-    // /api/status/stream continuam sem token: o segundo é consumido via
-    // EventSource nativo do browser, que não permite headers customizados.
-    const authenticate = requireApiToken(apiToken)
     app.use("/api/networks", authenticate, networksRoutes(store, engine))
     app.use("/api/devices", authenticate, devicesRoutes(store, engine))
-    app.use("/api/status", statusRoutes(store))
+    app.use("/api/status", statusRoutes(store, authenticate))
 
     // Express 5 encaminha automaticamente exceções síncronas e rejeições de
     // handlers async para este middleware — não precisa de try/catch manual

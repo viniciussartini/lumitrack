@@ -37,6 +37,8 @@ const mqttExtraSchema = z
     .object({
         username: z.string().optional(),
         password: z.string().optional(),
+        // Pede TLS também na rede interna; fora dela a conexão é sempre cifrada.
+        tls: z.boolean().optional(),
     })
     .optional()
 

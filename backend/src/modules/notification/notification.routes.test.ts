@@ -40,7 +40,8 @@ async function registerAndLogin(user = validUser) {
 
 function seedNotification(userId: string) {
     return notificationStore.add(userId, {
-        alertId: "alert-1",
+        sourceId: "alert-1",
+        sourceType: "ALERT",
         alertName: "Pico de potência",
         meterId: "meter-1",
         targetType: "PROPERTY",

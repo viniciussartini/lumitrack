@@ -18,8 +18,7 @@ function tokensMatch(provided: string, expected: string): boolean {
     return timingSafeEqual(providedBuffer, expectedBuffer)
 }
 
-// Protege as rotas de controle do simulador (/api/networks, /api/devices)
-// com um token estático via `Authorization: Bearer <token>` — mesma
+// Protege as rotas do simulador com um token estático via `Authorization: Bearer <token>` — mesma
 // convenção do backend real, sem sessão/JWT (ferramenta de dev local com um
 // único operador confiável).
 export function requireApiToken(expectedToken: string) {

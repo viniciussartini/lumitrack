@@ -3,6 +3,7 @@
 // lumitrack_test — nunca tocando no banco de desenvolvimento.
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@/generated/prisma/client.js"
+import { TEST_CONNECTION_OPTIONS } from "@/shared/test/testConnectionOptions.js"
 import { incrementQueryCount } from "@/shared/database/queryCounter.js"
 import "dotenv/config"
 
@@ -21,6 +22,7 @@ if (!testDatabaseUrl) {
 // para o dev, os testes sempre usarão o lumitrack_test.
 const adapter = new PrismaPg({
     connectionString: testDatabaseUrl,
+    options: TEST_CONNECTION_OPTIONS,
 })
 
 // `query` sai como evento (nunca no stdout) só para `countQueries` poder contar

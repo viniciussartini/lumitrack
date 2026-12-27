@@ -134,7 +134,7 @@ describe("GET /api/alert-events", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 para alerta de outro usuário", async () => {
+    it("deve retornar 404 para alerta de outro usuário", async () => {
         const tokenA = await registerAndLogin(validUser)
         const alertId = await setupAlertWithEvent(tokenA)
         const tokenB = await registerAndLogin(anotherUser)
@@ -143,6 +143,6 @@ describe("GET /api/alert-events", () => {
             .get(`/api/alert-events?alertId=${alertId}`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })

@@ -11,7 +11,7 @@ import { UserService } from "@/modules/user/user.service.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 // Sexta-feira, 16/10/2026, 12:30 em São Paulo (UTC-3): dia útil, sem feriado.
 const NOW = new Date("2026-10-16T15:30:30Z")
@@ -142,7 +142,7 @@ describe("DemandOverviewService — acesso", () => {
         const setup = await setupGroupA()
         const other = await createUser("outro@example.com", "22.333.444/0001-81")
 
-        await expect(service.overview(other.id, query(setup))).rejects.toThrow(ForbiddenError)
+        await expect(service.overview(other.id, query(setup))).rejects.toThrow(HiddenResourceError)
     })
 
     it("propriedade inexistente é 404", async () => {

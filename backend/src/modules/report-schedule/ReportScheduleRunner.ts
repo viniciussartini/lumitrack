@@ -8,7 +8,7 @@ import type {
 import { resolveScheduledReportInput } from "@/modules/report-schedule/scheduledPeriod.js"
 import type { AuditService } from "@/shared/audit/audit.service.js"
 import { UnsupportedReportTargetError } from "@/modules/report/report.errors.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import { logger } from "@/shared/logger/logger.js"
 
 const log = logger.child({ module: "ReportScheduleRunner" })
@@ -159,11 +159,7 @@ export class ReportScheduleRunner {
     ): Promise<void> {
         const context = { scheduleId: schedule.id, ...describeError(error) }
 
-        if (
-            error instanceof NotFoundError ||
-            error instanceof ForbiddenError ||
-            error instanceof UnsupportedReportTargetError
-        ) {
+        if (error instanceof NotFoundError || error instanceof UnsupportedReportTargetError) {
             await this.scheduleRepository.pause(schedule.id)
             log.warn(context, "Configuração de envio pausada: o alvo não está mais disponível")
             return

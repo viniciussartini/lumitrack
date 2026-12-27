@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { AclContractController } from "@/modules/acl-contract/acl-contract.controller.js"
 import { AclContractRepository } from "@/modules/acl-contract/acl-contract.repository.js"
 import { AclContractService } from "@/modules/acl-contract/acl-contract.service.js"

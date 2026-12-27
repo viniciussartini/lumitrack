@@ -12,7 +12,7 @@ import { useAlerts, useAlertsStats, useFiringAlerts } from "@/hooks/queries/useA
 import { useAlertEvents } from "@/hooks/queries/useAlertEvents"
 import { useMeters } from "@/hooks/queries/useMeters"
 import { cn } from "@/lib/cn"
-import { DEFAULT_PAGE_SIZE } from "@/types/pagination.types"
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "@/types/pagination.types"
 import type { AlertWithStatus } from "@/types/alert.types"
 
 // "—" enquanto a query do KPI ainda carrega, em vez de um 0 falso-positivo
@@ -40,16 +40,16 @@ export const AlertsPage = () => {
     const [page, setPage] = useState(1)
     const alertsQuery = useAlerts(page, DEFAULT_PAGE_SIZE)
     // KPI "Alertas ativos" via GET /api/alerts/stats — antes pedia uma
-    // segunda página cheia (pageSize 31) só pra contar `enabled` no
+    // segunda página cheia só pra contar `enabled` no
     // cliente, pagando o custo de resolução de target de cada alerta.
     const statsQuery = useAlertsStats()
     // "Em disparo agora" reusa a mesma fonte do WarningBadge do header
     // (useFiringAlerts, GET /api/alerts/firing) — mesma query key, dedupe
     // automático do React Query, sem chamada HTTP extra.
     const firingQuery = useFiringAlerts()
-    // pageSize máximo (31) — o seletor de medidor no form de criação
+    // Página máxima: o seletor de medidor no form de criação
     // precisa de todos os medidores do usuário, não só uma página.
-    const metersQuery = useMeters(1, 31)
+    const metersQuery = useMeters(1, MAX_PAGE_SIZE)
 
     const [dialogMode, setDialogMode] = useState<
         { kind: "create" } | { kind: "edit"; alert: AlertWithStatus } | null

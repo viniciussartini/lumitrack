@@ -276,6 +276,27 @@ export class AuthRepository {
     }
 
     /**
+     * Expurgo por retenção dos pedidos de troca de e-mail: o pedido guarda o
+     * endereço novo, que não precisa ficar depois de usado ou expirado.
+     *
+     * @param threshold - Data de corte: pedidos usados/expirados antes dela são removidos.
+     * @returns Quantidade de pedidos removidos.
+     */
+    async deleteExpiredEmailChanges(threshold: Date): Promise<number> {
+        return withPurgeTimeout(this.prisma, async (tx) => {
+            const result = await tx.emailChange.deleteMany({
+                where: {
+                    OR: [
+                        { usedAt: { lt: threshold } },
+                        { usedAt: null, expiresAt: { lt: threshold } },
+                    ],
+                },
+            })
+            return result.count
+        })
+    }
+
+    /**
      * Expurgo por retenção — DIFERENTE dos dois acima de propósito: só
      * expurga código JÁ USADO há mais de `threshold`
      * (`usedAt: { lt: threshold }` já exclui `usedAt: null` por semântica do

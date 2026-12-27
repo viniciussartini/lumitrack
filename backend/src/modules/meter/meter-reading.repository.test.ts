@@ -920,3 +920,83 @@ describe("MeterReadingRepository.findPeriodSummary", () => {
         expect(summary.max).toBeCloseTo(220)
     })
 })
+
+describe("MeterReadingRepository.deleteOlderThan", () => {
+    const threshold = new Date("2026-03-01T00:00:00.000Z")
+    const daysBefore = (days: number, minutes = 0): Date =>
+        new Date(threshold.getTime() - days * 24 * 60 * 60 * 1000 + minutes * 60 * 1000)
+
+    // Conta as transações abertas e, se pedido, derruba uma delas, como uma
+    // queda no meio do expurgo.
+    function countingRepository(failOnBatch?: number) {
+        const transactions = { count: 0 }
+        const client = {
+            meterReading: prismaTest.meterReading,
+            $transaction: (fn: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
+                transactions.count += 1
+                if (transactions.count === failOnBatch) {
+                    return Promise.reject(new Error("interrompido"))
+                }
+                return prismaTest.$transaction(fn)
+            },
+        } as unknown as PrismaClient
+
+        return { repository: new MeterReadingRepository(client), transactions }
+    }
+
+    const remaining = async (): Promise<Date[]> =>
+        (await prismaTest.meterReading.findMany({ orderBy: { minuteStart: "asc" } })).map(
+            (reading) => reading.minuteStart,
+        )
+
+    it("apaga um represamento de vários dias, um dia por transação, pulando os buracos", async () => {
+        const meterId = await setupMeter()
+        for (const at of [daysBefore(40), daysBefore(40, 60), daysBefore(39), daysBefore(2)]) {
+            await insertReading(meterId, at)
+        }
+        const kept = daysBefore(0, 30)
+        await insertReading(meterId, kept)
+        const { repository, transactions } = countingRepository()
+
+        const deleted = await repository.deleteOlderThan(threshold)
+
+        expect(deleted).toBe(4)
+        expect(transactions.count).toBe(3)
+        expect(await remaining()).toEqual([kept])
+    })
+
+    it("mantém a leitura que está exatamente no limite", async () => {
+        const meterId = await setupMeter()
+        await insertReading(meterId, daysBefore(0, -1))
+        await insertReading(meterId, threshold)
+
+        const deleted = await meterReadingRepository.deleteOlderThan(threshold)
+
+        expect(deleted).toBe(1)
+        expect(await remaining()).toEqual([threshold])
+    })
+
+    it("não abre transação quando não há o que apagar", async () => {
+        const meterId = await setupMeter()
+        await insertReading(meterId, daysBefore(0, 30))
+        const { repository, transactions } = countingRepository()
+
+        const deleted = await repository.deleteOlderThan(threshold)
+
+        expect(deleted).toBe(0)
+        expect(transactions.count).toBe(0)
+    })
+
+    it("interrompido no meio, mantém os lotes já apagados e termina na execução seguinte", async () => {
+        const meterId = await setupMeter()
+        for (const days of [5, 4, 3]) await insertReading(meterId, daysBefore(days))
+
+        await expect(countingRepository(2).repository.deleteOlderThan(threshold)).rejects.toThrow(
+            "interrompido",
+        )
+        expect(await remaining()).toEqual([daysBefore(4), daysBefore(3)])
+
+        expect(await meterReadingRepository.deleteOlderThan(threshold)).toBe(2)
+        expect(await remaining()).toEqual([])
+    })
+})

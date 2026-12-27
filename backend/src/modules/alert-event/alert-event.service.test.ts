@@ -10,7 +10,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 const alertTriggerEventRepository = new AlertTriggerEventRepository(prismaTest)
 const alertRepository = new AlertRepository(prismaTest)
@@ -128,7 +128,7 @@ describe("AlertEventService.list", () => {
         ).rejects.toThrow(NotFoundError)
     })
 
-    it("lança ForbiddenError quando o alerta pertence a outro usuário", async () => {
+    it("lança HiddenResourceError quando o alerta pertence a outro usuário", async () => {
         const { alert } = await setupAlertWithEvents(1)
         const userB = await userService.createUser({
             email: "maria@example.com",
@@ -140,7 +140,9 @@ describe("AlertEventService.list", () => {
             cpf: "310.037.856-38",
         })
 
-        await expect(service.list(userB.id, { alertId: alert.id })).rejects.toThrow(ForbiddenError)
+        await expect(service.list(userB.id, { alertId: alert.id })).rejects.toThrow(
+            HiddenResourceError,
+        )
     })
 
     it("lança ValidationError para alertId ausente", async () => {

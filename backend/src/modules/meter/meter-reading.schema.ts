@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { targetTypeSchema } from "@/modules/meter/meter.schema.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 // Só minuto/hora — granularidades maiores (dia+) são o domínio de
 // /api/consumption (faturamento). Este endpoint existe pra reconstruir o
@@ -84,7 +85,7 @@ export type MeterReadingSeriesQuery = z.infer<typeof meterReadingSeriesQuerySche
 // de dado (from/to) na query string bastariam para pedir uma agregação
 // arbitrariamente grande.
 const MAX_COMPARE_PERIOD_DAYS = 92
-const MAX_COMPARE_PERIOD_MS = MAX_COMPARE_PERIOD_DAYS * 24 * 60 * 60 * 1000
+const MAX_COMPARE_PERIOD_MS = MAX_COMPARE_PERIOD_DAYS * DAY_MS
 
 // GET /api/meter-readings/compare-periods — dois períodos arbitrários A/B da
 // MESMA duração: A e B com durações diferentes não têm uma forma

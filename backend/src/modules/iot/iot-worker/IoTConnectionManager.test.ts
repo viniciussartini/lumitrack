@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
+import { promises as dns } from "dns"
+import { ModbusTcpConnection } from "@/modules/iot/iot-worker/protocols/ModbusTcpConnection.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import { EthernetIpConnection } from "@/modules/iot/iot-worker/protocols/EthernetIpConnection.js"
 import { ProfinetConnection } from "@/modules/iot/iot-worker/protocols/ProfinetConnection.js"
@@ -130,5 +132,45 @@ describe("IoTConnectionManager — validação de config em start()", () => {
         ).resolves.toBeUndefined()
 
         expect(manager.activeCount()).toBe(before)
+    })
+})
+
+describe("IoTConnectionManager — reconexão do adaptador não escapa da validação", () => {
+    it("o adaptador resolve e valida o nome de novo a cada conexão", async () => {
+        const manager = IoTConnectionManager.getInstance()
+        const answers = ["93.184.216.34", "93.184.216.34", "10.0.0.5"]
+        const lookup = vi
+            .spyOn(dns, "lookup")
+            .mockImplementation((async () => [
+                { address: answers.shift() ?? "10.0.0.5", family: 4 },
+            ]) as unknown as typeof dns.lookup)
+        let resolveHost: (() => Promise<string>) | undefined
+        const connect = vi
+            .spyOn(ModbusTcpConnection.prototype, "connect")
+            .mockImplementation(async function (this: ModbusTcpConnection) {
+                resolveHost = (
+                    this as unknown as { config: { resolveHost?: () => Promise<string> } }
+                ).config.resolveHost
+            })
+        const meterId = "meter-rebinding"
+
+        try {
+            await manager.start({
+                meterId,
+                protocol: "MODBUS_TCP",
+                host: "medidor.exemplo.com",
+                port: 502,
+                topic: null,
+                address: "0",
+                extra: { currentAddress: "1", powerAddress: "2", powerFactorAddress: "3" },
+            })
+
+            await expect(resolveHost?.()).resolves.toBe("93.184.216.34")
+            await expect(resolveHost?.()).rejects.toThrow("endereço interno")
+        } finally {
+            await manager.stop(meterId)
+            connect.mockRestore()
+            lookup.mockRestore()
+        }
     })
 })

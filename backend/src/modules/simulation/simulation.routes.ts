@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { SimulationController } from "@/modules/simulation/simulation.controller.js"
 import { SimulationService } from "@/modules/simulation/simulation.service.js"
 import { PropertyRepository } from "@/modules/property/property.repository.js"

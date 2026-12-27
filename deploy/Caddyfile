@@ -46,6 +46,11 @@
         reverse_proxy backend:3333
     }
 
+    # Ingestão parada responde 503 (ADR-0028), nas mesmas condições do /health.
+    handle /health/ingestion {
+        reverse_proxy backend:3333
+    }
+
     handle {
         root * /srv
         try_files {path} /index.html

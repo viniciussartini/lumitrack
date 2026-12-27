@@ -14,6 +14,7 @@
 //   constructor → connect() → onData() → disconnect()
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { createConnection, type LookupFunction } from "net"
 import type { IConnection } from "@/modules/iot/iot-worker/protocols/IConnection.js"
 import { logger } from "@/shared/logger/logger.js"
 
@@ -33,6 +34,9 @@ export interface MqttConnectionConfig {
     topic: string
     username?: string
     password?: string
+    tls?: boolean
+    /** Resolução de DNS que valida o destino a cada conexão, inclusive nas do próprio client. */
+    lookup?: LookupFunction
 }
 
 export class MqttConnection implements IConnection {
@@ -54,12 +58,7 @@ export class MqttConnection implements IConnection {
         }
 
         const mqtt = await import("mqtt")
-        const brokerUrl = `mqtt://${this.config.host}:${this.config.port}`
-
-        this.client = mqtt.connect(
-            brokerUrl,
-            this._clientOptions() as Parameters<typeof mqtt.connect>[1],
-        )
+        this.client = this._createClient(mqtt)
 
         await new Promise<void>((resolve, reject) => {
             const mqttClient = this.client as ReturnType<typeof mqtt.connect>
@@ -145,6 +144,19 @@ export class MqttConnection implements IConnection {
         })
     }
 
+    private _createClient(mqtt: typeof import("mqtt")): import("mqtt").MqttClient {
+        const { host, port, tls, lookup } = this.config
+        const options = this._clientOptions() as import("mqtt").IClientOptions
+
+        // Sem TLS, `mqtt.connect` não repassa o `lookup` ao socket; o client é
+        // montado sobre um socket próprio. Com TLS, a opção chega ao `tls.connect`.
+        if (lookup && !tls) {
+            return new mqtt.MqttClient(() => createConnection({ host, port, lookup }), options)
+        }
+
+        return mqtt.connect(`${tls ? "mqtts" : "mqtt"}://${host}:${port}`, options)
+    }
+
     private _clientOptions(): Record<string, unknown> {
         // Com exactOptionalPropertyTypes: true, nao podemos passar username: undefined
         // diretamente se o tipo IClientOptions da lib nao aceita undefined explicito.
@@ -158,6 +170,13 @@ export class MqttConnection implements IConnection {
         // client que nunca é guardado pelo IoTConnectionManager (connect()
         // rejeitou) ficaria reconectando sozinho para sempre, sem dono.
         const opts: Record<string, unknown> = { reconnectPeriod: RECONNECT_BASE_MS }
+
+        // Explícito porque nenhum medidor pode desligar a conferência do
+        // certificado.
+        if (this.config.tls) {
+            opts["rejectUnauthorized"] = true
+            if (this.config.lookup) opts["lookup"] = this.config.lookup
+        }
 
         if (this.config.username !== undefined) {
             opts["username"] = this.config.username

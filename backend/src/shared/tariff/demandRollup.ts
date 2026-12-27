@@ -2,8 +2,9 @@
 // Esta função calcula UMA janela — o rollup incremental
 // (`DemandRollupScheduler`) chama ela a cada minuto novo e mantém o máximo.
 
+import { MINUTE_MS } from "@/shared/time/durations.js"
+
 const WINDOW_SIZE_MINUTES = 15
-const MINUTE_MS = 60 * 1000
 
 export type TrailingReading = {
     minuteStart: Date

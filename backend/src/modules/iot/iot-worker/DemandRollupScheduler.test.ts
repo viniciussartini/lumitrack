@@ -114,6 +114,21 @@ describe("DemandRollupScheduler.tick", () => {
         expect(fakes.meterRepository.findManyByIdsWithTarget).not.toHaveBeenCalled()
     })
 
+    it("ignora um ciclo que começa antes de o anterior terminar", async () => {
+        const fakes = buildFakes({ meterIds: [] })
+        const scheduler = new DemandRollupScheduler(
+            fakes.meterReadingRepository,
+            fakes.meterRepository,
+            fakes.distributorRepository,
+            fakes.demandRollupRepository,
+        )
+
+        await Promise.all([scheduler.tick(NOW), scheduler.tick(NOW)])
+        await scheduler.tick(NOW)
+
+        expect(fakes.meterReadingRepository.findMeterIdsWithReadingsSince).toHaveBeenCalledTimes(2)
+    })
+
     it("pula medidores do Grupo B — só o Grupo A tem demanda contratada", async () => {
         const targets = new Map([
             ["meter-b", fakeTargetRow(fakeProperty({ tariffGroup: "GROUP_B" }))],

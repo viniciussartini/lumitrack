@@ -17,6 +17,8 @@ import { cleanupThenReconnect } from "@/modules/iot/iot-worker/protocols/reconne
 export interface ModbusTcpConnectionConfig {
     meterId: string
     host: string
+    /** Endereço a discar, validado na hora; ausente quando o host não depende de DNS. */
+    resolveHost?: () => Promise<string>
     port: number
     address: string // registrador de voltagem
     currentAddress: string
@@ -58,6 +60,8 @@ export class ModbusTcpConnection implements IConnection {
 
         this.intentionallyDisconnected = false
 
+        const host = this.config.resolveHost ? await this.config.resolveHost() : this.config.host
+
         const net = await import("net")
         const jsmodbus = await import("jsmodbus")
 
@@ -69,7 +73,7 @@ export class ModbusTcpConnection implements IConnection {
 
         await new Promise<void>((resolve, reject) => {
             const socket = this.socket as import("net").Socket
-            socket.connect({ host: this.config.host, port: this.config.port }, () => {
+            socket.connect({ host, port: this.config.port }, () => {
                 this.connected = true
                 this._startPolling()
                 resolve()

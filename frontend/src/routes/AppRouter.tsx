@@ -198,7 +198,7 @@ const AppRoutes = () => (
             <Route path="/registro" element={<RegisterPage />} />
             <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
             {/* Caminho em inglês, fixo — mesmo path que
-                    backend/src/modules/auth/email.service.ts já embute no link
+                    backend/src/shared/email/passwordResetEmail.ts já embute no link
                     enviado por e-mail (?token=...). */}
             <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>

@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from "express"
 import { MeterDemandRollupRepository } from "@/modules/meter/meter-demand-rollup.repository.js"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { ConsumptionRepository } from "@/modules/consumption/consumption.repository.js"
 import { createConsumptionService } from "@/modules/consumption/consumption.routes.js"
 import { GoalAlertController } from "@/modules/goal/goal-alert.controller.js"

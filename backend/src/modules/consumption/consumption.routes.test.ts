@@ -133,7 +133,7 @@ describe("GET /api/consumption", () => {
         expect(response.status).toBe(404)
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupPropertyWithMeter(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -141,7 +141,7 @@ describe("GET /api/consumption", () => {
             .get(`/api/consumption?targetType=PROPERTY&targetId=${propertyId}&granularity=hour`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 422 para granularity inválida", async () => {
@@ -356,7 +356,7 @@ describe("GET /api/consumption/acl-comparison", () => {
         expect(response.body.data.verdict).toMatch(/^(ACL_CHEAPER|ACR_CHEAPER|EQUIVALENT)$/)
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupAclComparisonFixture(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -366,7 +366,7 @@ describe("GET /api/consumption/acl-comparison", () => {
             )
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 422 quando faltam parâmetros obrigatórios", async () => {
@@ -520,7 +520,7 @@ describe("GET /api/consumption/branca-comparison", () => {
         )
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupBrancaComparisonFixture(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -530,7 +530,7 @@ describe("GET /api/consumption/branca-comparison", () => {
             )
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 422 quando faltam parâmetros obrigatórios", async () => {

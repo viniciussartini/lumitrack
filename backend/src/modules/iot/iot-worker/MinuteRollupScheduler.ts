@@ -18,6 +18,7 @@ import type { MinuteBuffer } from "@/modules/iot/iot-worker/MinuteBuffer.js"
 import type { MeterReadingRepository } from "@/modules/meter/meter-reading.repository.js"
 import type { PoolStats } from "@/shared/database/prisma.js"
 import { logger } from "@/shared/logger/logger.js"
+import { MINUTE_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "MinuteRollupScheduler" })
 
@@ -32,12 +33,18 @@ export type PoolStatsProvider = () => PoolStats | null
 export class MinuteRollupScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
+    private persistedAt: Date | null = null
 
     constructor(
         private readonly buffer: MinuteBuffer,
         private readonly meterReadingRepository: MeterReadingRepository,
         private readonly getPoolStats: PoolStatsProvider = () => null,
     ) {}
+
+    /** Instante da última gravação que o banco aceitou, ou null desde o boot. */
+    get lastPersistedAt(): Date | null {
+        return this.persistedAt
+    }
 
     /**
      * Inicia o scheduler, alinhando o primeiro flush ao início do próximo
@@ -56,7 +63,7 @@ export class MinuteRollupScheduler {
 
             this.flushTimer = setInterval(() => {
                 void this.flush()
-            }, 60_000)
+            }, MINUTE_MS)
         }, msUntilNextMinute)
     }
 
@@ -103,6 +110,10 @@ export class MinuteRollupScheduler {
         const results = await Promise.allSettled(
             snapshots.map((snapshot) => this.meterReadingRepository.upsertMinute(snapshot)),
         )
+
+        if (results.some((result) => result.status === "fulfilled")) {
+            this.persistedAt = new Date()
+        }
 
         for (let i = 0; i < results.length; i++) {
             const result = results[i]!

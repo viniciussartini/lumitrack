@@ -5,6 +5,7 @@ import { DistributorCard } from "@/components/distributor/DistributorCard"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { Button } from "@/components/ui/Button"
 import type { Distributor } from "@/types/distributor.types"
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 const matchesQuery = (distributor: Distributor, query: string): boolean => {
     const q = query.trim().toLowerCase()
@@ -23,12 +24,12 @@ const ALL_STATES = "ALL"
  * Populado via seed; sem CRUD pelo usuário (sem dono, sem create/edit/delete).
  *
  * Sem paginação: o catálogo é pequeno (~dezenas), então buscamos tudo de uma
- * vez (`useDistributors(1, 31)`) e
+ * vez (`useDistributors(1, MAX_PAGE_SIZE)`) e
  * filtramos em memória por busca (nome/CNPJ/UF) e por UF — conforme o bloco
  * `isDist` do handoff, que não pagina.
  */
 export const DistribuidorsPage = () => {
-    const { data, isLoading, isError, error, refetch } = useDistributors(1, 31)
+    const { data, isLoading, isError, error, refetch } = useDistributors(1, MAX_PAGE_SIZE)
     const [query, setQuery] = useState("")
     const [selectedState, setSelectedState] = useState(ALL_STATES)
 

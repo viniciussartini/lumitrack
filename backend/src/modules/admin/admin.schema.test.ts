@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { auditLogQuerySchema } from "@/modules/admin/admin.schema.js"
+import { AUDIT_ACTIONS } from "@/shared/audit/audit.types.js"
 
 describe("auditLogQuerySchema", () => {
     it("aceita query vazia, aplicando defaults de paginação", () => {
@@ -45,5 +46,11 @@ describe("auditLogQuerySchema", () => {
     it("rejeita page abaixo de 1", () => {
         const result = auditLogQuerySchema.safeParse({ page: "0" })
         expect(result.success).toBe(false)
+    })
+})
+
+describe("auditLogQuerySchema — filtro por ação", () => {
+    it.each(AUDIT_ACTIONS)("aceita %s", (action) => {
+        expect(auditLogQuerySchema.safeParse({ action }).success).toBe(true)
     })
 })

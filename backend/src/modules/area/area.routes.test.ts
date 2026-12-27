@@ -171,7 +171,7 @@ describe("POST /api/properties/:propertyId/areas", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao criar área em propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao criar área em propriedade de outro usuário", async () => {
         const { propertyId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -180,7 +180,7 @@ describe("POST /api/properties/:propertyId/areas", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send(validAreaBody)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para nome vazio", async () => {
@@ -255,7 +255,7 @@ describe("GET /api/properties/:propertyId/areas", () => {
         expect(response.body.data.total).toBe(3)
     })
 
-    it("deve retornar 403 ao listar áreas de propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao listar áreas de propriedade de outro usuário", async () => {
         const { propertyId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -263,7 +263,7 @@ describe("GET /api/properties/:propertyId/areas", () => {
             .get(`/api/properties/${propertyId}/areas`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para propertyId inexistente", async () => {
@@ -312,7 +312,7 @@ describe("GET /api/properties/:propertyId/areas/:areaId", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao acessar área via propertyId de outro usuário", async () => {
+    it("deve retornar 404 ao acessar área via propertyId de outro usuário", async () => {
         const { propertyId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -320,7 +320,7 @@ describe("GET /api/properties/:propertyId/areas/:areaId", () => {
             .get(`/api/properties/${propertyId}/areas/00000000-0000-0000-0000-000000000000`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 ao buscar área que pertence a outra propriedade", async () => {
@@ -377,7 +377,7 @@ describe("PUT /api/properties/:propertyId/areas/:areaId", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao tentar atualizar área de propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao tentar atualizar área de propriedade de outro usuário", async () => {
         const { propertyId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -386,7 +386,7 @@ describe("PUT /api/properties/:propertyId/areas/:areaId", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ name: "X" })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para nome vazio na atualização", async () => {
@@ -434,7 +434,7 @@ describe("DELETE /api/properties/:propertyId/areas/:areaId", () => {
         expect(getResponse.status).toBe(404)
     })
 
-    it("deve retornar 403 ao tentar deletar área de propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao tentar deletar área de propriedade de outro usuário", async () => {
         const { propertyId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -442,7 +442,7 @@ describe("DELETE /api/properties/:propertyId/areas/:areaId", () => {
             .delete(`/api/properties/${propertyId}/areas/00000000-0000-0000-0000-000000000000`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para areaId inexistente", async () => {

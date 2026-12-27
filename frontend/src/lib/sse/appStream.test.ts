@@ -189,3 +189,55 @@ describe("createAppStream — reconexão", () => {
         expect(mockedFetchEventSource).toHaveBeenCalledTimes(1)
     })
 })
+
+describe("createAppStream — limite de streams da conta (429)", () => {
+    const tooMany = { ok: false, status: 429, headers: new Headers() } as Response
+
+    async function openResponse(init: FetchEventSourceInit): Promise<never> {
+        await init.onopen!(tooMany)
+        throw new Error("onopen deveria ter lançado")
+    }
+
+    it("no cross-origin, espera 30 s antes de tentar de novo", async () => {
+        vi.useFakeTimers()
+        mockedFetchEventSource.mockImplementation((_url, init) => openResponse(init))
+
+        const cleanup = createAppStream({})
+        await flushPendingPromises()
+        await vi.advanceTimersByTimeAsync(29_999)
+        expect(mockedFetchEventSource).toHaveBeenCalledTimes(1)
+
+        await vi.advanceTimersByTimeAsync(1)
+        await flushPendingPromises()
+        expect(mockedFetchEventSource).toHaveBeenCalledTimes(2)
+        cleanup()
+    })
+
+    it("429 ao pedir o ticket também espera 30 s", async () => {
+        vi.useFakeTimers()
+        vi.mocked(fetch).mockResolvedValue({ ok: false, status: 429 } as Response)
+
+        const cleanup = createAppStream({})
+        await flushPendingPromises()
+        await vi.advanceTimersByTimeAsync(29_999)
+        expect(fetch).toHaveBeenCalledTimes(1)
+
+        await vi.advanceTimersByTimeAsync(1)
+        await flushPendingPromises()
+        expect(fetch).toHaveBeenCalledTimes(2)
+        cleanup()
+    })
+
+    it("no same-origin, não desiste: pede à biblioteca nova tentativa em 30 s", async () => {
+        vi.resetModules()
+        vi.stubEnv("VITE_SSE_URL", "/api/iot/stream")
+        const { createAppStream: createSameOrigin } = await import("@/lib/sse/appStream")
+        mockedFetchEventSource.mockReturnValue(new Promise(() => {}))
+
+        createSameOrigin({})
+        const init = mockedFetchEventSource.mock.calls[0]![1] as FetchEventSourceInit
+        const error = await init.onopen!(tooMany).catch((err: unknown) => err)
+
+        expect(init.onerror!(error)).toBe(30_000)
+    })
+})

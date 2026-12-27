@@ -24,7 +24,10 @@ vi.mock("@/modules/iot/iot-worker/protocols/MqttConnection.js", () => ({
     },
 }))
 
-vi.mock("@/shared/security/outboundHost.js", () => ({ checkOutboundHost: vi.fn() }))
+vi.mock("@/shared/security/outboundHost.js", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/shared/security/outboundHost.js")>()),
+    checkOutboundHost: vi.fn(),
+}))
 
 const meter = {
     meterId: "meter-retry",
@@ -53,6 +56,20 @@ describe("IoTConnectionManager — nova tentativa da conexão inicial", () => {
     afterEach(async () => {
         await manager.stopAll()
         vi.useRealTimers()
+    })
+
+    // Um medidor que ainda não conectou também deve leitura.
+    it("conta como monitorado o medidor conectado e o que ainda tenta conectar", async () => {
+        attempts.connect.mockRejectedValueOnce(new Error("fora do ar"))
+
+        await manager.start(meter)
+        expect(manager.monitoredCount()).toBe(1)
+
+        await vi.advanceTimersByTimeAsync(LONG_WAIT_MS)
+        expect(manager.monitoredCount()).toBe(1)
+
+        await manager.stop(meter.meterId)
+        expect(manager.monitoredCount()).toBe(0)
     })
 
     it("tenta de novo com espera crescente até conectar, e então para", async () => {

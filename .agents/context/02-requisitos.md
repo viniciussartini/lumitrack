@@ -40,7 +40,7 @@
 
 ### Medição IoT
 
-- RF09 `[implementado]`: o sistema deve permitir que um usuário vincule um Medidor a exatamente um alvo (Propriedade, Área ou Aparelho), configurando o protocolo de conexão (MQTT, Modbus TCP/RTU, EtherNet/IP, Profibus, PROFINET, RS232, RS485). O Profibus é aceito no cadastro, mas ainda não conecta: a comunicação depende do SDK e do hardware do fabricante.
+- RF09 `[implementado]`: o sistema deve permitir que um usuário vincule um Medidor a exatamente um alvo (Propriedade, Área ou Aparelho), configurando o protocolo de conexão (MQTT, Modbus TCP/RTU, EtherNet/IP, Profibus, PROFINET, RS232, RS485). O Profibus é aceito no cadastro, mas ainda não conecta: a comunicação depende do SDK e do hardware do fabricante. A conexão MQTT com um broker fora da rede interna usa TLS, com o certificado verificado.
 - RF10 `[implementado]`: o sistema deve ingerir amostras elétricas (tensão, corrente, potência, fator de potência) do medidor e agregá-las em leituras por minuto, com médias ponderadas por tempo de vigência de cada amostra.
 - RF11 `[implementado]`: o sistema deve expor as leituras e disparos de alerta em tempo real via SSE, por usuário autenticado.
 - RF37 `[implementado]`: o sistema deve ingerir e persistir o conjunto ampliado de grandezas elétricas por fase — tensão por fase e fase-neutro média, desequilíbrio, corrente por fase e de neutro, potência ativa total e por fase, reativa, aparente, frequência, fator de potência por fase, e THD de tensão e de corrente por fase.
@@ -104,7 +104,7 @@
 
 ### Retenção e conformidade
 
-- RNF06 `[implementado]`: tokens de autenticação e resets de senha inativos (expirados/revogados/usados) são expurgados após 30 dias (`DATA_RETENTION_AUTH_TOKEN_DAYS` / `DATA_RETENTION_PASSWORD_RESET_DAYS`); refresh tokens inativos após 30 dias (`DATA_RETENTION_REFRESH_TOKEN_DAYS`); logs de auditoria após 730 dias / ~2 anos (`DATA_RETENTION_AUDIT_LOG_DAYS`).
+- RNF06 `[implementado]`: tokens de autenticação, resets de senha e pedidos de troca de e-mail inativos (expirados/revogados/usados) são expurgados após 30 dias (`DATA_RETENTION_AUTH_TOKEN_DAYS` / `DATA_RETENTION_PASSWORD_RESET_DAYS` / `DATA_RETENTION_EMAIL_CHANGE_DAYS`); refresh tokens inativos após 30 dias (`DATA_RETENTION_REFRESH_TOKEN_DAYS`); logs de auditoria após 730 dias / ~2 anos (`DATA_RETENTION_AUDIT_LOG_DAYS`).
 
 ### Qualidade e entrega
 

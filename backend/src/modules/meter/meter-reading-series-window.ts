@@ -3,6 +3,7 @@ import type {
     MeterReadingSeriesAggregationMinutes,
     MeterReadingSeriesWindow,
 } from "@/modules/meter/meter-reading.schema.js"
+import { HOUR_MS, MINUTE_MS } from "@/shared/time/durations.js"
 
 // Discriminada por `window` para que `hour`/`aggregationMinutes` sejam
 // obrigatórios em TS exatamente quando `window="hora"` — o schema Zod já
@@ -33,8 +34,6 @@ export interface SeriesWindow {
     bucketStarts: Date[]
 }
 
-const MINUTE_MS = 60_000
-const HOUR_MS = 60 * MINUTE_MS
 const HOURS_PER_DAY = 24
 
 /**

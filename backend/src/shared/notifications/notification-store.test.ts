@@ -3,7 +3,8 @@ import { NotificationStore } from "@/shared/notifications/notification-store.js"
 
 function makeInput(overrides: Partial<Parameters<NotificationStore["add"]>[1]> = {}) {
     return {
-        alertId: "alert-1",
+        sourceId: "alert-1",
+        sourceType: "ALERT" as const,
         alertName: "Pico de potência",
         meterId: "meter-1",
         targetType: "PROPERTY" as const,

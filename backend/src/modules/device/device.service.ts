@@ -2,7 +2,7 @@ import { createDeviceSchema, updateDeviceSchema } from "@/modules/device/device.
 import type { DeviceRepository, DeviceResponse } from "@/modules/device/device.repository.js"
 import type { AreaRepository } from "@/modules/area/area.repository.js"
 import type { PropertyRepository } from "@/modules/property/property.repository.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { NotFoundError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 
@@ -31,7 +31,7 @@ export class DeviceService {
         }
 
         if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Propriedade não encontrada")
         }
 
         const area = await this.areaRepository.findById(areaId)
@@ -41,7 +41,7 @@ export class DeviceService {
         }
 
         if (area.propertyId !== propertyId) {
-            throw new ForbiddenError("Área não pertence a esta propriedade")
+            throw new HiddenResourceError("Área não encontrada")
         }
     }
 
@@ -92,7 +92,7 @@ export class DeviceService {
         }
 
         if (device.areaId !== areaId) {
-            throw new ForbiddenError("Dispositivo não pertence a esta área")
+            throw new HiddenResourceError("Dispositivo não encontrado")
         }
 
         return device

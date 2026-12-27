@@ -164,3 +164,30 @@ describe("corpo malformado — a senha do corpo nunca chega ao log", () => {
         expect(lines.join("\n")).toContain("[REDACTED]")
     })
 })
+
+describe("pino-http — IP e query string fora do log de requisição", () => {
+    it("não registra o ticket, o IP completo nem os cabeçalhos que repetem o IP", async () => {
+        const lines: string[] = []
+        const sink = new Writable({
+            write(chunk: Buffer, _encoding, callback) {
+                lines.push(chunk.toString())
+                callback()
+            },
+        })
+        const app = createApp({
+            prismaClient: prismaHttpTest,
+            logger: pino({ level: "info" }, sink),
+        })
+
+        await request(app)
+            .get("/api/auth/me?ticket=ticket-de-uso-unico-123")
+            .set("X-Forwarded-For", "203.0.113.77")
+            .set("X-Real-IP", "203.0.113.77")
+
+        const output = lines.join("\n")
+        expect(output).toContain('"url":"/api/auth/me"')
+        expect(output).not.toContain("ticket-de-uso-unico-123")
+        expect(output).not.toContain("203.0.113.77")
+        expect(output).toContain('"remoteAddress":"127.0.xx.xx"')
+    })
+})

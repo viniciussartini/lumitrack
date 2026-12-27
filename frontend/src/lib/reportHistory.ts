@@ -1,8 +1,7 @@
 import { REPORT_TYPE_LABELS, usesMonthPeriod } from "@/lib/reportForm"
 import type { CompareTargetGroup } from "@/lib/periodComparison"
 import type { Report, ReportOrigin } from "@/types/report.types"
-
-const SAO_PAULO_TZ = "America/Sao_Paulo"
+import { APP_TIMEZONE } from "@/lib/timezone"
 
 const ORIGIN_LABELS: Record<ReportOrigin, string> = {
     MANUAL: "Geração manual",
@@ -13,7 +12,7 @@ const ORIGIN_LABELS: Record<ReportOrigin, string> = {
 export const REMOVED_TARGET_LABEL = "Alvo removido"
 
 const formatDay = (instant: Date): string =>
-    instant.toLocaleDateString("pt-BR", { timeZone: SAO_PAULO_TZ })
+    instant.toLocaleDateString("pt-BR", { timeZone: APP_TIMEZONE })
 
 /**
  * Período do relatório para exibição: os de mês (mensal e demanda) mostram o
@@ -26,7 +25,7 @@ export function formatReportPeriod(report: Pick<Report, "type" | "periodStart" |
         return start.toLocaleDateString("pt-BR", {
             month: "long",
             year: "numeric",
-            timeZone: SAO_PAULO_TZ,
+            timeZone: APP_TIMEZONE,
         })
     }
     const lastDay = new Date(new Date(report.periodEnd).getTime() - 1)
@@ -60,6 +59,6 @@ export function describeReport(report: Report, targetLabels: Map<string, string>
     return {
         title: `${REPORT_TYPE_LABELS[report.type]} · ${target} · ${formatReportPeriod(report)}`,
         subtitle: `${ORIGIN_LABELS[report.origin]} · ${report.format}`,
-        createdAt: new Date(report.createdAt).toLocaleString("pt-BR", { timeZone: SAO_PAULO_TZ }),
+        createdAt: new Date(report.createdAt).toLocaleString("pt-BR", { timeZone: APP_TIMEZONE }),
     }
 }

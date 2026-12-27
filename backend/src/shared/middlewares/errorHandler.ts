@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction, ErrorRequestHandler } from "express"
 import { z, ZodError } from "zod"
-import { AppError, ForbiddenError } from "@/shared/errors/AppError.js"
+import { AppError, ForbiddenError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { env } from "@/config/env.js"
 import { logger } from "@/shared/logger/logger.js"
 import type { AuditService } from "@/shared/audit/audit.service.js"
@@ -18,7 +18,7 @@ const CLIENT_ERROR_MESSAGES: Readonly<Record<number, string>> = {
 }
 const DEFAULT_CLIENT_ERROR_MESSAGE = "Corpo da requisição inválido"
 
-// Erro de cliente que o body-parser (`express.json`/`urlencoded`) e o resto da
+// Erro de cliente que o body-parser (`express.json`) e o resto da
 // cadeia lançam via http-errors: JSON inválido, corpo acima do limite, charset
 // ou encoding não suportado. Trazem `status` 4xx e `expose: true`. Os `entity.*`
 // anexam o corpo recebido em `err.body`, que pode conter senha, e todos são
@@ -38,8 +38,8 @@ function isClientRequestError(err: unknown): err is Error & { status: number } {
 type ErrorLogger = Pick<typeof logger, "error">
 
 // Factory (mesmo padrão de `createAuthenticateMiddleware`) — precisa de
-// `auditService` para registrar acessos negados (403) sem instrumentar cada
-// um dos ~17 pontos do código que lançam `ForbiddenError` individualmente.
+// `auditService` para registrar acessos negados sem instrumentar cada ponto
+// que lança `ForbiddenError` (403) ou `HiddenResourceError` (404).
 // `log` é o logger da aplicação, para o erro inesperado sair pelo mesmo destino
 // do log de requisição.
 export function createErrorHandler(
@@ -67,12 +67,12 @@ export function createErrorHandler(
 
         // Erros operacionais da aplicação (AppError e subclasses)
         if (err instanceof AppError) {
-            if (err instanceof ForbiddenError) {
+            if (err instanceof ForbiddenError || err instanceof HiddenResourceError) {
                 const { resourceType, resourceId } = inferResource(req)
 
                 // Aguardado (não fire-and-forget): determinístico para quem
                 // consulta o audit log logo após receber a resposta — o custo
-                // de uma escrita extra é aceitável, 403 não é rota de alto
+                // de uma escrita extra é aceitável, acesso negado não é rota de alto
                 // tráfego. AuditService.record já isola qualquer falha de
                 // persistência (nunca rejeita).
                 await auditService.record({
@@ -103,7 +103,10 @@ export function createErrorHandler(
 
         // Erro inesperado (bug)
         // Em produção, nunca expõe detalhes internos. Em desenvolvimento, ajuda o debug.
-        log.error({ err, path: req.originalUrl, method: req.method }, "Erro inesperado")
+        log.error(
+            { err, path: req.originalUrl.split("?")[0], method: req.method },
+            "Erro inesperado",
+        )
 
         res.status(500).json({
             status: "error",

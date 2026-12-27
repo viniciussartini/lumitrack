@@ -1,6 +1,6 @@
 import { Router } from "express"
 import type { RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { env } from "@/config/env.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import {
