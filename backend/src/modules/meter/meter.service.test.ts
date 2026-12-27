@@ -303,7 +303,7 @@ describe("MeterService", () => {
                             targetType: "PROPERTY",
                             propertyId: property.id,
                         }),
-                    ).rejects.toThrow(ValidationError)
+                    ).rejects.toThrow(/interno ou reservado/)
                 },
             )
 
@@ -645,7 +645,7 @@ describe("MeterService", () => {
                         powerFactorAddress: "Motor.Fator",
                     },
                 }),
-            ).rejects.toThrow(ValidationError)
+            ).rejects.toThrow(/interno ou reservado/)
         })
     })
 

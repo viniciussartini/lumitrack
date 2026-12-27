@@ -58,23 +58,26 @@ describe("IoTConnectionManager — revalidação de SSRF em start()", () => {
             const connect = vi.spyOn(adapter.prototype, "connect").mockResolvedValue()
             const meterId = `meter-sem-porta-${protocol}`
 
-            await manager.start({
-                meterId,
-                protocol,
-                host: "10.20.30.40",
-                port: null,
-                topic: null,
-                address,
-                extra: {
-                    currentAddress: other,
-                    powerAddress: other,
-                    powerFactorAddress: other,
-                },
-            })
+            try {
+                await manager.start({
+                    meterId,
+                    protocol,
+                    host: "10.20.30.40",
+                    port: null,
+                    topic: null,
+                    address,
+                    extra: {
+                        currentAddress: other,
+                        powerAddress: other,
+                        powerFactorAddress: other,
+                    },
+                })
 
-            expect(connect).not.toHaveBeenCalled()
-            await manager.stop(meterId)
-            connect.mockRestore()
+                expect(connect).not.toHaveBeenCalled()
+            } finally {
+                await manager.stop(meterId)
+                connect.mockRestore()
+            }
         },
     )
 
