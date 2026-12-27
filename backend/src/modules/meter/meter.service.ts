@@ -116,9 +116,14 @@ export class MeterService {
     private async assertOutboundHostAllowed(
         input: CreateMeterInput | UpdateMeterInput,
     ): Promise<void> {
-        if (input.host === undefined || input.port === undefined) return
+        // Quem decide é o host: há protocolo de rede em que a porta é opcional.
+        if (input.host === undefined) return
 
-        const result = await checkOutboundHost(input.host, input.port, env.IOT_ALLOWED_HOSTS)
+        const result = await checkOutboundHost(
+            input.host,
+            input.port ?? null,
+            env.IOT_ALLOWED_HOSTS,
+        )
         if (!result.allowed) {
             throw new ValidationError(result.reason ?? "Destino de conexão não permitido")
         }

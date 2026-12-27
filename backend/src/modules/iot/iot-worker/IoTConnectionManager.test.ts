@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
+import { EthernetIpConnection } from "@/modules/iot/iot-worker/protocols/EthernetIpConnection.js"
+import { ProfinetConnection } from "@/modules/iot/iot-worker/protocols/ProfinetConnection.js"
 
 // Regressão de um risco residual: a validação de SSRF em MeterService só
 // corria na escrita (create/update), não em toda tentativa de conexão real
@@ -45,6 +47,36 @@ describe("IoTConnectionManager — revalidação de SSRF em start()", () => {
 
         expect(manager.activeCount()).toBe(before)
     })
+
+    it.each([
+        ["ETHERNET_IP" as const, EthernetIpConnection, "Motor.Voltagem", "Motor.Outra"],
+        ["PROFINET" as const, ProfinetConnection, "DB1", "DB2"],
+    ])(
+        "recusa %s sem porta apontando para rede interna, sem tentar conectar",
+        async (protocol, adapter, address, other) => {
+            const manager = IoTConnectionManager.getInstance()
+            const connect = vi.spyOn(adapter.prototype, "connect").mockResolvedValue()
+            const meterId = `meter-sem-porta-${protocol}`
+
+            await manager.start({
+                meterId,
+                protocol,
+                host: "10.20.30.40",
+                port: null,
+                topic: null,
+                address,
+                extra: {
+                    currentAddress: other,
+                    powerAddress: other,
+                    powerFactorAddress: other,
+                },
+            })
+
+            expect(connect).not.toHaveBeenCalled()
+            await manager.stop(meterId)
+            connect.mockRestore()
+        },
+    )
 
     it("stop() num medidor que nunca chegou a conectar (recusado por SSRF) não lança", async () => {
         const manager = IoTConnectionManager.getInstance()

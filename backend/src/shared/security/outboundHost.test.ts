@@ -142,6 +142,18 @@ describe("checkOutboundHost", () => {
         expect(result.allowed).toBe(true)
     })
 
+    it("valida o host mesmo sem porta informada", async () => {
+        const result = await checkOutboundHost("192.168.1.10", null, undefined)
+
+        expect(result.allowed).toBe(false)
+    })
+
+    it("permite host público sem porta informada", async () => {
+        const result = await checkOutboundHost("1.1.1.1", null, undefined)
+
+        expect(result.allowed).toBe(true)
+    })
+
     it("recusa porta da denylist mesmo com host público", async () => {
         const result = await checkOutboundHost("1.1.1.1", 22, undefined)
         expect(result.allowed).toBe(false)

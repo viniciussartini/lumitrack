@@ -225,7 +225,7 @@ export class IoTConnectionManager {
     // de "indefinida" para o intervalo entre esta chamada e o connect() log
     // abaixo — na prática, milissegundos.
     private async assertOutboundHostAllowed(config: MeterConnectionConfig): Promise<boolean> {
-        if (config.host === null || config.port === null) return true
+        if (config.host === null) return true
 
         const result = await checkOutboundHost(config.host, config.port, env.IOT_ALLOWED_HOSTS)
         // DNS ainda indisponível não é recusa de destino: vale tentar de novo.
