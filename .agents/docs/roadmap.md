@@ -3048,6 +3048,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 | 2026-12-26 | O e-mail só sai com conexão cifrada e o endereço novo é escapado no HTML (em `staging`) | #548 (item de e-mail), PR #663 |
 | 2026-12-26 | RF09 e arquitetura dizem que o PROFIBUS ainda não conecta (em `staging`) | #660, PR #663 |
 | 2026-12-27 | A conexão inicial com o medidor é tentada de novo até o broker subir (em `staging`) | #541, PR #664 |
+| 2026-12-27 | A validação do destino de conexão vale para todos os protocolos de rede (em `staging`) | #667, PR #668 |
 
 ### CodeQL e dependency review no CI (#636)
 
@@ -3779,4 +3780,16 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 2. **Fase 34:** épico #508 (#513 → #517).
 3. **Fase 35:** épico #510 (#521–#524). O #543, pré-requisito do #522, sai no passo 1.
 4. **Fase 36:** épico #512 (#533 → #530) e, por último, a Fase 31.
+
+### Replanejamento de 2026-12-27 (#667 entregue; começa o épico #665)
+
+**O que mudou:**
+
+- **#667** (PR #668) está em `staging`. No deploy, um medidor EtherNet/IP ou Profinet sem porta e em rede interna precisa do host em `IOT_ALLOWED_HOSTS`, tanto para conectar quanto para ser editado.
+- **Épico #665** é o próximo trabalho, começando pela ingestão (#445).
+
+**Para acompanhar:**
+
+- **Promoção:** recomenda-se promover a `staging` à `main` sem esperar o épico.
+- **#638:** a suíte do backend voltou a estourar o tempo limite (6 testes de módulos não alterados, sem repetir na execução seguinte). Como cada falha custa uma rodada de CI, vale fazê-la no começo do épico.
 
