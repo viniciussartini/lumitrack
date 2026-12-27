@@ -5,6 +5,7 @@ import { prisma, getPoolStats } from "@/shared/database/prisma.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import { MinuteRollupScheduler } from "@/modules/iot/iot-worker/MinuteRollupScheduler.js"
+import { evaluateIngestionHealth } from "@/modules/iot/ingestionHealth.js"
 import { DemandRollupScheduler } from "@/modules/iot/iot-worker/DemandRollupScheduler.js"
 import { DemandAlertScheduler } from "@/modules/iot/iot-worker/DemandAlertScheduler.js"
 import { DemandAlertRepository } from "@/modules/demand-alert/demand-alert.repository.js"
@@ -197,7 +198,21 @@ reportScheduleScheduler.start()
  * processor e userEventHub atravessam a fronteira server→app: a rota SSE
  * (/api/iot/stream) só é montada quando ambos estão presentes.
  */
-const app = createApp({ processor, userEventHub, alertEvaluator, notificationStore })
+const startedAt = new Date()
+const app = createApp({
+    processor,
+    userEventHub,
+    alertEvaluator,
+    notificationStore,
+    ingestionHealth: () =>
+        evaluateIngestionHealth({
+            now: new Date(),
+            startedAt,
+            lastPersistedAt: scheduler.lastPersistedAt,
+            monitoredMeters: manager.monitoredCount(),
+            staleAfterSeconds: env.INGESTION_STALE_AFTER_SECONDS,
+        }),
+})
 
 // Os logs de subida usam o endereço que o servidor abriu e um rótulo fixo por ambiente, sem
 // repassar ao log nenhum valor lido das variáveis de ambiente.

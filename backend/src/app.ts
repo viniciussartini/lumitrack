@@ -1,4 +1,4 @@
-import express, { type RequestHandler } from "express"
+import express, { type RequestHandler, type Express } from "express"
 import cors from "cors"
 import helmet from "helmet"
 import compression from "compression"
@@ -10,7 +10,7 @@ import { logger } from "@/shared/logger/logger.js"
 import { createErrorHandler } from "@/shared/middlewares/errorHandler.js"
 import { createAuthenticateMiddleware } from "@/shared/middlewares/authenticate.js"
 import { createGlobalRateLimiter, createAuthRateLimiter } from "@/shared/middlewares/rateLimiter.js"
-import { decideHttpsRedirect } from "@/shared/security/httpsRedirect.js"
+import { decideHttpsRedirect, isHealthCheck } from "@/shared/security/httpsRedirect.js"
 import { AuditRepository } from "@/shared/audit/audit.repository.js"
 import { AuditService } from "@/shared/audit/audit.service.js"
 import { createQueryCountMiddleware } from "@/shared/database/queryCounter.js"
@@ -49,6 +49,7 @@ import { meterRoutes } from "./modules/meter/meter.routes.js"
 import { meterReadingRoutes } from "./modules/meter/meter-reading.routes.js"
 import { consumptionRoutes } from "./modules/consumption/consumption.routes.js"
 import { IoTDataProcessor } from "./modules/iot/iot-worker/IoTDataProcessor.js"
+import type { IngestionHealth } from "./modules/iot/ingestionHealth.js"
 import { iotStreamRoutes } from "./modules/iot/iot-stream.routes.js"
 import type { AlertEvaluator } from "./modules/alert/alert-evaluator.js"
 import { UserEventHub } from "./shared/sse/user-event-hub.js"
@@ -63,12 +64,29 @@ export interface AppDependencies {
     userEventHub?: UserEventHub
     alertEvaluator?: AlertEvaluator
     notificationStore?: NotificationStore
+    // Sem o worker IoT (testes), a rota de ingestão não é montada.
+    ingestionHealth?: () => IngestionHealth
     globalRateLimiter?: RequestHandler
     authRateLimiter?: RequestHandler
     // Injeção só usada em teste — permite capturar o stream do pino com
     // `level` habilitado (o logger singleton fica "silent" em NODE_ENV=test)
     // para asserção de não-vazamento de dado sensível no log estruturado.
     logger?: Logger
+}
+
+function registerHealthRoutes(app: Express, ingestionHealth?: () => IngestionHealth): void {
+    app.get("/health", (_req, res) => {
+        res.json({ status: "ok", timestamp: new Date().toISOString() })
+    })
+
+    // Separada do /health: ingestão parada não se resolve reiniciando o
+    // contêiner. O 503 é o que faz um monitor HTTP comum alertar.
+    if (ingestionHealth) {
+        app.get("/health/ingestion", (_req, res) => {
+            const health = ingestionHealth()
+            res.status(health.status === "ok" ? 200 : 503).json(health)
+        })
+    }
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -161,10 +179,8 @@ export function createApp(deps: AppDependencies = {}) {
     // shared/middlewares/compressionFilter.ts).
     app.use(compression({ filter: shouldCompress }))
 
-    // Health check fica fora do rate limit (monitoramento / load balancer).
-    app.get("/health", (_req, res) => {
-        res.json({ status: "ok", timestamp: new Date().toISOString() })
-    })
+    // Health checks ficam fora do rate limit (monitoramento / load balancer).
+    registerHealthRoutes(app, deps.ingestionHealth)
 
     // Necessário para o canal WEB ler o cookie de sessão/CSRF em `authenticate`.
     app.use(cookieParser())
@@ -175,7 +191,7 @@ export function createApp(deps: AppDependencies = {}) {
     app.use(
         pinoHttp({
             logger: appLogger,
-            autoLogging: { ignore: (req) => req.url === "/health" },
+            autoLogging: { ignore: (req) => isHealthCheck(req.url ?? "") },
             customLogLevel(_req, res, err) {
                 if (err || res.statusCode >= 500) return "error"
                 if (res.statusCode >= 400) return "warn"

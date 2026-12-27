@@ -32,12 +32,18 @@ export type PoolStatsProvider = () => PoolStats | null
 export class MinuteRollupScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
+    private persistedAt: Date | null = null
 
     constructor(
         private readonly buffer: MinuteBuffer,
         private readonly meterReadingRepository: MeterReadingRepository,
         private readonly getPoolStats: PoolStatsProvider = () => null,
     ) {}
+
+    /** Instante da última gravação que o banco aceitou, ou null desde o boot. */
+    get lastPersistedAt(): Date | null {
+        return this.persistedAt
+    }
 
     /**
      * Inicia o scheduler, alinhando o primeiro flush ao início do próximo
@@ -103,6 +109,10 @@ export class MinuteRollupScheduler {
         const results = await Promise.allSettled(
             snapshots.map((snapshot) => this.meterReadingRepository.upsertMinute(snapshot)),
         )
+
+        if (results.some((result) => result.status === "fulfilled")) {
+            this.persistedAt = new Date()
+        }
 
         for (let i = 0; i < results.length; i++) {
             const result = results[i]!

@@ -19,15 +19,15 @@ export type HttpsRedirectDecision =
 // que batem no nome do serviço da rede interna (`backend:3333`), nunca no
 // domínio público: a checagem de host canônico rejeitaria (400) o próprio
 // monitoramento, e o redirect HTTPS devolveria 301 a um cliente que não segue
-// redirect. Só o `/health` exato é isento: comparação por igualdade, nunca
+// redirect. Só os caminhos exatos são isentos: comparação por igualdade, nunca
 // prefixo, para que `/health/../algo` ou `/healthz` não herdem a isenção.
-const HEALTH_PATH = "/health"
+const HEALTH_PATHS = ["/health", "/health/ingestion"]
 
-function isHealthCheck(requestPath: string): boolean {
-    // O roteador do Express atende `/health` e `/health/` como a mesma rota;
-    // a isenção precisa cobrir as duas, senão um monitor configurado com barra
+export function isHealthCheck(requestPath: string): boolean {
+    // O roteador do Express atende a rota com e sem barra final; a isenção
+    // precisa cobrir as duas formas, senão um monitor configurado com barra
     // final falha em produção por um motivo invisível.
-    return requestPath === HEALTH_PATH || requestPath === `${HEALTH_PATH}/`
+    return HEALTH_PATHS.some((path) => requestPath === path || requestPath === `${path}/`)
 }
 
 export function decideHttpsRedirect(params: {

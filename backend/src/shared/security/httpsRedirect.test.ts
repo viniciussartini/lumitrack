@@ -103,6 +103,20 @@ describe("decideHttpsRedirect", () => {
             expect(decision).toEqual({ action: "next" })
         })
 
+        it.each(["/health/ingestion", "/health/ingestion/"])(
+            "isenta %s, que o monitor interno consulta pelo nome do serviço",
+            (requestPath) => {
+                const decision = decideHttpsRedirect({
+                    ...base,
+                    requestPath,
+                    requestHost: "backend:3333",
+                    requestSecure: false,
+                })
+
+                expect(decision).toEqual({ action: "next" })
+            },
+        )
+
         it.each(["/healthz", "/health/../api/users", "/healthcheck", "/api/health"])(
             "não estende a isenção para %s — só o /health exato é isento",
             (requestPath) => {

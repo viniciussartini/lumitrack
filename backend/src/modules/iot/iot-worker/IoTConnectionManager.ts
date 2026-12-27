@@ -366,6 +366,11 @@ export class IoTConnectionManager {
         return this.connections.size
     }
 
+    /** Medidores dos quais se espera leitura: os conectados e os que ainda tentam conectar. */
+    monitoredCount(): number {
+        return this.connections.size + this.pending.size
+    }
+
     async stopAll(): Promise<void> {
         const meterIds = [...this.connections.keys(), ...this.pending.keys()]
         await Promise.allSettled(meterIds.map((id) => this.stop(id)))

@@ -224,6 +224,10 @@ export const envSchema = z
         // rodando simultâneos) mostrou o pool se estabilizando neste teto
         // (o default implícito do driver `pg`) sem nunca saturar sob essa carga.
         DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+        // INGESTION_STALE_AFTER_SECONDS: silêncio a partir do qual
+        // /health/ingestion responde 503. O mínimo cobre o intervalo entre duas
+        // gravações por minuto; abaixo disso o alerta dispararia sozinho.
+        INGESTION_STALE_AFTER_SECONDS: z.coerce.number().int().min(120).default(300),
         // DB_POOL_CONNECTION_TIMEOUT_MS: o default do `pg` é 0 (espera
         // indefinidamente por uma conexão livre) — sob saturação real isso
         // trava a requisição em vez de falhar visivelmente, incoerente com o

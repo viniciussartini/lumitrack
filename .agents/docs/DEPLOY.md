@@ -615,6 +615,15 @@ ssh -f -N -L 3001:localhost:3001 <usuario>@<ip-da-vm>
 
 > **Um monitor sem canal de notificação é um painel que ninguém olha.** O Kuma registra o histórico de disponibilidade, mas só avisa se você configurar uma notificação em "Settings → Notifications" — a ADR-0009 sugere Telegram (gratuito, chega no celular). **Estado atual desta instalação: monitor ativo, notificação ainda não configurada** — a detecção funciona, o aviso não. Enquanto isso não for feito, a descoberta de uma queda continua dependendo de alguém abrir o painel.
 
+**Segundo monitor: ingestão parada.** O `/health` continua em 200 quando as leituras deixam de ser gravadas. Para isso existe o `/health/ingestion`, que responde 503 depois de `INGESTION_STALE_AFTER_SECONDS` (padrão 300) sem gravar nenhuma leitura, havendo medidor conectado ou tentando conectar ([ADR-0028](adr/0028-sinal-de-ingestao-parada.md)). Ele acusa a parada total, não um medidor mudo entre vários.
+
+| Onde | URL | Observação |
+|---|---|---|
+| Uptime Kuma | `http://backend:3333/health/ingestion` | Mesmos valores da tabela acima |
+| Monitor externo | `https://<seu-domínio>/health/ingestion` | É o que avisa enquanto o Kuma não tiver notificação configurada |
+
+A rota só é alcançável pelo domínio depois de o `Caddyfile` novo ser aplicado (`docker compose restart caddy`). Confira com `curl -i https://<seu-domínio>/health/ingestion`.
+
 Ver [ADR-0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md) para a limitação estrutural aceita: como o Kuma roda na mesma máquina que monitora, **ele não detecta a VM inteira fora do ar** — se ela cair, o monitor cai junto e nenhum alerta sai. É um risco assumido, não um esquecimento.
 
 **`pg_stat_statements` (Fase 15, instrumentação de desempenho).** `docker-compose.yml` já sobe o serviço `postgres` com `shared_preload_libraries=pg_stat_statements` e monta `deploy/enable-pg-stat-statements.sql` — em volume **novo**, isso basta (o init script roda sozinho no primeiro boot). No volume **já provisionado** desta VPS (existe desde a Fase 13.7, antes desta mudança), a extensão exige dois passos manuais depois de atualizar o `docker-compose.yml`:
