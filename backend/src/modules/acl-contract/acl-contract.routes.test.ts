@@ -157,7 +157,7 @@ describe("POST /api/acl-contracts", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao vincular propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao vincular propriedade de outro usuário", async () => {
         const { propertyId } = await setupUserWithAclProperty(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -166,7 +166,7 @@ describe("POST /api/acl-contracts", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ ...validAclContractBody, propertyId })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para propriedade ainda no ambiente cativo (ACR)", async () => {
@@ -286,7 +286,7 @@ describe("GET /api/acl-contracts/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao acessar contrato de outro usuário", async () => {
+    it("deve retornar 404 ao acessar contrato de outro usuário", async () => {
         const { token: tokenA, propertyId } = await setupUserWithAclProperty(validUser)
         const contract = await createAclContract(tokenA, propertyId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -295,7 +295,7 @@ describe("GET /api/acl-contracts/:id", () => {
             .get(`/api/acl-contracts/${contract.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })
 
@@ -328,7 +328,7 @@ describe("PUT /api/acl-contracts/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao atualizar contrato de outro usuário", async () => {
+    it("deve retornar 404 ao atualizar contrato de outro usuário", async () => {
         const { token: tokenA, propertyId } = await setupUserWithAclProperty(validUser)
         const contract = await createAclContract(tokenA, propertyId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -338,7 +338,7 @@ describe("PUT /api/acl-contracts/:id", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ energyPricePerMwh: 300 })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para corpo vazio", async () => {
@@ -403,7 +403,7 @@ describe("DELETE /api/acl-contracts/:id", () => {
         expect(getResponse.status).toBe(404)
     })
 
-    it("deve retornar 403 ao deletar contrato de outro usuário", async () => {
+    it("deve retornar 404 ao deletar contrato de outro usuário", async () => {
         const { token: tokenA, propertyId } = await setupUserWithAclProperty(validUser)
         const contract = await createAclContract(tokenA, propertyId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -411,7 +411,7 @@ describe("DELETE /api/acl-contracts/:id", () => {
         const response = await request(app)
             .delete(`/api/acl-contracts/${contract.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para ID inexistente", async () => {

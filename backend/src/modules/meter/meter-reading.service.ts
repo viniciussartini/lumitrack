@@ -26,8 +26,8 @@ import type { MeterRepository } from "@/modules/meter/meter.repository.js"
 import type { PropertyRepository } from "@/modules/property/property.repository.js"
 import type { AreaRepository } from "@/modules/area/area.repository.js"
 import type { DeviceRepository } from "@/modules/device/device.repository.js"
-import { resolveRootProperty } from "@/shared/targetResolution.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { resolveOwnedRootProperty } from "@/shared/targetResolution.js"
+import { NotFoundError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 
 export type MeterReadingListResponse = {
@@ -90,14 +90,11 @@ export class MeterReadingService {
             query,
         )
 
-        const property = await resolveRootProperty(targetType, targetId, {
+        await resolveOwnedRootProperty(targetType, targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         const meter = await this.meterRepository.findByTarget(targetType, targetId)
         if (!meter) {
@@ -127,14 +124,11 @@ export class MeterReadingService {
         const parsed = parseOrThrow(meterReadingSeriesQuerySchema, query)
         const { targetType, targetId, metric, window } = parsed
 
-        const property = await resolveRootProperty(targetType, targetId, {
+        await resolveOwnedRootProperty(targetType, targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         const meter = await this.meterRepository.findByTarget(targetType, targetId)
         if (!meter) {
@@ -176,14 +170,11 @@ export class MeterReadingService {
             query,
         )
 
-        const property = await resolveRootProperty(targetType, targetId, {
+        await resolveOwnedRootProperty(targetType, targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         const meter = await this.meterRepository.findByTarget(targetType, targetId)
         if (!meter) {

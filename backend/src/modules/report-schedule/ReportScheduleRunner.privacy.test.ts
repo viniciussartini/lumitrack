@@ -15,7 +15,7 @@ import type {
     ReportScheduleRepository,
 } from "@/modules/report-schedule/report-schedule.repository.js"
 import { UnsupportedReportTargetError } from "@/modules/report/report.errors.js"
-import { ForbiddenError, ValidationError } from "@/shared/errors/AppError.js"
+import { HiddenResourceError, ValidationError } from "@/shared/errors/AppError.js"
 
 const ADDRESS = "financeiro@example.com"
 
@@ -126,7 +126,7 @@ describe("ReportScheduleRunner — alvo de outro dono", () => {
         const sendEmail = vi.fn().mockResolvedValue(undefined)
 
         await buildRunner(repository, sendEmail, () =>
-            Promise.reject(new ForbiddenError("Acesso negado")),
+            Promise.reject(new HiddenResourceError("Propriedade não encontrada")),
         ).runDue()
 
         expect(repository.pause).toHaveBeenCalledWith(SCHEDULE.id)

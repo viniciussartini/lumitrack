@@ -19,7 +19,7 @@
 
 O canal é escolhido no login, pelo campo `channel` (`WEB` ou `MOBILE`).
 
-Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta; emitir relatório e simular são permitidos.
+Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos, e pedir o de outra conta responde `404`, como se ele não existisse. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta; emitir relatório e simular são permitidos.
 
 ## Códigos de resposta
 
@@ -28,8 +28,8 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 | `200`, `201`, `204` | Sucesso, criado, sem conteúdo |
 | `400` | Requisição malformada ou host não reconhecido |
 | `401` | Sem sessão, sessão expirada ou revogada, ou CSRF inválido |
-| `403` | Sem permissão, recurso de outro usuário ou conta de demonstração |
-| `404` | Recurso não encontrado |
+| `403` | Sem permissão ou conta de demonstração |
+| `404` | Recurso não encontrado ou de outra conta |
 | `409` | Duplicidade, como e-mail ou CPF já cadastrado |
 | `422` | Dados inválidos |
 | `429` | Limite de requisições |

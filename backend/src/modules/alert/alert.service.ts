@@ -12,7 +12,7 @@ import {
     type MeterTargetInfo,
     type MeterTargetRepos,
 } from "@/modules/meter/meter-target.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { NotFoundError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import type { Paginated } from "@/shared/pagination.js"
 import type { TargetType } from "@/generated/prisma/client.js"
@@ -46,7 +46,7 @@ export class AlertService {
             throw new NotFoundError("Alerta não encontrado")
         }
         if (alert.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Alerta não encontrado")
         }
         return alert
     }
@@ -89,7 +89,7 @@ export class AlertService {
             throw new NotFoundError("Medidor não encontrado")
         }
         if (targetInfo.ownerId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Medidor não encontrado")
         }
 
         const alert = await this.alertRepository.create(userId, data)

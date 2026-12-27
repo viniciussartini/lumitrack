@@ -12,9 +12,9 @@ import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import {
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationError,
+    HiddenResourceError,
 } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ describe("MeterService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao vincular medidor a propriedade de outro usuário", async () => {
+        it("lança HiddenResourceError ao vincular medidor a propriedade de outro usuário", async () => {
             const { property } = await setupUserAndProperty("joao@example.com")
             const { user: userB } = await setupUserAndProperty("maria@example.com")
 
@@ -200,7 +200,7 @@ describe("MeterService", () => {
                     targetType: "PROPERTY",
                     propertyId: property.id,
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("lança ConflictError ao tentar vincular um segundo medidor ao mesmo alvo", async () => {
@@ -517,7 +517,7 @@ describe("MeterService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError para alvo de outro usuário", async () => {
+        it("lança HiddenResourceError para alvo de outro usuário", async () => {
             const { property } = await setupUserAndProperty("joao@example.com")
             const { user: userB } = await setupUserAndProperty("maria@example.com")
 
@@ -526,7 +526,7 @@ describe("MeterService", () => {
                     targetType: "PROPERTY",
                     targetId: property.id,
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
     })
 
@@ -607,7 +607,7 @@ describe("MeterService", () => {
             expect(updated.host).toBe("novo-host")
         })
 
-        it("lança ForbiddenError ao atualizar medidor de outro usuário", async () => {
+        it("lança HiddenResourceError ao atualizar medidor de outro usuário", async () => {
             const { user, property } = await setupUserAndProperty("joao@example.com")
             const { user: userB } = await setupUserAndProperty("maria@example.com")
             const meter = await meterService.create(user.id, {
@@ -618,7 +618,7 @@ describe("MeterService", () => {
 
             await expect(
                 meterService.update(meter.id, userB.id, { ...validMeterMqtt }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         // OWASP A01 (SSRF): `PUT /api/meters/:id` dispara `restart` da

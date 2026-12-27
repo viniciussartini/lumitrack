@@ -4,7 +4,7 @@ import type {
     AlertTriggerEventRepository,
     AlertTriggerEventResponse,
 } from "@/modules/alert/alert-trigger-event.repository.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { NotFoundError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import type { Paginated } from "@/shared/pagination.js"
 
@@ -37,7 +37,7 @@ export class AlertEventService {
             throw new NotFoundError("Alerta não encontrado")
         }
         if (alert.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Alerta não encontrado")
         }
 
         return this.alertTriggerEventRepository.findAllByAlertPaginated(alertId, pagination)

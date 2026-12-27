@@ -176,7 +176,7 @@ describe("POST /api/properties/:propertyId/areas/:areaId/devices", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao criar dispositivo em área de outro usuário", async () => {
+    it("deve retornar 404 ao criar dispositivo em área de outro usuário", async () => {
         const { propertyId, areaId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -185,7 +185,7 @@ describe("POST /api/properties/:propertyId/areas/:areaId/devices", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send(validDeviceBody)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para nome vazio", async () => {
@@ -280,7 +280,7 @@ describe("GET /api/properties/:propertyId/areas/:areaId/devices", () => {
         expect(response.body.data.total).toBe(3)
     })
 
-    it("deve retornar 403 ao listar dispositivos de área de outro usuário", async () => {
+    it("deve retornar 404 ao listar dispositivos de área de outro usuário", async () => {
         const { propertyId, areaId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -288,7 +288,7 @@ describe("GET /api/properties/:propertyId/areas/:areaId/devices", () => {
             .get(deviceUrl(propertyId, areaId))
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 401 sem token", async () => {
@@ -330,7 +330,7 @@ describe("GET /api/properties/:propertyId/areas/:areaId/devices/:deviceId", () =
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao acessar dispositivo de área de outro usuário", async () => {
+    it("deve retornar 404 ao acessar dispositivo de área de outro usuário", async () => {
         const { propertyId, areaId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -338,7 +338,7 @@ describe("GET /api/properties/:propertyId/areas/:areaId/devices/:deviceId", () =
             .get(deviceUrl(propertyId, areaId, "00000000-0000-0000-0000-000000000000"))
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 401 sem token", async () => {
@@ -384,7 +384,7 @@ describe("PUT /api/properties/:propertyId/areas/:areaId/devices/:deviceId", () =
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao tentar atualizar dispositivo de área de outro usuário", async () => {
+    it("deve retornar 404 ao tentar atualizar dispositivo de área de outro usuário", async () => {
         const { propertyId, areaId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -393,7 +393,7 @@ describe("PUT /api/properties/:propertyId/areas/:areaId/devices/:deviceId", () =
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ name: "X" })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para powerWatts negativo na atualização", async () => {
@@ -445,7 +445,7 @@ describe("DELETE /api/properties/:propertyId/areas/:areaId/devices/:deviceId", (
         expect(getResponse.status).toBe(404)
     })
 
-    it("deve retornar 403 ao tentar deletar dispositivo de área de outro usuário", async () => {
+    it("deve retornar 404 ao tentar deletar dispositivo de área de outro usuário", async () => {
         const { propertyId, areaId } = await setupFull(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -453,7 +453,7 @@ describe("DELETE /api/properties/:propertyId/areas/:areaId/devices/:deviceId", (
             .delete(deviceUrl(propertyId, areaId, "00000000-0000-0000-0000-000000000000"))
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para deviceId inexistente", async () => {

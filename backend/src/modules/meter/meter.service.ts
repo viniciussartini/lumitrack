@@ -16,10 +16,11 @@ import type { AreaRepository } from "@/modules/area/area.repository.js"
 import type { DeviceRepository } from "@/modules/device/device.repository.js"
 import {
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationError,
+    HiddenResourceError,
 } from "@/shared/errors/AppError.js"
+import { TARGET_NOT_FOUND_MESSAGE } from "@/shared/targetResolution.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { checkOutboundHost } from "@/shared/security/outboundHost.js"
@@ -103,7 +104,7 @@ export class MeterService {
         if (!targetId) throw new NotFoundError("Medidor sem alvo válido")
 
         const ownerId = await this.resolveTargetOwnerId(meter.targetType, targetId)
-        if (ownerId !== userId) throw new ForbiddenError("Acesso negado")
+        if (ownerId !== userId) throw new HiddenResourceError("Medidor não encontrado")
     }
 
     // Proteção SSRF (OWASP A01): só os protocolos de rede (MQTT,
@@ -145,7 +146,9 @@ export class MeterService {
         const targetId = this.extractTargetId(data)
         const ownerId = await this.resolveTargetOwnerId(data.targetType, targetId)
 
-        if (ownerId !== userId) throw new ForbiddenError("Acesso negado")
+        if (ownerId !== userId) {
+            throw new HiddenResourceError(TARGET_NOT_FOUND_MESSAGE[data.targetType])
+        }
 
         const existing = await this.meterRepository.findByTarget(data.targetType, targetId)
         if (existing) throw new ConflictError("Este alvo já possui um medidor vinculado")
@@ -177,7 +180,9 @@ export class MeterService {
         const data = parseOrThrow(byTargetQuerySchema, query)
 
         const ownerId = await this.resolveTargetOwnerId(data.targetType, data.targetId)
-        if (ownerId !== userId) throw new ForbiddenError("Acesso negado")
+        if (ownerId !== userId) {
+            throw new HiddenResourceError(TARGET_NOT_FOUND_MESSAGE[data.targetType])
+        }
 
         const meter = await this.meterRepository.findByTarget(data.targetType, data.targetId)
         if (!meter) throw new NotFoundError("Medidor não encontrado para este alvo")

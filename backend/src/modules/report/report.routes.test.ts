@@ -361,7 +361,7 @@ describe("POST /api/reports", () => {
         expect(JSON.stringify(entry.metadata)).not.toContain("Consumo total")
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupProperty(validUser)
         const { token: tokenB } = await registerAndLogin(anotherUser)
 
@@ -370,7 +370,7 @@ describe("POST /api/reports", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send(monthly(propertyId, "PDF"))
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
         expect(await prismaHttpTest.report.count()).toBe(0)
     })
 

@@ -56,3 +56,14 @@
 - **Issue:** #565
 - **O que mudou:** a issue foi fechada sem alteração de configuração. O staging vai trocar de hospedagem depois das issues e dos épicos abertos, decisão registrada no roadmap.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Recurso de outra conta responde 404
+
+- **Tipo:** fix
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #545
+- **O que mudou:** imóveis, áreas, dispositivos, medidores, leituras, consumo, simulação, demanda, alertas e contratos de outra conta respondem 404 com a mesma mensagem de um id inexistente. Antes respondiam 403. A tentativa continua na auditoria. Os 403 de conta de demonstração, papel, CSRF e `/api/users/:id` não mudam.
+- **Correção na auditoria:** o registro de acesso negado gravava `resourceId` nulo, porque o Express limpa `req.params` antes de o erro chegar ao handler. O id agora vem do caminho quando ele o traz logo depois do nome do recurso.
+- **Decisão:** ADR-0030.
+- **Para o deploy:** nada.
+- **Pendências:** nenhuma.

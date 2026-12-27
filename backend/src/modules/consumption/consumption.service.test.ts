@@ -27,7 +27,7 @@ import {
     createTestDistributor,
     createTestTariffFlagConfig,
 } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { NotFoundError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 const meterRepository = new MeterRepository(prismaTest)
 const propertyRepository = new PropertyRepository(prismaTest)
@@ -176,7 +176,7 @@ describe("ConsumptionService.list", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError quando a propriedade pertence a outro usuário", async () => {
+        it("lança HiddenResourceError quando a propriedade pertence a outro usuário", async () => {
             const { property } = await setupPropertyMeter()
             const userB = await userService.createUser({
                 email: "outro@example.com",
@@ -194,7 +194,7 @@ describe("ConsumptionService.list", () => {
                     targetId: property.id,
                     granularity: "hour",
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
     })
 

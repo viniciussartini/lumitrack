@@ -9,7 +9,7 @@ import type {
     PropertyRepository,
     PropertyResponse,
 } from "@/modules/property/property.repository.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import {
     resolveContractedDemands,
     resolveMonthMax,
@@ -184,7 +184,7 @@ export class DemandOverviewService {
     ): Promise<{ property: PropertyResponse; modality: "GREEN" | "BLUE" }> {
         const property = await this.propertyRepository.findById(propertyId)
         if (!property) throw new NotFoundError("Propriedade não encontrada")
-        if (property.userId !== userId) throw new ForbiddenError("Acesso negado")
+        if (property.userId !== userId) throw new HiddenResourceError("Propriedade não encontrada")
         if (property.tariffGroup !== "GROUP_A") {
             throw new ValidationError("A demanda contratada só se aplica a propriedades do Grupo A")
         }

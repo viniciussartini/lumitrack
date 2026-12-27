@@ -35,8 +35,8 @@ import { resolveContractedDemands, resolveMonthMax } from "@/shared/tariff/contr
 import { generateReportCsv } from "@/modules/report/generators/reportCsv.js"
 import { generateReportPdf } from "@/modules/report/generators/reportPdf.js"
 import { buildReportFileName } from "@/modules/report/generators/format.js"
-import { resolveRootProperty } from "@/shared/targetResolution.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { resolveOwnedRootProperty } from "@/shared/targetResolution.js"
+import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 
@@ -188,8 +188,7 @@ export class ReportService {
      * @param userId - Dono do alvo.
      * @param input - Pedido validado (o teto de período é do chamador).
      * @returns O arquivo e o período que ele cobre.
-     * @throws {ForbiddenError} Alvo de outro usuário.
-     * @throws {NotFoundError} Alvo ou medidor inexistente.
+     * @throws {NotFoundError} Alvo inexistente ou de outro usuário, ou alvo sem medidor.
      * @throws {ValidationError} Arquivo maior que o teto.
      */
     async render(userId: string, input: CreateReportInput): Promise<RenderedReport> {
@@ -259,20 +258,17 @@ export class ReportService {
         }
     }
 
-    // Posse e medidor do alvo — toda falha aqui é fechada: alvo alheio é 403,
-    // alvo sem medidor é 404.
+    // Posse e medidor do alvo — toda falha aqui é fechada: alvo alheio responde
+    // como inexistente, e alvo próprio sem medidor também é 404.
     private async resolveOwnedTarget(
         userId: string,
         input: CreateReportInput,
     ): Promise<{ property: PropertyResponse; meterId: string }> {
-        const property = await resolveRootProperty(input.targetType, input.targetId, {
+        const property = await resolveOwnedRootProperty(input.targetType, input.targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         if (
             input.type === "DEMAND" &&

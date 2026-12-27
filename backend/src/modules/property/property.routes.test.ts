@@ -464,7 +464,7 @@ describe("GET /api/properties/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao acessar propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao acessar propriedade de outro usuário", async () => {
         const { token: tokenA } = await registerAndLogin(validUser)
         const { token: tokenB } = await registerAndLogin(anotherUser)
         const dist = await createDistributor()
@@ -474,7 +474,7 @@ describe("GET /api/properties/:id", () => {
             .get(`/api/properties/${property.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 401 sem token", async () => {
@@ -534,7 +534,7 @@ describe("PUT /api/properties/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao tentar atualizar propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao tentar atualizar propriedade de outro usuário", async () => {
         const { token: tokenA } = await registerAndLogin(validUser)
         const { token: tokenB } = await registerAndLogin(anotherUser)
         const dist = await createDistributor()
@@ -545,7 +545,7 @@ describe("PUT /api/properties/:id", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ name: "Tentativa" })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para ID inexistente", async () => {
@@ -635,7 +635,7 @@ describe("DELETE /api/properties/:id", () => {
         expect(getResponse.status).toBe(404)
     })
 
-    it("deve retornar 403 ao tentar deletar propriedade de outro usuário", async () => {
+    it("deve retornar 404 ao tentar deletar propriedade de outro usuário", async () => {
         const { token: tokenA } = await registerAndLogin(validUser)
         const { token: tokenB } = await registerAndLogin(anotherUser)
         const dist = await createDistributor()
@@ -645,7 +645,7 @@ describe("DELETE /api/properties/:id", () => {
             .delete(`/api/properties/${property.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para ID inexistente", async () => {
