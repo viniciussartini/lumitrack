@@ -1,13 +1,26 @@
-import { Router, type Response } from "express"
+import { Router, type RequestHandler, type Response } from "express"
+import { createStreamTickets, type StreamTickets } from "@/api/streamTickets.js"
+import { UnauthorizedError } from "@/shared/errors.js"
 import type { SimulationStore } from "@/simulation/store.js"
 
 const KEEP_ALIVE_INTERVAL_MS = 30_000
 
+function requireTicket(tickets: StreamTickets): RequestHandler {
+    return (req, _res, next) => {
+        const { ticket } = req.query
+        if (typeof ticket !== "string" || !tickets.consume(ticket)) {
+            next(new UnauthorizedError("Ticket de stream ausente, usado ou expirado"))
+            return
+        }
+        next()
+    }
+}
+
+// POST /api/status/ticket (token de API) emite o ticket que abre
 // GET /api/status/stream — SSE, replicando o padrão de
-// backend/src/modules/iot/iot-stream.routes.ts, sem autenticação (ferramenta
-// local — nunca expor publicamente). O doc pede literalmente "snapshot a
-// cada mudança": reenvia o snapshot completo, não um diff.
-export function statusRoutes(store: SimulationStore): Router {
+// backend/src/modules/iot/iot-stream.routes.ts. Reenvia o snapshot completo a
+// cada mudança, não um diff.
+export function statusRoutes(store: SimulationStore, authenticate: RequestHandler): Router {
     const router = Router()
 
     // Compartilhado entre TODAS as conexões (não um listener por cliente,
@@ -37,7 +50,13 @@ export function statusRoutes(store: SimulationStore): Router {
 
     store.on("changed", broadcastSnapshot)
 
-    router.get("/stream", (req, res) => {
+    const tickets = createStreamTickets()
+
+    router.post("/ticket", authenticate, (_req, res) => {
+        res.status(201).json({ ticket: tickets.issue() })
+    })
+
+    router.get("/stream", requireTicket(tickets), (req, res) => {
         res.setHeader("Content-Type", "text/event-stream")
         res.setHeader("Cache-Control", "no-cache")
         res.setHeader("Connection", "keep-alive")

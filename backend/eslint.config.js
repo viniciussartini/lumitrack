@@ -66,6 +66,15 @@ export default tseslint.config(
             "@typescript-eslint/no-misused-promises": "error",
             // RF/RN/RNF/FNC seguido de número — ver eslint-rules/no-comment-req-refs.js.
             "local/no-comment-req-refs": "error",
+            // SQL montado como string escapa da parametrização. Uso
+            // justificado desliga a regra só na linha, dizendo por quê.
+            "no-restricted-properties": [
+                "error",
+                ...["$queryRawUnsafe", "$executeRawUnsafe"].map((property) => ({
+                    property,
+                    message: "SQL cru sem parametrização. Use $queryRaw ou $executeRaw.",
+                })),
+            ],
             // Mecaniza a proibição de comentário de rastreabilidade
             // (06-code-quality-standards.md) — referências a issue, PR e
             // revisão pertencem ao git, aos ADRs, ao CHANGELOG e às issues,
@@ -102,6 +111,9 @@ export default tseslint.config(
         files: ["**/*.test.ts"],
         rules: {
             "max-lines-per-function": "off",
+            // O teste monta comando administrativo (papel, GRANT, SET) que o
+            // Postgres não aceita parametrizado, sempre com valor do próprio teste.
+            "no-restricted-properties": "off",
         },
     },
     {

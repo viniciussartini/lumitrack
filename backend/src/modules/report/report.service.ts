@@ -11,7 +11,11 @@ import type { DistributorRepository } from "@/modules/distributor/distributor.re
 import type { AlertTriggerEventRepository } from "@/modules/alert/alert-trigger-event.repository.js"
 import type { MeterDemandRollupRepository } from "@/modules/meter/meter-demand-rollup.repository.js"
 import type { MeterQualityRepository } from "@/modules/meter/meter-quality.repository.js"
-import type { ReportRepository, ReportResponse } from "@/modules/report/report.repository.js"
+import type {
+    CreateReportInput as NewReportRecord,
+    ReportRepository,
+    ReportResponse,
+} from "@/modules/report/report.repository.js"
 import {
     createReportSchema,
     monthToPeriod,
@@ -50,6 +54,10 @@ export const MAX_REPORT_BYTES = 5 * 1024 * 1024
 // conta de demonstração compartilhada) encheria o banco com arquivos de até
 // 5 MB até a retenção expurgá-los.
 export const MAX_MANUAL_REPORTS_PER_USER = 100
+
+// A conta de demonstração é compartilhada e não exclui relatório, então a
+// emissão descarta os manuais mais antigos em vez de recusar no teto.
+export const MAX_DEMO_MANUAL_REPORTS = 10
 
 // O maior período emitido (o anual agendado, 366 dias) tem no máximo 367
 // baldes diários, contando o parcial de uma janela que não começa à meia-noite local.
@@ -152,24 +160,32 @@ export class ReportService {
      *
      * @param userId - Id do usuário autenticado (dono do alvo).
      * @param body - Corpo bruto do pedido, validado aqui.
+     * @param isDemo - Conta de demonstração: guarda só os manuais mais recentes.
      * @returns Os metadados do relatório emitido; o arquivo sai por {@link getFile}.
      */
-    async generate(userId: string, body: unknown): Promise<ReportResponse> {
+    async generate(userId: string, body: unknown, isDemo = false): Promise<ReportResponse> {
         const input = parseOrThrow(createReportSchema, body)
         const rendered = await this.render(userId, input)
+        const manualReport: NewReportRecord = {
+            userId,
+            targetType: input.targetType,
+            targetId: input.targetId,
+            type: input.type,
+            format: input.format,
+            origin: "MANUAL",
+            periodStart: rendered.period.from,
+            periodEnd: rendered.period.to,
+            fileName: rendered.fileName,
+            content: rendered.content,
+        }
+        if (isDemo) {
+            return this.reportRepository.createManualKeepingNewest(
+                manualReport,
+                MAX_DEMO_MANUAL_REPORTS,
+            )
+        }
         const report = await this.reportRepository.createManualIfBelowLimit(
-            {
-                userId,
-                targetType: input.targetType,
-                targetId: input.targetId,
-                type: input.type,
-                format: input.format,
-                origin: "MANUAL",
-                periodStart: rendered.period.from,
-                periodEnd: rendered.period.to,
-                fileName: rendered.fileName,
-                content: rendered.content,
-            },
+            manualReport,
             MAX_MANUAL_REPORTS_PER_USER,
         )
         if (!report) {

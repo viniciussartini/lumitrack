@@ -19,7 +19,7 @@
 
 O canal é escolhido no login, pelo campo `channel` (`WEB` ou `MOBILE`).
 
-Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos, e pedir o de outra conta responde `404`, como se ele não existisse. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta; emitir relatório e simular são permitidos.
+Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos, e pedir o de outra conta responde `404`, como se ele não existisse. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta, e ao excluir relatório; emitir relatório e simular são permitidos.
 
 ## Códigos de resposta
 
@@ -142,6 +142,8 @@ Em `/api/consumption`, `granularity` é o tamanho do intervalo, e `from` e `to` 
 | `GET /api/reports/:id/download`, `DELETE /api/reports/:id` | Baixa ou exclui |
 | `POST`, `GET /api/report-schedules` | Envio automático por e-mail, diário a anual, até 10 destinatários e 20 agendamentos |
 | `PUT`, `DELETE /api/report-schedules/:id` | Um agendamento |
+
+Cada usuário guarda até 100 relatórios emitidos por `POST /api/reports`; no teto, a emissão responde `422`. A conta de demonstração guarda os 10 mais recentes, e a emissão seguinte apaga o mais antigo.
 
 ## Administração
 

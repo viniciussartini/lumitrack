@@ -2,8 +2,8 @@ import type { BrokerInfo, DeviceParams, NetworkSnapshot, VirtualDevice } from "@
 
 // Cliente REST simples para a API de controle do simulador. Sem CSRF/cookies
 // (ferramenta local, único operador) — bem mais enxuto que frontend/src/services/api.ts.
-// Anexa sempre o token: as rotas que não o exigem (broker/info,
-// status/stream) simplesmente o ignoram — mais simples que anexar por rota.
+// Toda chamada leva o token; o stream de status, que não aceita cabeçalho,
+// usa o ticket emitido aqui.
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const headers: Record<string, string> = {
@@ -28,6 +28,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
     getBrokerInfo: () => request<BrokerInfo>("/broker/info"),
+    createStreamTicket: () => request<{ ticket: string }>("/status/ticket", { method: "POST" }),
 
     listNetworks: () => request<NetworkSnapshot[]>("/networks"),
     createNetwork: (name: string) =>

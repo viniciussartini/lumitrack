@@ -11,6 +11,18 @@ import type { ElectricalSample } from "@/simulation/types.js"
 // teste é sobre o SSE de status coalescido, não sobre os valores elétricos,
 // então um objeto completo com valores fixos evita repetir os 21 campos
 // novos.
+const API_TOKEN = "token-de-teste-para-o-stream"
+
+// O stream só abre com um ticket de uso único, emitido para quem tem o token.
+async function streamUrl(port: number): Promise<string> {
+    const res = await fetch(`http://localhost:${port}/api/status/ticket`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${API_TOKEN}` },
+    })
+    const { ticket } = (await res.json()) as { ticket: string }
+    return `http://localhost:${port}/api/status/stream?ticket=${ticket}`
+}
+
 const FAKE_SAMPLE: ElectricalSample = {
     voltage: 220,
     current: 1,
@@ -59,7 +71,7 @@ describe("statusRoutes — GET /api/status/stream", () => {
     it("responde com content-type text/event-stream e o primeiro chunk é o snapshot", async () => {
         const store = new SimulationStore()
         const engine = new SimulationEngine(store, createFakePublisher())
-        const app = createApp({ store, engine })
+        const app = createApp({ store, engine, apiToken: API_TOKEN })
 
         const port = await new Promise<number>((resolve) => {
             server = app.listen(0, () => {
@@ -68,13 +80,14 @@ describe("statusRoutes — GET /api/status/stream", () => {
             })
         })
 
+        const url = await streamUrl(port)
         const { contentType, firstChunk } = await new Promise<{
             contentType: string | undefined
             firstChunk: string
         }>((resolve, reject) => {
             let firstChunkReceived = false
 
-            const req = httpGet(`http://localhost:${port}/api/status/stream`, (res) => {
+            const req = httpGet(url, (res) => {
                 res.once("data", (chunk: Buffer) => {
                     firstChunkReceived = true
                     resolve({
@@ -98,7 +111,7 @@ describe("statusRoutes — GET /api/status/stream", () => {
     it("coalesce múltiplos devices atualizando no mesmo tick numa única notificação por cliente (issue #312)", async () => {
         const store = new SimulationStore()
         const engine = new SimulationEngine(store, createFakePublisher())
-        const app = createApp({ store, engine })
+        const app = createApp({ store, engine, apiToken: API_TOKEN })
 
         const network = store.createNetwork("Rede Teste")
         const deviceIds = ["d1", "d2", "d3"].map(
@@ -115,10 +128,14 @@ describe("statusRoutes — GET /api/status/stream", () => {
         // Conecta 2 clientes (C=2) ANTES da rajada — cada um só resolve
         // depois de receber o primeiro chunk (o snapshot inicial), pra não
         // contar esse chunk junto com os disparados pela rajada abaixo.
-        function openStreamAndWaitFirstChunk(): Promise<{ buffer: string[]; destroy: () => void }> {
+        async function openStreamAndWaitFirstChunk(): Promise<{
+            buffer: string[]
+            destroy: () => void
+        }> {
+            const url = await streamUrl(port)
             return new Promise((resolve, reject) => {
                 const buffer: string[] = []
-                const req = httpGet(`http://localhost:${port}/api/status/stream`, (res) => {
+                const req = httpGet(url, (res) => {
                     res.setEncoding("utf8")
                     res.once("data", (chunk: string) => {
                         buffer.push(chunk)
@@ -159,5 +176,26 @@ describe("statusRoutes — GET /api/status/stream", () => {
         // 1 notificação por cliente para as 3 amostras da rajada, não 3.
         expect(countSnapshotEvents(clientA.buffer)).toBe(1)
         expect(countSnapshotEvents(clientB.buffer)).toBe(1)
+    })
+
+    it("não aceita o mesmo ticket duas vezes", async () => {
+        const store = new SimulationStore()
+        const engine = new SimulationEngine(store, createFakePublisher())
+        const app = createApp({ store, engine, apiToken: API_TOKEN })
+        const port = await new Promise<number>((resolve) => {
+            server = app.listen(0, () => {
+                const address = server!.address()
+                resolve(typeof address === "object" && address !== null ? address.port : 0)
+            })
+        })
+        const url = await streamUrl(port)
+
+        const controller = new AbortController()
+        const first = await fetch(url, { signal: controller.signal })
+        const second = await fetch(url)
+        controller.abort()
+
+        expect(first.status).toBe(200)
+        expect(second.status).toBe(401)
     })
 })

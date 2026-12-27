@@ -21,6 +21,7 @@ export function withPurgeTimeout<T>(
 ): Promise<T> {
     return prisma.$transaction(
         async (tx) => {
+            // eslint-disable-next-line no-restricted-properties -- SET não aceita parâmetro; o valor é inteiro validado do env
             await tx.$executeRawUnsafe(
                 `SET LOCAL statement_timeout = ${env.RETENTION_PURGE_STATEMENT_TIMEOUT_MS}`,
             )

@@ -96,3 +96,17 @@
 - **Decisão:** `trust proxy` fica em 1, que é o que a produção pede. A dúvida da issue era sobre o staging que vai ser desativado.
 - **Para o deploy:** nada.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Conta demo, travas de lint e simulador
+
+- **Tipo:** fix
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #548
+- **O que mudou:**
+  - A conta de demonstração não exclui relatório e guarda os 10 relatórios manuais mais recentes. Um PDF mensal com o mês preenchido tem cerca de 4 KB.
+  - O lint recusa `$queryRawUnsafe` e `$executeRawUnsafe` no backend, fora dos testes, e `dangerouslySetInnerHTML` no frontend. A única exceção é o `SET LOCAL` do expurgo.
+  - No simulador, `/api/broker/info` pede o token e o stream de status abre com um ticket de uso único. O painel pede outro ticket a cada reconexão.
+  - Os três ajustes de e-mail da issue já estavam no código, com teste.
+- **Decisão:** as notificações da conta demo continuam como estão, porque ficam em memória e são geradas de novo.
+- **Para o deploy:** API e painel do simulador sobem juntos.
+- **Pendências:** nenhuma.
