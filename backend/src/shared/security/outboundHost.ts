@@ -90,6 +90,9 @@ export interface OutboundHostCheckResult {
     // true quando a recusa veio de o DNS não responder pelo host, o que pode
     // ser passageiro, e não de um destino proibido.
     unresolved?: boolean
+    // Só em destino permitido: true quando a allowlist o cobre por inteiro, ou
+    // seja, a conexão não sai para a rede pública.
+    internal?: boolean
 }
 
 // Ponto único de validação SSRF para destinos de saída de medidor —
@@ -116,7 +119,7 @@ export async function checkOutboundHost(
     // via DNS para decidir (é exatamente o caso legítimo de medidor em rede
     // local que a allowlist existe para cobrir).
     if (isHostAllowlisted(host, allowlist)) {
-        return { allowed: true }
+        return { allowed: true, internal: true }
     }
 
     let addresses: string[]
@@ -141,8 +144,10 @@ export async function checkOutboundHost(
     // Nega se QUALQUER endereço resolvido for inseguro — um DNS controlado
     // pelo atacante pode devolver um IP público "de fachada" junto de um IP
     // interno real; negar por padrão vale para o conjunto inteiro.
+    let internal = true
     for (const address of addresses) {
         if (isAddressAllowlisted(address, allowlist)) continue
+        internal = false
         if (!isPublicUnicast(address)) {
             return {
                 allowed: false,
@@ -151,5 +156,5 @@ export async function checkOutboundHost(
         }
     }
 
-    return { allowed: true }
+    return { allowed: true, internal }
 }

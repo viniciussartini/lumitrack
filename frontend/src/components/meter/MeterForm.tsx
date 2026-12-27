@@ -70,6 +70,7 @@ function buildDefaultValues(initialData: Meter | undefined): MeterFormInput {
             powerFactorAddress: "",
             mqttUsername: "",
             mqttPassword: "",
+            mqttTls: false,
         }
     }
 
@@ -91,6 +92,7 @@ function buildDefaultValues(initialData: Meter | undefined): MeterFormInput {
         // senha já configurada.
         mqttUsername: extraStringField(initialData.extra, "username"),
         mqttPassword: "",
+        mqttTls: extraBooleanField(initialData.extra, "tls"),
     }
 }
 
@@ -194,6 +196,20 @@ const MqttCredentialFields = ({
     </div>
 )
 
+// Fora da rede interna o backend cifra de qualquer jeito; a caixa serve ao
+// broker interno que também fala TLS.
+const MqttTlsField = ({ register }: { register: UseFormRegister<MeterFormInput> }) => (
+    <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="accent-accent h-4 w-4" {...register("mqttTls")} />
+            Conexão cifrada (TLS)
+        </label>
+        <p className="text-muted text-12-5">
+            Fora da rede interna a conexão é sempre cifrada. Marque para cifrar também dentro dela.
+        </p>
+    </div>
+)
+
 /**
  * Form de medidor — vale para criação (vinculado a um alvo, resolvido fora
  * deste componente) e edição (só a config de conexão, o alvo é imutável).
@@ -279,12 +295,15 @@ export const MeterForm = ({
             )}
 
             {needsMqttCredentials && (
-                <MqttCredentialFields
-                    register={register}
-                    errors={errors}
-                    hasStoredUsername={hasStoredUsername}
-                    hasStoredPassword={hasStoredPassword}
-                />
+                <>
+                    <MqttCredentialFields
+                        register={register}
+                        errors={errors}
+                        hasStoredUsername={hasStoredUsername}
+                        hasStoredPassword={hasStoredPassword}
+                    />
+                    <MqttTlsField register={register} />
+                </>
             )}
 
             {needsAddress && (

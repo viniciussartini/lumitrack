@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from "vitest"
 import { EventEmitter } from "events"
 import { MqttConnection } from "@/modules/iot/iot-worker/protocols/MqttConnection.js"
 import net from "net"
+import tls from "tls"
+import { generateSelfSignedCert } from "@/shared/test/selfSignedCert.js"
 import {
     reserveFreePort,
     startFakeMqttBroker,
@@ -296,5 +298,73 @@ describe("MqttConnection", () => {
             client.emit("connect")
             expect(client.options.reconnectPeriod).toBe(1000)
         })
+    })
+})
+
+describe("MqttConnection com TLS", () => {
+    const certificate = generateSelfSignedCert()
+    const message = { topic: baseConfig.topic, payload: '{"voltage":220}' }
+    const systemCertificates = tls.getCACertificates("default")
+    let broker: FakeMqttBroker
+    let connection: MqttConnection
+
+    async function connectTo(port: number): Promise<Record<string, unknown>[]> {
+        const received: Record<string, unknown>[] = []
+        connection = new MqttConnection({ meterId: "meter-tls", ...baseConfig, port, tls: true })
+        connection.onData((data) => received.push(data))
+        await connection.connect()
+
+        return received
+    }
+
+    afterEach(async () => {
+        tls.setDefaultCACertificates(systemCertificates)
+        await connection.disconnect()
+        await broker.stop()
+    })
+
+    it("recusa um certificado que nenhuma autoridade conhecida assinou", async () => {
+        const port = await reserveFreePort()
+        broker = await startFakeMqttBroker(port, message, certificate)
+
+        await expect(connectTo(port)).rejects.toThrow(/self.signed|certificate/i)
+    })
+
+    it("conecta e recebe leituras quando o certificado é confiável", async () => {
+        const port = await reserveFreePort()
+        broker = await startFakeMqttBroker(port, message, certificate)
+        tls.setDefaultCACertificates([...systemCertificates, certificate.cert])
+
+        const received = await connectTo(port)
+
+        await vi.waitFor(() => expect(received).toEqual([{ voltage: 220 }]))
+    })
+
+    it("não manda a credencial em claro a um servidor que não fala TLS", async () => {
+        const chunks: Buffer[] = []
+        const plain = net.createServer((socket) => {
+            socket.on("data", (chunk: Buffer) => {
+                chunks.push(chunk)
+                socket.destroy()
+            })
+        })
+        await new Promise<void>((resolve) => plain.listen(0, "127.0.0.1", resolve))
+        const { port } = plain.address() as net.AddressInfo
+        broker = { connectionCount: () => 0, stop: async () => void plain.close() }
+        connection = new MqttConnection({
+            meterId: "meter-tls",
+            ...baseConfig,
+            port,
+            tls: true,
+            username: "usuario-do-medidor",
+            password: "senha-do-medidor",
+        })
+
+        await expect(connection.connect()).rejects.toThrow()
+
+        const sent = Buffer.concat(chunks)
+        // 0x16 abre um handshake TLS; um CONNECT do MQTT começaria com 0x10.
+        expect(sent[0]).toBe(0x16)
+        expect(sent.includes("senha-do-medidor")).toBe(false)
     })
 })

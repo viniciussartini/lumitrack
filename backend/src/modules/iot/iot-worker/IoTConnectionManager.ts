@@ -63,7 +63,14 @@ function withOptional<T, K extends keyof T>(target: T, key: K, value: T[K] | und
     }
 }
 
-function createConnection(config: MeterConnectionConfig): IConnection {
+// Fora da rede da allowlist a conexão MQTT é sempre cifrada, porque a
+// credencial do medidor passaria em claro; dentro dela, só a pedido.
+function requiresTls(internal: boolean, requested: boolean | undefined): boolean {
+    return !internal || requested === true
+}
+
+// `internal` diz se o destino fica na rede da allowlist.
+function createConnection(config: MeterConnectionConfig, internal: boolean): IConnection {
     // Substitui os non-null assertions que existiam aqui — um Meter
     // restaurado do banco no boot (server.ts) não passa pela validação de
     // escrita (createMeterSchema/updateMeterSchema, módulo `meter`)
@@ -78,6 +85,7 @@ function createConnection(config: MeterConnectionConfig): IConnection {
                 host: parsed.host,
                 port: parsed.port,
                 topic: parsed.topic,
+                tls: requiresTls(internal, parsed.extra?.tls),
             }
             withOptional(mqttConfig, "username", parsed.extra?.username)
             withOptional(mqttConfig, "password", parsed.extra?.password)
@@ -224,8 +232,10 @@ export class IoTConnectionManager {
     // revalidar a cada tentativa de conexão já reduz a janela de exploração
     // de "indefinida" para o intervalo entre esta chamada e o connect() log
     // abaixo — na prática, milissegundos.
-    private async assertOutboundHostAllowed(config: MeterConnectionConfig): Promise<boolean> {
-        if (config.host === null) return true
+    private async checkDestination(
+        config: MeterConnectionConfig,
+    ): Promise<{ internal: boolean } | null> {
+        if (config.host === null) return { internal: true }
 
         const result = await checkOutboundHost(config.host, config.port, env.IOT_ALLOWED_HOSTS)
         // DNS ainda indisponível não é recusa de destino: vale tentar de novo.
@@ -238,7 +248,7 @@ export class IoTConnectionManager {
                 "Conexão de saída recusada (SSRF)",
             )
         }
-        return result.allowed
+        return result.allowed ? { internal: result.internal === true } : null
     }
 
     /**
@@ -307,13 +317,14 @@ export class IoTConnectionManager {
         config: MeterConnectionConfig,
         attempt: PendingConnection,
     ): Promise<IConnection | null> {
-        if (!(await this.assertOutboundHostAllowed(config))) {
+        const destination = await this.checkDestination(config)
+        if (!destination) {
             return null
         }
 
         let connection: IConnection
         try {
-            connection = createConnection(config)
+            connection = createConnection(config, destination.internal)
         } catch (err) {
             log.error(
                 { meterId: config.meterId, protocol: config.protocol, err },

@@ -571,6 +571,21 @@ describe("MeterService", () => {
         })
     })
 
+    describe("cifra da conexão MQTT", () => {
+        it("grava e devolve o pedido de TLS do medidor", async () => {
+            const { user, property } = await setupUserAndProperty()
+
+            const meter = await meterService.create(user.id, {
+                ...validMeterMqtt,
+                extra: { tls: true },
+                targetType: "PROPERTY",
+                propertyId: property.id,
+            })
+
+            expect(meter.extra).toMatchObject({ tls: true })
+        })
+    })
+
     describe("update", () => {
         it("atualiza os campos de conexão do medidor", async () => {
             const { user, property } = await setupUserAndProperty()

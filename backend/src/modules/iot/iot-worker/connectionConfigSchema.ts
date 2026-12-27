@@ -65,7 +65,11 @@ const mqttConnectionSchema = z.object({
     topic: z.string().min(1),
     address: z.null().optional(),
     extra: z
-        .object({ username: z.string().optional(), password: z.string().optional() })
+        .object({
+            username: z.string().optional(),
+            password: z.string().optional(),
+            tls: z.boolean().optional(),
+        })
         .nullable(),
 })
 

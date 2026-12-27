@@ -33,6 +33,7 @@ export interface MqttConnectionConfig {
     topic: string
     username?: string
     password?: string
+    tls?: boolean
 }
 
 export class MqttConnection implements IConnection {
@@ -54,7 +55,8 @@ export class MqttConnection implements IConnection {
         }
 
         const mqtt = await import("mqtt")
-        const brokerUrl = `mqtt://${this.config.host}:${this.config.port}`
+        const scheme = this.config.tls ? "mqtts" : "mqtt"
+        const brokerUrl = `${scheme}://${this.config.host}:${this.config.port}`
 
         this.client = mqtt.connect(
             brokerUrl,
@@ -158,6 +160,12 @@ export class MqttConnection implements IConnection {
         // client que nunca é guardado pelo IoTConnectionManager (connect()
         // rejeitou) ficaria reconectando sozinho para sempre, sem dono.
         const opts: Record<string, unknown> = { reconnectPeriod: RECONNECT_BASE_MS }
+
+        // Explícito porque nenhum medidor pode desligar a conferência do
+        // certificado.
+        if (this.config.tls) {
+            opts["rejectUnauthorized"] = true
+        }
 
         if (this.config.username !== undefined) {
             opts["username"] = this.config.username

@@ -225,3 +225,33 @@ describe("checkOutboundHost", () => {
         expect(result.unresolved).toBeUndefined()
     })
 })
+
+describe("checkOutboundHost — destino interno ou público", () => {
+    const resolveTo =
+        (...addresses: string[]) =>
+        async () =>
+            addresses
+
+    it.each([
+        ["hostname da allowlist", "broker.local", "broker.local", resolveTo()],
+        ["CIDR da allowlist", "rede.example", "10.0.0.0/8", resolveTo("10.0.0.5")],
+    ])("marca como interno o destino coberto por %s", async (_, host, allowlist, resolveFn) => {
+        const result = await checkOutboundHost(host, 1883, allowlist, resolveFn)
+
+        expect(result).toMatchObject({ allowed: true, internal: true })
+    })
+
+    it("não marca como interno um host público", async () => {
+        const result = await checkOutboundHost("1.1.1.1", 1883, "10.0.0.0/8")
+
+        expect(result).toMatchObject({ allowed: true, internal: false })
+    })
+
+    it("não marca como interno o host que também resolve para um endereço público", async () => {
+        const resolveFn = resolveTo("10.0.0.5", "1.1.1.1")
+
+        const result = await checkOutboundHost("misto.example", 1883, "10.0.0.0/8", resolveFn)
+
+        expect(result).toMatchObject({ allowed: true, internal: false })
+    })
+})
