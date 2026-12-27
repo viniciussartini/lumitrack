@@ -3,9 +3,13 @@ import type { TargetType } from "@/generated/prisma/client.js"
 
 // Notificação efêmera — vive só na memória do processo (requisito
 // explícito: sobrevive a reload de página, não a restart do servidor).
+export type NotificationSourceType = "ALERT" | "DEMAND_ALERT" | "GOAL"
+
 export type Notification = {
     id: string
-    alertId: string
+    /** Id do alerta, do alerta de demanda ou da meta, conforme `sourceType`. */
+    sourceId: string
+    sourceType: NotificationSourceType
     alertName: string
     /** Nulo quando a origem não é um medidor (ex.: alerta de meta, que é da propriedade). */
     meterId: string | null
@@ -57,6 +61,7 @@ export class NotificationStore {
         if (index === -1) return false
 
         list.splice(index, 1)
+        if (list.length === 0) this.byUser.delete(userId)
         return true
     }
 

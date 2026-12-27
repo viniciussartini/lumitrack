@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest"
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
 import { createHash } from "node:crypto"
 import { RetentionService } from "@/shared/retention/retention.service.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
@@ -115,6 +115,19 @@ afterAll(async () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("RetentionService.purgeExpiredData", () => {
+    it("segue para as etapas seguintes quando uma delas falha, e marca a que falhou", async () => {
+        const failing = vi
+            .spyOn(authRepository, "deleteExpiredOrRevokedTokens")
+            .mockRejectedValueOnce(new Error("banco fora"))
+
+        const summary = await retentionService.purgeExpiredData()
+
+        expect(summary.authTokensDeleted).toBeNull()
+        expect(summary.resetRequestsDeleted).toBe(0)
+        expect(summary.reportsDeleted).toBe(0)
+        failing.mockRestore()
+    })
+
     it("expurga AuthToken revogado ou expirado há mais tempo que o período de retenção, preservando os demais", async () => {
         const user = await userService.createUser(validUser)
 

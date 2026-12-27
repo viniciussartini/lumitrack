@@ -44,6 +44,7 @@ const LOOKBACK_MINUTES = 3
 export class DemandRollupScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
+    private running = false
 
     constructor(
         private readonly meterReadingRepository: MeterReadingRepository,
@@ -93,9 +94,14 @@ export class DemandRollupScheduler {
      * (`unhandledRejection`). Uma falha de banco no meio do tick é registrada
      * e o minuto seguinte tenta de novo.
      *
+     * Um ciclo que começa antes de o anterior terminar é ignorado, para não
+     * acumular consultas quando o banco está lento.
+     *
      * @param now - Instante de referência (injetável para teste).
      */
     async tick(now: Date = new Date()): Promise<void> {
+        if (this.running) return
+        this.running = true
         try {
             await this.processMinute(now)
         } catch (err) {
@@ -103,6 +109,8 @@ export class DemandRollupScheduler {
                 { err },
                 "Falha ao executar o tick do rollup de demanda — tenta de novo no próximo minuto",
             )
+        } finally {
+            this.running = false
         }
     }
 

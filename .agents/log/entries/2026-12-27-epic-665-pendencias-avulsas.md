@@ -152,3 +152,20 @@
   - Sem índice para o expurgo de `auth_tokens`, `refresh_tokens` e `password_resets`. Medido num Postgres descartável com 500 mil linhas em cada tabela: apagando 1% delas, cada `DELETE` levou de 0,1 a 0,55 s. Apagando metade de uma vez, `auth_tokens` levou de 0,5 a 1,7 s, `refresh_tokens` cerca de 2,5 s e `password_resets` de 0,2 a 11,9 s. A leitura sequencial custa cerca de 0,1 s; o resto é a exclusão e a chave estrangeira de `refresh_tokens`, que um índice em data não reduz. O teto do expurgo é de 120 s.
   - Sem teto de `pageSize` próprio: `/api/meter-readings` não pagina e a tela de consumo pede 30 itens por página.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Jobs, worker IoT e estado em memória
+
+- **Tipo:** fix (com um refactor)
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #553
+- **O que mudou:**
+  - O `AlertEvaluator` deixa de gravar o mesmo episódio duas vezes quando amostras chegam durante o fechamento ou quando só a notificação falha. Se a gravação do evento falhar, a amostra seguinte tenta de novo. A contagem de um alerta desabilitado é descartada.
+  - Os alertas de demanda e o rollup de demanda ignoram um ciclo que começa antes de o anterior terminar. Nos alertas, a sobreposição notificava em dobro.
+  - Cada etapa do expurgo de retenção falha sozinha, com o nome no log e `null` no resumo.
+  - A leitura inválida passa a registrar só o nome dos campos recusados, com um `warn` por sequência de inválidas de cada medidor.
+  - Na notificação, `alertId` virou `sourceId` e `sourceType`. A entrada do usuário sai da memória quando a lista esvazia.
+- **Decisão:**
+  - Sem índice de episódios por usuário (o `Map` tem no máximo uma entrada por alerta) e sem guarda nos schedulers de 24 h nem no rollup por minuto, onde ela atrasaria a gravação dos outros medidores.
+  - A poda dos mapas por medidor já é feita na exclusão. A leitura em bloco dos protocolos industriais ficou anotada na Fase 31.
+- **Para o deploy:** o formato da notificação mudou, então backend e frontend sobem juntos. As notificações ficam só em memória e não há migração.
+- **Pendências:** corrigida fora da lista da issue: excluir um alerta em disparo respondia com erro de chave estrangeira, já com o alerta removido, e ele continuava na lista dos que disparavam. O e2e `realtime.spec.ts` não rodou por falta do navegador da versão instalada do Playwright.

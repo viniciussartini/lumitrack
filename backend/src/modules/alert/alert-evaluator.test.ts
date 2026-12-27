@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest"
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
 import { AlertEvaluator } from "@/modules/alert/alert-evaluator.js"
 import { AlertRepository } from "@/modules/alert/alert.repository.js"
+import { AlertService } from "@/modules/alert/alert.service.js"
 import { AlertTriggerEventRepository } from "@/modules/alert/alert-trigger-event.repository.js"
 import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { PropertyRepository } from "@/modules/property/property.repository.js"
@@ -287,6 +288,97 @@ describe("AlertEvaluator", () => {
 
             for (let i = 0; i < 3; i++) await evaluator.evaluate(meter.id, 15000, new Date())
             expect(evaluator.isFiring(alert.id)).toBe(false)
+        })
+    })
+
+    describe("concorrência e falhas no fechamento", () => {
+        async function openAndAlmostClose() {
+            const setup = await setupMeterAndAlert()
+            const built = buildEvaluator()
+            await built.evaluator.loadCache()
+            for (const powerW of [15000, 15000, 15000, 10000, 10000, 10000, 10000]) {
+                await built.evaluator.evaluate(setup.meter.id, powerW, new Date())
+            }
+            return { ...setup, ...built }
+        }
+
+        it("grava um só evento quando amostras chegam enquanto o episódio fecha", async () => {
+            const { user, meter, evaluator, notificationStore } = await openAndAlmostClose()
+
+            await Promise.all([
+                evaluator.evaluate(meter.id, 10000, new Date()),
+                evaluator.evaluate(meter.id, 10000, new Date()),
+            ])
+
+            expect(await prismaTest.alertTriggerEvent.count()).toBe(1)
+            expect(notificationStore.findAllByUser(user.id)).toHaveLength(1)
+        })
+
+        it("grava um só evento quando o alerta é desabilitado enquanto o episódio fecha", async () => {
+            const { meter, alert, evaluator } = await openAndAlmostClose()
+
+            const closing = evaluator.evaluate(meter.id, 10000, new Date())
+            await prismaTest.alert.update({ where: { id: alert.id }, data: { enabled: false } })
+            await Promise.all([closing, evaluator.invalidateMeter(meter.id)])
+
+            expect(await prismaTest.alertTriggerEvent.count()).toBe(1)
+        })
+
+        it("tenta gravar de novo na amostra seguinte quando a gravação falha", async () => {
+            const { meter, evaluator } = await openAndAlmostClose()
+            const create = vi
+                .spyOn(alertTriggerEventRepository, "create")
+                .mockRejectedValueOnce(new Error("banco fora"))
+
+            await evaluator.evaluate(meter.id, 10000, new Date())
+            await evaluator.evaluate(meter.id, 10000, new Date())
+
+            expect(await prismaTest.alertTriggerEvent.count()).toBe(1)
+            create.mockRestore()
+        })
+
+        it("não regrava o evento quando só a notificação falha", async () => {
+            const { meter, alert, evaluator } = await openAndAlmostClose()
+            const resolve = vi
+                .spyOn(meterRepository, "findByIdWithTarget")
+                .mockRejectedValueOnce(new Error("banco fora"))
+
+            await evaluator.evaluate(meter.id, 10000, new Date())
+            await evaluator.evaluate(meter.id, 10000, new Date())
+
+            expect(await prismaTest.alertTriggerEvent.count()).toBe(1)
+            expect(evaluator.isFiring(alert.id)).toBe(false)
+            resolve.mockRestore()
+        })
+
+        it("descarta a contagem de um alerta desabilitado que ainda não disparava", async () => {
+            const { meter, alert } = await setupMeterAndAlert()
+            const { evaluator } = buildEvaluator()
+            await evaluator.loadCache()
+            await evaluator.evaluate(meter.id, 15000, new Date())
+            await evaluator.evaluate(meter.id, 15000, new Date())
+
+            for (const enabled of [false, true]) {
+                await prismaTest.alert.update({ where: { id: alert.id }, data: { enabled } })
+                await evaluator.invalidateMeter(meter.id)
+            }
+            await evaluator.evaluate(meter.id, 15000, new Date())
+
+            expect(evaluator.isFiring(alert.id)).toBe(false)
+        })
+    })
+
+    describe("exclusão do alerta em disparo", () => {
+        it("conclui sem erro e tira o alerta dos que estão disparando", async () => {
+            const { user, meter, alert } = await setupMeterAndAlert()
+            const { evaluator } = buildEvaluator()
+            await evaluator.loadCache()
+            for (let i = 0; i < 3; i++) await evaluator.evaluate(meter.id, 15000, new Date())
+            const service = new AlertService(alertRepository, meterTargetRepos, evaluator)
+
+            await service.delete(alert.id, user.id)
+
+            expect(evaluator.getFiringByUser(user.id)).toEqual([])
         })
     })
 

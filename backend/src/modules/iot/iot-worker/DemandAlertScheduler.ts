@@ -55,6 +55,7 @@ const POST_LABELS: Record<TariffPost, string> = {
 export class DemandAlertScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
+    private running = false
 
     constructor(
         private readonly demandAlertRepository: DemandAlertRepository,
@@ -104,9 +105,14 @@ export class DemandAlertScheduler {
      * (`unhandledRejection`). Uma falha de banco no meio do tick é registrada
      * e o minuto seguinte tenta de novo.
      *
+     * Um ciclo que começa antes de o anterior terminar é ignorado: os dois
+     * leriam o alerta como ainda não notificado e avisariam em dobro.
+     *
      * @param now - Instante de referência (injetável para teste).
      */
     async tick(now: Date = new Date()): Promise<void> {
+        if (this.running) return
+        this.running = true
         try {
             await this.evaluateAlerts(now)
         } catch (err) {
@@ -114,6 +120,8 @@ export class DemandAlertScheduler {
                 { err },
                 "Falha ao executar o tick dos alertas de demanda — tenta de novo no próximo minuto",
             )
+        } finally {
+            this.running = false
         }
     }
 
@@ -238,7 +246,8 @@ export class DemandAlertScheduler {
         const target = await resolveMeterTarget(this.meterTargetRepos, alert.meterId)
         const postLabel = post ? ` (posto ${POST_LABELS[post]})` : ""
         const notification = this.notificationStore.add(alert.userId, {
-            alertId: alert.id,
+            sourceId: alert.id,
+            sourceType: "DEMAND_ALERT",
             alertName: alert.name,
             meterId: alert.meterId,
             targetType: target?.targetType ?? "PROPERTY",

@@ -2693,6 +2693,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   - A UI do simulador mostra o estado do servidor Modbus no padrão dos cards existentes, com tokens do Industry.
   - RTU: só entra se o ADR do item 1 o incluir; do contrário, a limitação fica documentada no `07`/README.
   - O endereçamento por fase dos adaptadores de polling, adiado na Fase 25 por não ser testável, é reavaliado aqui com o servidor em mãos (decisão do usuário, sem entrar sem pedido).
+- **Junto:** o adaptador Modbus do worker faz quatro leituras em sequência por amostra (os de EtherNet/IP e Profinet também). Avaliar a leitura em bloco quando houver servidor ou equipamento para medir.
 - **Depende de:** item 1.
 - **Risco/observações:** o RTU é o ponto de maior incerteza. A UI do simulador tem design próprio na Fase 5; um controle novo sem layout deve ser sinalizado para o Claude Design.
 
@@ -3011,7 +3012,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **#543 (P1 · M)** — Prisma só em repository, e-mail para `shared/`, regra no dependency-cruiser. **Antes do #522**: os dois reescrevem `resolveUserMeterIds`.
 - **Épico #510 (P1 · L):** #521 evento `reading` compacto (M) → #522 corte do stream na hora ao encerrar sessão (M) → #523 store externo por medidor (M, **só se o Profiler com 11 medidores confirmar**) → #524 backoff na reconexão SSE (P2 · XS).
 - **Armazenamento (ADR-0027):** #564 expurgo de `meter_readings` em lotes (P1 · S, junto do #553 B-14) → #565 retenção menor no staging (P1 · XS). Sobem para antes se o banco do staging estiver perto do limite do plano gratuito (tamanho ainda não medido).
-- **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória).
+- **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória), os dois tratados no épico #665.
 - **Estado do #444:** corrigido e mesclado em `staging` (PR #662: o simulador cria os medidores ao subir); vale em produção depois da promoção. O caso de o backend subir antes do broker foi resolvido no #541 (PR #664, em `staging`): a conexão inicial é tentada de novo até o broker responder.
 
 ### Fase 36 — Qualidade: componentes e travas

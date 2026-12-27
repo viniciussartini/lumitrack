@@ -151,33 +151,42 @@ function isFrequencyOrAbsent(value: unknown): boolean {
     )
 }
 
-function isValidOptionalFields(raw: Record<string, unknown>): boolean {
-    return (
-        VOLTAGE_LIKE_FIELDS.every((f) => isFiniteInRangeOrAbsent(raw[f], MAX_PLAUSIBLE_VOLTAGE)) &&
-        CURRENT_LIKE_FIELDS.every((f) => isFiniteInRangeOrAbsent(raw[f], MAX_PLAUSIBLE_CURRENT)) &&
-        ACTIVE_POWER_LIKE_FIELDS.every((f) =>
-            isFiniteInRangeOrAbsent(raw[f], MAX_PLAUSIBLE_POWER_W),
-        ) &&
-        isFiniteInSignedRangeOrAbsent(raw[REACTIVE_POWER_FIELD], MAX_PLAUSIBLE_POWER_W) &&
-        POWER_FACTOR_LIKE_FIELDS.every((f) => isPowerFactorOrAbsent(raw[f])) &&
-        THD_LIKE_FIELDS.every((f) => isFiniteInRangeOrAbsent(raw[f], MAX_PLAUSIBLE_THD_PERCENT)) &&
-        isFrequencyOrAbsent(raw.frequencyHz)
-    )
+type FieldCheck = readonly [field: string, isValid: (value: unknown) => boolean]
+
+function checksFor(fields: readonly string[], isValid: (value: unknown) => boolean): FieldCheck[] {
+    return fields.map((field) => [field, isValid])
+}
+
+// Um verificador por grandeza aceita, para o registro de uma leitura recusada
+// apontar quais falharam sem repetir o conteúdo recebido.
+const FIELD_CHECKS: readonly FieldCheck[] = [
+    ["voltage", (value) => isFiniteInRange(value, MAX_PLAUSIBLE_VOLTAGE)],
+    ["current", (value) => isFiniteInRange(value, MAX_PLAUSIBLE_CURRENT)],
+    ["powerW", (value) => isFiniteInRange(value, MAX_PLAUSIBLE_POWER_W)],
+    ["powerFactor", (value) => isFiniteInRange(value, 1)],
+    ...checksFor(VOLTAGE_LIKE_FIELDS, (value) =>
+        isFiniteInRangeOrAbsent(value, MAX_PLAUSIBLE_VOLTAGE),
+    ),
+    ...checksFor(CURRENT_LIKE_FIELDS, (value) =>
+        isFiniteInRangeOrAbsent(value, MAX_PLAUSIBLE_CURRENT),
+    ),
+    ...checksFor(ACTIVE_POWER_LIKE_FIELDS, (value) =>
+        isFiniteInRangeOrAbsent(value, MAX_PLAUSIBLE_POWER_W),
+    ),
+    [REACTIVE_POWER_FIELD, (value) => isFiniteInSignedRangeOrAbsent(value, MAX_PLAUSIBLE_POWER_W)],
+    ...checksFor(POWER_FACTOR_LIKE_FIELDS, isPowerFactorOrAbsent),
+    ...checksFor(THD_LIKE_FIELDS, (value) =>
+        isFiniteInRangeOrAbsent(value, MAX_PLAUSIBLE_THD_PERCENT),
+    ),
+    ["frequencyHz", isFrequencyOrAbsent],
+]
+
+function findInvalidFields(raw: Record<string, unknown>): string[] {
+    return FIELD_CHECKS.filter(([field, isValid]) => !isValid(raw[field])).map(([field]) => field)
 }
 
 function isValidPayload(raw: Record<string, unknown>): raw is RawReadingPayload {
-    const { voltage, current, powerW, powerFactor } = raw
-
-    return (
-        isFiniteInRange(voltage, MAX_PLAUSIBLE_VOLTAGE) &&
-        isFiniteInRange(current, MAX_PLAUSIBLE_CURRENT) &&
-        isFiniteInRange(powerW, MAX_PLAUSIBLE_POWER_W) &&
-        typeof powerFactor === "number" &&
-        Number.isFinite(powerFactor) &&
-        powerFactor >= 0 &&
-        powerFactor <= 1 &&
-        isValidOptionalFields(raw)
-    )
+    return findInvalidFields(raw).length === 0
 }
 
 /**
@@ -247,6 +256,10 @@ export class IoTDataProcessor {
     // ativos, não ao nº de leituras).
     private readonly lastSampleAt = new Map<string, Date>()
 
+    // Medidores cuja última leitura foi recusada: só a primeira da sequência é
+    // avisada, para um medidor com defeito não inundar o log.
+    private readonly rejecting = new Set<string>()
+
     // Listeners de amostras processadas — cada cliente SSE conectado a
     // GET /api/iot/stream adiciona um listener aqui.
     private readonly listeners = new Set<SampleListener>()
@@ -272,7 +285,17 @@ export class IoTDataProcessor {
     /** Descarta o estado em memória de um medidor excluído. */
     forget(meterId: string): void {
         this.lastSampleAt.delete(meterId)
+        this.rejecting.delete(meterId)
         this.buffer.discard(meterId)
+    }
+
+    private logRejected(meterId: string, rawData: Record<string, unknown>): void {
+        const level = this.rejecting.has(meterId) ? "debug" : "warn"
+        this.rejecting.add(meterId)
+        log[level](
+            { meterId, invalidFields: findInvalidFields(rawData) },
+            "Leitura inválida descartada",
+        )
     }
 
     /**
@@ -282,9 +305,10 @@ export class IoTDataProcessor {
      */
     private process(meterId: string, rawData: Record<string, unknown>): void {
         if (!isValidPayload(rawData)) {
-            log.warn({ meterId, payload: rawData }, "Leitura inválida descartada")
+            this.logRejected(meterId, rawData)
             return
         }
+        this.rejecting.delete(meterId)
 
         const { voltage, current, powerW, powerFactor, deviceTimestamp } = rawData
         const optionalRaw = extractOptionalFields(rawData)

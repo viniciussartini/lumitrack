@@ -215,7 +215,8 @@ export class GoalAlertScheduler {
 
     private notify(goal: GoalWithProperty, what: string): void {
         const notification = this.notificationStore.add(goal.userId, {
-            alertId: goal.id,
+            sourceId: goal.id,
+            sourceType: "GOAL",
             alertName: `Meta ${goal.year} · ${goal.property.name}${WORDING[goal.unit].nameSuffix}`,
             meterId: null,
             targetType: "PROPERTY",

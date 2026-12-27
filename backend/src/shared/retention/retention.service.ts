@@ -27,16 +27,17 @@ export type RetentionDays = {
     report: number
 }
 
+/** Linhas apagadas por etapa; `null` quando a etapa falhou. */
 export type PurgeSummary = {
-    authTokensDeleted: number
-    resetRequestsDeleted: number
-    auditLogsDeleted: number
-    refreshTokensDeleted: number
-    meterReadingsDeleted: number
-    alertTriggerEventsDeleted: number
-    mfaBackupCodesDeleted: number
-    tariffFlagHistoryDeleted: number
-    reportsDeleted: number
+    authTokensDeleted: number | null
+    resetRequestsDeleted: number | null
+    auditLogsDeleted: number | null
+    refreshTokensDeleted: number | null
+    meterReadingsDeleted: number | null
+    alertTriggerEventsDeleted: number | null
+    mfaBackupCodesDeleted: number | null
+    tariffFlagHistoryDeleted: number | null
+    reportsDeleted: number | null
 }
 
 function daysAgo(days: number): Date {
@@ -54,36 +55,55 @@ export class RetentionService {
         private readonly retentionDays: RetentionDays,
     ) {}
 
+    // Cada etapa falha sozinha: um erro numa delas não pode deixar as
+    // seguintes sem expurgo até o próximo ciclo.
+    private async runStep(step: string, purge: () => Promise<number>): Promise<number | null> {
+        try {
+            return await purge()
+        } catch (err) {
+            log.error({ step, err }, "Falha numa etapa do expurgo de retenção")
+            return null
+        }
+    }
+
     // Ponto de entrada único, chamado pelo RetentionPurgeScheduler (1x no
     // boot + a cada 24h) — também exposto diretamente para testes, sem
     // precisar esperar o scheduler.
     async purgeExpiredData(): Promise<PurgeSummary> {
-        const authTokensDeleted = await this.authRepository.deleteExpiredOrRevokedTokens(
-            daysAgo(this.retentionDays.authToken),
+        const authTokensDeleted = await this.runStep("authTokens", () =>
+            this.authRepository.deleteExpiredOrRevokedTokens(daysAgo(this.retentionDays.authToken)),
         )
-        const resetRequestsDeleted = await this.authRepository.deleteExpiredPasswordResets(
-            daysAgo(this.retentionDays.passwordReset),
+        const resetRequestsDeleted = await this.runStep("resetRequests", () =>
+            this.authRepository.deleteExpiredPasswordResets(
+                daysAgo(this.retentionDays.passwordReset),
+            ),
         )
-        const auditLogsDeleted = await this.auditRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.auditLog),
+        const auditLogsDeleted = await this.runStep("auditLogs", () =>
+            this.auditRepository.deleteOlderThan(daysAgo(this.retentionDays.auditLog)),
         )
-        const refreshTokensDeleted = await this.authRepository.deleteExpiredOrRevokedRefreshTokens(
-            daysAgo(this.retentionDays.refreshToken),
+        const refreshTokensDeleted = await this.runStep("refreshTokens", () =>
+            this.authRepository.deleteExpiredOrRevokedRefreshTokens(
+                daysAgo(this.retentionDays.refreshToken),
+            ),
         )
-        const meterReadingsDeleted = await this.meterReadingRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.meterReading),
+        const meterReadingsDeleted = await this.runStep("meterReadings", () =>
+            this.meterReadingRepository.deleteOlderThan(daysAgo(this.retentionDays.meterReading)),
         )
-        const alertTriggerEventsDeleted = await this.alertTriggerEventRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.alertTriggerEvent),
+        const alertTriggerEventsDeleted = await this.runStep("alertTriggerEvents", () =>
+            this.alertTriggerEventRepository.deleteOlderThan(
+                daysAgo(this.retentionDays.alertTriggerEvent),
+            ),
         )
-        const mfaBackupCodesDeleted = await this.authRepository.deleteUsedMfaBackupCodes(
-            daysAgo(this.retentionDays.mfaBackupCode),
+        const mfaBackupCodesDeleted = await this.runStep("mfaBackupCodes", () =>
+            this.authRepository.deleteUsedMfaBackupCodes(daysAgo(this.retentionDays.mfaBackupCode)),
         )
-        const tariffFlagHistoryDeleted = await this.tariffFlagHistoryRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.tariffFlagHistory),
+        const tariffFlagHistoryDeleted = await this.runStep("tariffFlagHistory", () =>
+            this.tariffFlagHistoryRepository.deleteOlderThan(
+                daysAgo(this.retentionDays.tariffFlagHistory),
+            ),
         )
-        const reportsDeleted = await this.reportRepository.deleteOlderThan(
-            daysAgo(this.retentionDays.report),
+        const reportsDeleted = await this.runStep("reports", () =>
+            this.reportRepository.deleteOlderThan(daysAgo(this.retentionDays.report)),
         )
 
         const summary: PurgeSummary = {

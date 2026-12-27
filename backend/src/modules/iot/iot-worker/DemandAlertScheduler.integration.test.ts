@@ -131,7 +131,10 @@ describe("DemandAlertScheduler (integração)", () => {
 
         const notifications = notificationStore.findAllByUser(userId)
         expect(notifications).toHaveLength(1)
-        expect(notifications[0]!.alertId).toBe(alert.id)
+        expect(notifications[0]).toMatchObject({
+            sourceId: alert.id,
+            sourceType: "DEMAND_ALERT",
+        })
         expect(notifications[0]!.message).toContain("105.0%")
 
         const updated = await demandAlertRepository.findById(alert.id)

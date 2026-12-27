@@ -203,6 +203,7 @@ export class AlertService {
     async delete(id: string, userId: string): Promise<void> {
         const alert = await this.getOwnedAlert(id, userId)
         await this.alertRepository.delete(id)
+        this.alertEvaluator?.forgetAlert(id)
         await this.alertEvaluator?.invalidateMeter(alert.meterId)
     }
 }

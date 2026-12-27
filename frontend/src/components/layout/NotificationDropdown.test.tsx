@@ -51,7 +51,8 @@ const mockUser: User = {
 
 const NOTIFICATION_1: Notification = {
     id: "notif-1",
-    alertId: "alert-1",
+    sourceId: "alert-1",
+    sourceType: "ALERT",
     alertName: "Geladeira fora da faixa",
     meterId: "meter-1",
     targetType: "DEVICE",
@@ -62,7 +63,8 @@ const NOTIFICATION_1: Notification = {
 
 const NOTIFICATION_2: Notification = {
     id: "notif-2",
-    alertId: "alert-2",
+    sourceId: "alert-2",
+    sourceType: "ALERT",
     alertName: "Ar-condicionado fora da faixa",
     meterId: "meter-2",
     targetType: "DEVICE",
@@ -74,7 +76,8 @@ const NOTIFICATION_2: Notification = {
 // Aviso de meta: a origem é a propriedade, não um medidor.
 const GOAL_NOTIFICATION: Notification = {
     id: "notif-goal",
-    alertId: "goal-1",
+    sourceId: "goal-1",
+    sourceType: "GOAL",
     alertName: "Meta 2026 · Casa",
     meterId: null,
     targetType: "PROPERTY",

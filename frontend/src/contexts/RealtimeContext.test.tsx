@@ -133,7 +133,8 @@ describe("RealtimeContext — isolamento entre conexão e leituras", () => {
 describe("RealtimeContext — notificação durante a hidratação da lista", () => {
     const notification: Notification = {
         id: "notif-1",
-        alertId: "alert-1",
+        sourceId: "alert-1",
+        sourceType: "ALERT",
         alertName: "Geladeira fora da faixa",
         meterId: "meter-1",
         targetType: "PROPERTY",

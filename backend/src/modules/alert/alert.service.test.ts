@@ -33,6 +33,7 @@ function buildFakeEvaluator(firingAlertIds: Set<string> = new Set()) {
     const evaluator = {
         isFiring: (alertId: string) => firingAlertIds.has(alertId),
         getFiringByUser: (): FiringAlert[] => [],
+        forgetAlert: vi.fn(),
         invalidateMeter,
     } as unknown as AlertEvaluator
     return { evaluator, invalidateMeter }
