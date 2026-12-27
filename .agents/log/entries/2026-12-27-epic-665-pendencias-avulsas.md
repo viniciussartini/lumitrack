@@ -200,3 +200,19 @@
   - As cores foram conferidas por captura de tela antes e depois, sem tolerância, em claro e escuro: nenhum pixel mudou.
 - **Para o deploy:** conferir o formato das três variáveis de prazo em cada ambiente antes de promover.
 - **Pendências:** três testes de `area.spec.ts` falharam na primeira rodada completa do e2e e passaram isolados e na segunda rodada (117 de 117).
+
+## 2026-12-27 — Pausas nos testes do backend
+
+- **Tipo:** fix
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #638
+- **O que mudou:**
+  - As conexões dos testes passam a usar `synchronous_commit=off`, com um teste que falha se a opção sair.
+  - O `testTimeout` de 15 s saiu do `vitest.config.ts`; vale o padrão de 5 s. Os testes lentos de propósito (MFA e o teto do expurgo) já tinham limite próprio.
+- **Causa:** cada commit esperava o WAL chegar ao disco. Com o disco ocupado por outra atividade da máquina, a espera passava do limite do teste ou do hook.
+- **Medição:**
+  - Antes, três rodadas completas: duas sem falha e uma com 8 falhas e 1030 s. Nos testes lentos, o sistema passava de 50% a 88% do tempo parado em disco, o Postgres esperava em `WalSync`, `WalWrite` e `WALWrite`, as consultas da sonda respondiam em milissegundos e o event loop do Node seguia livre.
+  - Três arquivos com um escritor de disco ao lado: de 253 s, 34 testes acima de 3 s e 2 falhas para 55 s, nenhum acima de 3 s e nenhuma falha.
+  - Depois, três rodadas completas: 2481 testes passando em todas, entre 511 e 542 s, com o limite de 5 s.
+- **Decisão:** a opção vale só nas conexões dos testes, cujos dados são descartáveis. A configuração do PostgreSQL e a da aplicação não mudam.
+- **Pendências:** nenhuma.
