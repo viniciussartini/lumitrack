@@ -110,6 +110,7 @@ export const envSchema = z
         // variável mal configurada.
         DATA_RETENTION_AUTH_TOKEN_DAYS: z.coerce.number().int().positive().default(30),
         DATA_RETENTION_PASSWORD_RESET_DAYS: z.coerce.number().int().positive().default(30),
+        DATA_RETENTION_EMAIL_CHANGE_DAYS: z.coerce.number().int().positive().default(30),
         DATA_RETENTION_AUDIT_LOG_DAYS: z.coerce.number().int().positive().default(730), // ~2 anos
 
         // Extensão que deixou de ser Art. 15/16 (sem titular real, sem prazo

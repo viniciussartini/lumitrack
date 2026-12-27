@@ -9,16 +9,17 @@ import { DAY_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "RetentionService" })
 
-// Retenção e expurgo de dados. As 4 primeiras chaves são o número de dias
+// Retenção e expurgo de dados. As 5 primeiras chaves são o número de dias
 // de retenção após o evento que torna o dado "inativo" (token
-// expirado/revogado, reset usado/expirado, log antigo) — depois disso, o
-// dado é removido. As 4 últimas (ADR-0014) já não são Art. 15/16 — sem
+// expirado/revogado, reset ou troca de e-mail usados/expirados, log antigo) —
+// depois disso, o dado é removido. As demais (ADR-0014) já não são Art. 15/16 — sem
 // titular real, é armazenamento/performance, não prazo LGPD. Vem de env.ts
 // (DATA_RETENTION_*), nunca hardcoded aqui, para que o período possa ser
 // ajustado sem deploy de código.
 export type RetentionDays = {
     authToken: number
     passwordReset: number
+    emailChange: number
     auditLog: number
     refreshToken: number
     meterReading: number
@@ -32,6 +33,7 @@ export type RetentionDays = {
 export type PurgeSummary = {
     authTokensDeleted: number | null
     resetRequestsDeleted: number | null
+    emailChangesDeleted: number | null
     auditLogsDeleted: number | null
     refreshTokensDeleted: number | null
     meterReadingsDeleted: number | null
@@ -79,6 +81,9 @@ export class RetentionService {
                 daysAgo(this.retentionDays.passwordReset),
             ),
         )
+        const emailChangesDeleted = await this.runStep("emailChanges", () =>
+            this.authRepository.deleteExpiredEmailChanges(daysAgo(this.retentionDays.emailChange)),
+        )
         const auditLogsDeleted = await this.runStep("auditLogs", () =>
             this.auditRepository.deleteOlderThan(daysAgo(this.retentionDays.auditLog)),
         )
@@ -110,6 +115,7 @@ export class RetentionService {
         const summary: PurgeSummary = {
             authTokensDeleted,
             resetRequestsDeleted,
+            emailChangesDeleted,
             auditLogsDeleted,
             refreshTokensDeleted,
             meterReadingsDeleted,

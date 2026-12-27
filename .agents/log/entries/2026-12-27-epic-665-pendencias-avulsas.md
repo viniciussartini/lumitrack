@@ -216,3 +216,24 @@
   - Depois, três rodadas completas: 2481 testes passando em todas, entre 511 e 542 s, com o limite de 5 s.
 - **Decisão:** a opção vale só nas conexões dos testes, cujos dados são descartáveis. A configuração do PostgreSQL e a da aplicação não mudam.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Expurgo dos pedidos de troca de e-mail
+
+- **Tipo:** fix
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #677
+- **O que mudou:** o `RetentionService` apaga o pedido de `email_changes` usado ou expirado há mais de `DATA_RETENTION_EMAIL_CHANGE_DAYS` (padrão 30). Antes, o endereço novo ficava até a conta ser excluída. O RNF06 passa a citar o prazo.
+- **Para o deploy:** a variável tem padrão, então nenhum ambiente precisa ser alterado. O primeiro expurgo apaga os pedidos antigos acumulados.
+- **Pendências:** nenhuma.
+
+## 2026-12-27 — ROPA e RIPD conferidos com o código
+
+- **Tipo:** docs
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #669
+- **O que mudou:**
+  - ROPA: prazos de leituras e eventos de alerta, senha MQTT cifrada, TLS obrigatório no e-mail e a auditoria deixando de ser apresentada como guarda do Marco Civil (ADR-0018). Entraram a troca de e-mail, os alertas de demanda, as metas e contratos (item 9) e as cópias de segurança (item 10).
+  - RIPD: retenção de 365 dias no lugar de "indefinida", a cobertura atual do expurgo e o 404 para recurso de outra conta (ADR-0030).
+  - Os dois textos foram revisados com o `humanizer`.
+- **Decisão:** a retenção das cópias do banco de staging fica anotada como não conferida, porque segue o plano do provedor.
+- **Pendências:** nenhuma.

@@ -66,6 +66,7 @@ Dias até o expurgo automático. Todos exigem um inteiro positivo.
 | --- | --- |
 | `DATA_RETENTION_AUTH_TOKEN_DAYS` | `30` |
 | `DATA_RETENTION_PASSWORD_RESET_DAYS` | `30` |
+| `DATA_RETENTION_EMAIL_CHANGE_DAYS` | `30` |
 | `DATA_RETENTION_REFRESH_TOKEN_DAYS` | `30` |
 | `DATA_RETENTION_MFA_BACKUP_CODE_DAYS` | `30`, contados do uso do código |
 | `DATA_RETENTION_AUDIT_LOG_DAYS` | `730` |

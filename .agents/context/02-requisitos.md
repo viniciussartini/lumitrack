@@ -104,7 +104,7 @@
 
 ### Retenção e conformidade
 
-- RNF06 `[implementado]`: tokens de autenticação e resets de senha inativos (expirados/revogados/usados) são expurgados após 30 dias (`DATA_RETENTION_AUTH_TOKEN_DAYS` / `DATA_RETENTION_PASSWORD_RESET_DAYS`); refresh tokens inativos após 30 dias (`DATA_RETENTION_REFRESH_TOKEN_DAYS`); logs de auditoria após 730 dias / ~2 anos (`DATA_RETENTION_AUDIT_LOG_DAYS`).
+- RNF06 `[implementado]`: tokens de autenticação, resets de senha e pedidos de troca de e-mail inativos (expirados/revogados/usados) são expurgados após 30 dias (`DATA_RETENTION_AUTH_TOKEN_DAYS` / `DATA_RETENTION_PASSWORD_RESET_DAYS` / `DATA_RETENTION_EMAIL_CHANGE_DAYS`); refresh tokens inativos após 30 dias (`DATA_RETENTION_REFRESH_TOKEN_DAYS`); logs de auditoria após 730 dias / ~2 anos (`DATA_RETENTION_AUDIT_LOG_DAYS`).
 
 ### Qualidade e entrega
 
