@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { PldQuoteController } from "@/modules/pld-quote/pld-quote.controller.js"
 import { PldQuoteRepository } from "@/modules/pld-quote/pld-quote.repository.js"
 import { PldQuoteService } from "@/modules/pld-quote/pld-quote.service.js"

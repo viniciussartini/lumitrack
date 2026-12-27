@@ -196,6 +196,18 @@ function extractField<T>(input: object, key: string): T | null {
     return key in input ? ((input as Record<string, T>)[key] ?? null) : null
 }
 
+// Posse de um medidor: ele pertence ao usuário pelo imóvel, pela área ou pelo
+// dispositivo a que está vinculado.
+function ownedBy(userId: string) {
+    return {
+        OR: [
+            { property: { userId } },
+            { area: { property: { userId } } },
+            { device: { area: { property: { userId } } } },
+        ],
+    }
+}
+
 /**
  * Persistência de medidores — cada medidor tem exatamente um alvo
  * (property/area/device) e, quando MQTT, uma credencial cifrada em repouso
@@ -316,16 +328,25 @@ export class MeterRepository {
      */
     async findAllByUser(userId: string): Promise<MeterResponse[]> {
         const rows = await this.prisma.meter.findMany({
-            where: {
-                OR: [
-                    { property: { userId } },
-                    { area: { property: { userId } } },
-                    { device: { area: { property: { userId } } } },
-                ],
-            },
+            where: ownedBy(userId),
             orderBy: { name: "asc" },
         })
         return rows.map(toMeterResponse)
+    }
+
+    /**
+     * Ids dos medidores do usuário, pelos mesmos 3 caminhos de posse de
+     * `findAllByUser`, sem carregar os registros.
+     *
+     * @param userId - Id do usuário dono, direto ou indireto, dos medidores.
+     * @returns Os ids dos medidores.
+     */
+    async findIdsOwnedBy(userId: string): Promise<string[]> {
+        const meters = await this.prisma.meter.findMany({
+            where: ownedBy(userId),
+            select: { id: true },
+        })
+        return meters.map((meter) => meter.id)
     }
 
     /**
@@ -341,13 +362,7 @@ export class MeterRepository {
         pagination: PaginationQuery,
     ): Promise<Paginated<MeterResponse>> {
         const { skip, take } = toSkipTake(pagination)
-        const where = {
-            OR: [
-                { property: { userId } },
-                { area: { property: { userId } } },
-                { device: { area: { property: { userId } } } },
-            ],
-        }
+        const where = ownedBy(userId)
 
         const [rows, total] = await Promise.all([
             this.prisma.meter.findMany({

@@ -9,7 +9,8 @@ vi.mock("nodemailer", () => ({
     default: { createTransport },
 }))
 
-import { sendEmailChangedNotice, sendScheduledReportEmail } from "@/modules/auth/email.service.js"
+import { sendEmailChangedNotice } from "@/shared/email/emailChangeEmails.js"
+import { sendScheduledReportEmail } from "@/shared/email/scheduledReportEmail.js"
 import { env } from "@/config/env.js"
 
 const EMAIL = {

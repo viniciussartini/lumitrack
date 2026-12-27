@@ -166,6 +166,27 @@ export default tseslint.config(
         },
     },
     {
+        // Só o repository consulta o banco (03-arquitetura.md). O
+        // dependency-cruiser vê imports, mas não a chamada feita num client
+        // recebido por injeção, que é reconhecido aqui pelo nome.
+        files: ["src/modules/**/*.ts"],
+        ignores: ["**/*.repository.ts", "**/*.test.ts"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                ...[
+                    "CallExpression[callee.object.object.name=/^prisma(Client)?$/]",
+                    "CallExpression[callee.object.object.property.name=/^prisma(Client)?$/]",
+                    "MemberExpression[object.name=/^prisma(Client)?$/][property.name=/^\\$/]",
+                    "MemberExpression[object.property.name=/^prisma(Client)?$/][property.name=/^\\$/]",
+                ].map((selector) => ({
+                    selector,
+                    message: "Consulta ao Prisma só em *.repository.ts.",
+                })),
+            ],
+        },
+    },
+    {
         // JSDoc real em exports públicos de service/repository/controller
         // (06-code-quality-standards.md), sem exceções.
         files: [

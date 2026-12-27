@@ -24,7 +24,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { IConnection } from "@/modules/iot/iot-worker/protocols/IConnection.js"
-import { IoTProtocol } from "@/generated/prisma/client.js"
+import type { IoTProtocol } from "@/generated/prisma/client.js"
 import { logger } from "@/shared/logger/logger.js"
 import { checkOutboundHost } from "@/shared/security/outboundHost.js"
 import { env } from "@/config/env.js"

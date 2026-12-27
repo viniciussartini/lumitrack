@@ -27,3 +27,14 @@
 - **Limite:** medidor apagado fora da API, ou uma consulta que falhe, só é resolvido na próxima exclusão ou no reinício.
 - **Para o deploy:** nada.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Prisma só em repository e e-mail em `shared/`
+
+- **Tipo:** refactor
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #543
+- **O que mudou:** a consulta de medidores do stream SSE foi para o `MeterRepository` (`findIdsOwnedBy`), e a regra de posse por imóvel, área ou dispositivo ficou escrita em um só lugar nele. Fora de repository, o Prisma entra só como tipo nos módulos. O e-mail saiu de `modules/auth` para `shared/email/`, com os mesmos assuntos e corpos.
+- **Travas:** o dependency-cruiser ganhou a regra `prisma-only-in-repository`, e o client gerado voltou ao grafo para ela poder enxergá-lo. Como a consulta por um client injetado não aparece como import, o ESLint também a recusa, reconhecendo o client pelo nome (`prisma` ou `prismaClient`). As duas falharam com uma violação posta de propósito.
+- **Documentação:** `03-arquitetura.md` e `ROPA.md` atualizados e revisados por inteiro no texto, sem mudança de conteúdo além dos caminhos e das travas.
+- **Para o deploy:** nada.
+- **Pendências:** #669, aberta como sub-issue do #665 e incluída no roadmap: o `ROPA.md` descreve como pendentes controles que o código já tem.

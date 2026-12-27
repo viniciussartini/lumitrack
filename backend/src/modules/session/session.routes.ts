@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { SessionController } from "@/modules/session/session.controller.js"
 import { SessionRepository } from "@/modules/session/session.repository.js"
 import { SessionService } from "@/modules/session/session.service.js"

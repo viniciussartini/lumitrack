@@ -22,11 +22,11 @@ import type {
     SendEmailChangeConfirmationFn,
     SendEmailChangedNoticeFn,
 } from "@/modules/auth/email-change.service.js"
+import { sendPasswordResetEmail as realSendPasswordResetEmail } from "@/shared/email/passwordResetEmail.js"
 import {
-    sendPasswordResetEmail as realSendPasswordResetEmail,
     sendEmailChangeConfirmation as realSendEmailChangeConfirmation,
     sendEmailChangedNotice as realSendEmailChangedNotice,
-} from "@/modules/auth/email.service.js"
+} from "@/shared/email/emailChangeEmails.js"
 import { userRoutes } from "@/modules/user/user.routes.js"
 import { exportRoutes } from "@/modules/export/export.routes.js"
 import { reportRoutes } from "@/modules/report/report.routes.js"

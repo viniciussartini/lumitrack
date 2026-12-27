@@ -47,7 +47,7 @@
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 e #565, da ADR-0027, seguem abertas |
 | 34 | Segurança — sessão, MFA e perímetro | **Em andamento** — #539 entregue (PR #589); faltam o épico #508 (#513–#517) e a decisão do #545; riders de #546, #549, #550 |
-| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Iniciada** — #444 (PR #662) e #541 (PR #664) em `staging`, aguardando a `main`; faltam o épico #510 (#521–#524) e as avulsas, que passam ao épico #665 |
+| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Iniciada** — #444 (PR #662) e #541 (PR #664) em `staging`, aguardando a `main`; faltam o épico #510 (#521–#524) e as avulsas, que passam ao épico #665 (#445, #540 e #543 feitas na branch do épico) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | Planejada (#544, épico #512: #530–#533, #548, #554) |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3761,7 +3761,7 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 | Travadas por fora | #315 (sem equipamento de referência), #576 (`braces` sem correção), #637 (Prisma ainda traz o `effect` antigo) |
 | Entram no épico | 16 existentes, mais a #666, aberta agora |
 
-**Composição do #665 (17 sub-issues), em ordem de execução:**
+**Composição do #665 (18 sub-issues), em ordem de execução:**
 
 | Bloco | Issues |
 |---|---|
@@ -3771,6 +3771,7 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 | Segurança | #545, #546, #547, #548, #549, #550 |
 | Desempenho | #551, #553 |
 | Qualidade | #544, #554, #638 |
+| Documentação | #669 (P2 · S, o ROPA descreve como pendentes controles que o código já tem) |
 
 **Decisões que travam partes do épico:** política 403 × 404 (#545); valor da retenção no staging, a partir do tamanho do banco (#565); refresh registrado como `LOGIN` (#551 B-11); lockout por conta e limite de 72 bytes na senha (#546); destino do backup fora do servidor (#550). Item sem decisão fica na issue, que permanece aberta.
 
@@ -3793,3 +3794,13 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 - **Promoção:** recomenda-se promover a `staging` à `main` sem esperar o épico.
 - **#638:** a suíte do backend voltou a estourar o tempo limite (6 testes de módulos não alterados, sem repetir na execução seguinte). Como cada falha custa uma rodada de CI, vale fazê-la no começo do épico.
 
+### Replanejamento de 2026-12-27 (quatro sub-issues do #665 feitas; entra a #669)
+
+**O que mudou:**
+
+- **Feitas na branch `epic/665-pendencias-avulsas`,** ainda fora da `staging`: #445 (sinal de ingestão parada, ADR-0028), #540 (MQTT com TLS fora da rede interna, ADR-0029), #666 (excluir o alvo encerra a conexão do medidor) e #543 (Prisma só em repository e e-mail em `shared/`).
+- **#669 (P2 · S)** entra no épico. Ao revisar o ROPA na #543, três trechos estavam atrás do código: a retenção de leituras e de eventos de alerta, a cifragem da senha do medidor e o TLS no SMTP.
+
+**Para o deploy do épico:** reiniciar o Caddy e criar os monitores de ingestão (#445). Um medidor MQTT com broker público só volta a conectar quando o broker oferecer TLS (#540).
+
+**Ordem:** segue a do épico, a partir do armazenamento (#564, #565). A #669 fica para o fim.

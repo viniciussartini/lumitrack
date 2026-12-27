@@ -1,4 +1,4 @@
-import { TargetType } from "@/generated/prisma/client.js"
+import type { TargetType } from "@/generated/prisma/client.js"
 import {
     createMeterSchema,
     updateMeterSchema,

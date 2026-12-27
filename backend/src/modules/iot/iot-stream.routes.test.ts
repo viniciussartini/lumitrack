@@ -490,6 +490,35 @@ describe("GET /api/iot/stream", () => {
         expect(data.meterCount).toBe(1)
     })
 
+    it("conta os medidores do imóvel, da área e do dispositivo do usuário, e só os dele", async () => {
+        await setupUserWithMeter(anotherUser)
+        const { userId, token } = await setupUserWithMeter(validUser)
+
+        const property = await prismaHttpTest.property.findFirstOrThrow({ where: { userId } })
+        const area = await prismaHttpTest.area.create({
+            data: { propertyId: property.id, name: "Cozinha" },
+        })
+        const device = await prismaHttpTest.device.create({
+            data: { areaId: area.id, name: "Geladeira" },
+        })
+        const connection = { protocol: "MQTT" as const, host: "localhost", port: 1883, topic: "t" }
+        await prismaHttpTest.meter.create({
+            data: { ...connection, name: "Da área", targetType: "AREA", areaId: area.id },
+        })
+        await prismaHttpTest.meter.create({
+            data: { ...connection, name: "Do aparelho", targetType: "DEVICE", deviceId: device.id },
+        })
+
+        const stream = await openSseStream(token)
+        const events = await collectSseEvents(stream, {
+            maxWaitMs: 3000,
+            stopAfterEvent: "connected",
+        })
+
+        const connected = events.find((e) => e.event === "connected")
+        expect((connected?.data as { meterCount: number }).meterCount).toBe(3)
+    })
+
     it("deve receber evento 'reading' com a leitura elétrica quando o próprio medidor reporta", async () => {
         const { token, meterId } = await setupUserWithMeter()
 
