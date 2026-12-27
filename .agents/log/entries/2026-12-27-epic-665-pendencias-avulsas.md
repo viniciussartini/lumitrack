@@ -169,3 +169,16 @@
   - A poda dos mapas por medidor já é feita na exclusão. A leitura em bloco dos protocolos industriais ficou anotada na Fase 31.
 - **Para o deploy:** o formato da notificação mudou, então backend e frontend sobem juntos. As notificações ficam só em memória e não há migração.
 - **Pendências:** corrigida fora da lista da issue: excluir um alerta em disparo respondia com erro de chave estrangeira, já com o alerta removido, e ele continuava na lista dos que disparavam. O e2e `realtime.spec.ts` não rodou por falta do navegador da versão instalada do Playwright.
+
+## 2026-12-27 — Formulário de propriedade dividido em componentes
+
+- **Tipo:** refactor
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #544
+- **O que mudou:**
+  - `PropertyForm.tsx` caiu de 760 para cerca de 160 linhas. Os blocos de faturamento, Grupo A, Grupo B, contrato ACL e endereço, e os valores iniciais, foram para `components/property/form/`.
+  - A exceção do ESLint para o arquivo (complexidade 30, 190 linhas) foi apagada: o formulário cumpre o teto geral do frontend.
+  - Os casts de `watch` saíram sem mudança no schema, porque os tipos de entrada já bastavam.
+  - Três testes novos conferem o que é enviado depois de voltar atrás entre grupo, modalidade e ambiente de contratação, escritos antes da divisão.
+- **Decisão:** sem mudança de comportamento nem de marcação. Testes de componente e o `properties.spec.ts` passaram antes e depois.
+- **Pendências:** nenhuma. Os outros arquivos com exceção de teto seguem no escopo do #530.

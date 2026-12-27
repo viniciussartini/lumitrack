@@ -166,16 +166,6 @@ export default tseslint.config(
         },
     },
     {
-        files: ["src/components/property/PropertyForm.tsx"],
-        rules: {
-            complexity: ["error", 30],
-            "max-lines-per-function": [
-                "error",
-                { max: 190, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
         files: ["src/components/property/PropertyFormDialog.tsx"],
         rules: {
             complexity: ["error", 15],

@@ -700,3 +700,94 @@ describe("PropertyForm — cancelar", () => {
         expect(onCancel).toHaveBeenCalledTimes(1)
     })
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Limpeza dos campos ao voltar atrás numa escolha
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("PropertyForm — voltar atrás numa escolha", () => {
+    const fillIdentification = async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.type(screen.getByLabelText(/nome/i), "Metalúrgica")
+        await user.selectOptions(screen.getByLabelText(/distribuidora vinculada/i), "dist-1")
+    }
+
+    const fillGroupA = async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.selectOptions(screen.getByLabelText(/grupo tarifário/i), "GROUP_A")
+        await user.selectOptions(screen.getByLabelText(/^subgrupo/i), "A4")
+    }
+
+    const submit = async (
+        user: ReturnType<typeof userEvent.setup>,
+        onSubmit: ReturnType<typeof vi.fn>,
+    ) => {
+        await user.click(screen.getByRole("button", { name: /salvar/i }))
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+        return onSubmit.mock.calls[0]![0] as Record<string, unknown>
+    }
+
+    it("descarta os campos do Grupo A e do ACL ao voltar para o Grupo B", async () => {
+        const user = userEvent.setup()
+        const onSubmit = vi.fn().mockResolvedValue(undefined)
+        renderForm({ onSubmit })
+        await fillIdentification(user)
+        await fillGroupA(user)
+        await user.type(screen.getByLabelText(/demanda contratada/i), "200")
+        await user.selectOptions(screen.getByLabelText(/ambiente de contratação/i), "ACL")
+        await user.type(screen.getByLabelText(/comercializadora/i), "Comerc Energia")
+        await user.type(screen.getByLabelText(/preço da energia/i), "280")
+
+        await user.selectOptions(screen.getByLabelText(/grupo tarifário/i), "GROUP_B")
+        const data = await submit(user, onSubmit)
+
+        expect(data).toMatchObject({ tariffGroup: "GROUP_B", contractingEnvironment: "ACR" })
+        for (const key of [
+            "tariffSubgroup",
+            "tariffModality",
+            "contractedDemandKw",
+            "aclRetailerName",
+            "aclEnergyPricePerMwh",
+        ]) {
+            expect(data[key], key).toBeUndefined()
+        }
+    })
+
+    it("descarta as demandas por posto ao voltar de Azul para Verde", async () => {
+        const user = userEvent.setup()
+        const onSubmit = vi.fn().mockResolvedValue(undefined)
+        renderForm({ onSubmit })
+        await fillIdentification(user)
+        await fillGroupA(user)
+        await user.selectOptions(screen.getByLabelText(/modalidade tarifária/i), "BLUE")
+        await user.type(screen.getByLabelText(/demanda contratada · ponta/i), "150")
+        await user.type(screen.getByLabelText(/demanda contratada · fora ponta/i), "400")
+
+        await user.selectOptions(screen.getByLabelText(/modalidade tarifária/i), "GREEN")
+        await user.type(screen.getByLabelText(/^demanda contratada · kw$/i), "200")
+        const data = await submit(user, onSubmit)
+
+        expect(data).toMatchObject({ tariffModality: "GREEN", contractedDemandKw: 200 })
+        expect(data.contractedDemandPeakKw).toBeUndefined()
+        expect(data.contractedDemandOffPeakKw).toBeUndefined()
+    })
+
+    it("descarta o contrato ACL ao voltar para o mercado cativo", async () => {
+        const user = userEvent.setup()
+        const onSubmit = vi.fn().mockResolvedValue(undefined)
+        renderForm({ onSubmit })
+        await fillIdentification(user)
+        await fillGroupA(user)
+        await user.type(screen.getByLabelText(/demanda contratada/i), "200")
+        await user.selectOptions(screen.getByLabelText(/ambiente de contratação/i), "ACL")
+        await user.type(screen.getByLabelText(/comercializadora/i), "Comerc Energia")
+        await user.selectOptions(screen.getByLabelText(/^submercado/i), "SOUTH")
+        await user.type(screen.getByLabelText(/volume contratado/i), "120")
+
+        await user.selectOptions(screen.getByLabelText(/ambiente de contratação/i), "ACR")
+        const data = await submit(user, onSubmit)
+
+        expect(data).toMatchObject({ contractingEnvironment: "ACR" })
+        for (const key of ["aclRetailerName", "aclSubmarket", "aclContractedVolumeMwh"]) {
+            expect(data[key], key).toBeUndefined()
+        }
+    })
+})
