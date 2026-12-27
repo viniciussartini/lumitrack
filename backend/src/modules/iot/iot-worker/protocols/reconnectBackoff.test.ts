@@ -3,6 +3,7 @@ import {
     scheduleReconnect,
     cleanupThenReconnect,
 } from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
+import { logger } from "@/shared/logger/logger.js"
 
 describe("scheduleReconnect", () => {
     beforeEach(() => {
@@ -100,6 +101,36 @@ describe("scheduleReconnect", () => {
 
         await vi.advanceTimersByTimeAsync(10_000)
         expect(reconnect).not.toHaveBeenCalled()
+    })
+})
+
+describe("log das tentativas que falham", () => {
+    afterEach(() => {
+        vi.useRealTimers()
+        vi.restoreAllMocks()
+    })
+
+    it("avisa na primeira e a cada vinte, e deixa as demais em debug", async () => {
+        vi.useFakeTimers()
+        const error = vi.spyOn(logger, "error").mockImplementation(() => {})
+        const warn = vi.spyOn(logger, "warn").mockImplementation(() => {})
+        const debug = vi.spyOn(logger, "debug").mockImplementation(() => {})
+        let stopped = false
+
+        scheduleReconnect({
+            meterId: "m1",
+            moduleTag: "Test",
+            reconnect: () => Promise.reject(new Error("fora do ar")),
+            isStopped: () => stopped,
+            baseDelayMs: 100,
+            maxDelayMs: 100,
+        })
+        await vi.advanceTimersByTimeAsync(100 * 21)
+        stopped = true
+
+        expect(error).not.toHaveBeenCalled()
+        expect(warn).toHaveBeenCalledTimes(2)
+        expect(debug).toHaveBeenCalledTimes(19)
     })
 })
 

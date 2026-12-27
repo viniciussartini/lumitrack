@@ -195,5 +195,21 @@ describe("checkOutboundHost", () => {
         )
         expect(result.allowed).toBe(false)
         expect(result.reason).toMatch(/Não foi possível resolver/)
+        expect(result.unresolved).toBe(true)
+    })
+
+    it("marca como não resolvido o host que o DNS devolve sem endereço", async () => {
+        const result = await checkOutboundHost("sem-ip.example", 1883, undefined, async () => [])
+
+        expect(result.unresolved).toBe(true)
+    })
+
+    it("não marca como não resolvido um destino proibido", async () => {
+        const result = await checkOutboundHost("interno.example", 1883, undefined, async () => [
+            "127.0.0.1",
+        ])
+
+        expect(result.allowed).toBe(false)
+        expect(result.unresolved).toBeUndefined()
     })
 })

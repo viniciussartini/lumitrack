@@ -8,6 +8,7 @@ const attempts = vi.hoisted(() => ({
     hosts: [] as string[],
     connect: vi.fn<() => Promise<void>>(),
     disconnect: vi.fn<() => Promise<void>>(),
+    emit: (_data: Record<string, unknown>): void => {},
 }))
 
 vi.mock("@/modules/iot/iot-worker/protocols/MqttConnection.js", () => ({
@@ -15,7 +16,9 @@ vi.mock("@/modules/iot/iot-worker/protocols/MqttConnection.js", () => ({
         constructor(config: { host: string }) {
             attempts.hosts.push(config.host)
         }
-        onData(): void {}
+        onData(handler: (data: Record<string, unknown>) => void): void {
+            attempts.emit = handler
+        }
         connect = attempts.connect
         disconnect = attempts.disconnect
     },
@@ -119,6 +122,27 @@ describe("IoTConnectionManager — nova tentativa da conexão inicial", () => {
 
         expect(attempts.disconnect).toHaveBeenCalledTimes(1)
         expect(manager.activeCount()).toBe(0)
+    })
+
+    it("descarta o que chegar de uma conexão cancelada antes de terminar", async () => {
+        const received = vi.fn()
+        manager.onData(received)
+        let finishConnect = (): void => {}
+        attempts.connect.mockReturnValue(
+            new Promise<void>((resolve) => {
+                finishConnect = resolve
+            }),
+        )
+
+        const starting = manager.start(meter)
+        await vi.advanceTimersByTimeAsync(0)
+        attempts.emit({ powerW: 1 })
+        await manager.stop(meter.meterId)
+        attempts.emit({ powerW: 2 })
+        finishConnect()
+        await starting
+
+        expect(received.mock.calls).toEqual([[meter.meterId, { powerW: 1 }]])
     })
 
     it("revalida o destino a cada tentativa e desiste se ele passar a ser recusado", async () => {

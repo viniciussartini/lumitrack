@@ -40,7 +40,7 @@ O caminho mais curto usa os medidores de demonstração:
 
 1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração.
 2. No `.env` do [backend](../backend/README.md#como-rodar), defina `IOT_ALLOWED_HOSTS=localhost`. Se trocou as credenciais do broker, repita-as em `SIMULATOR_BROKER_USERNAME` e `SIMULATOR_BROKER_PASSWORD` antes de rodar o `db:seed:demo`.
-3. **Suba o simulador antes do backend.** O backend conecta nos medidores ao iniciar e, se o broker não responder, não tenta de novo. Se subiu na ordem errada, reinicie o backend.
+3. Suba o simulador e o backend, em qualquer ordem. Enquanto o broker não responde, o backend tenta de novo cada medidor, com espera de até 30 segundos.
 
 Para um medidor próprio, crie a rede e o dispositivo no painel do simulador e cadastre no LumiTrack um medidor com protocolo MQTT, host `localhost`, porta `1883`, o mesmo tópico e as credenciais do broker. As contas de demonstração não permitem cadastrar: use uma conta comum.
 
@@ -84,6 +84,6 @@ Os testes não precisam de `.env`. Os mesmos comandos rodam no [CI](../.github/w
 | O servidor não sobe, com "Variáveis de ambiente inválidas" | Falta o token ou a credencial do broker, ou o token é curto | Preencher o `server/.env` |
 | O painel responde 401 | Os dois tokens estão diferentes | Igualar os dois `.env` |
 | O painel aparece desconectado | O servidor não está rodando | Abrir `http://localhost:4100/health` |
-| Medidor ligado e nada no LumiTrack | O backend subiu antes do broker | Reiniciar o backend |
+| Medidor ligado e nada no LumiTrack | O backend ainda está esperando para tentar de novo | Aguardar até 30 segundos e procurar `Conectado` no log do backend |
 | Backend registra "Conexão de saída recusada (SSRF)" | `IOT_ALLOWED_HOSTS` não cobre o host do medidor | Usar `localhost` no medidor e na variável |
 | Conectado, mas sem leituras | O tópico do medidor difere do tópico do dispositivo | Conferir os dois, que são comparados letra a letra |

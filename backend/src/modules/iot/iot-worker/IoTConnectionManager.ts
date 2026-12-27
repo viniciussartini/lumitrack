@@ -210,10 +210,10 @@ export class IoTConnectionManager {
     }
 
     // Revalida o destino (SSRF — A01) imediatamente antes de conectar,
-    // não só na escrita (MeterService.assertOutboundHostAllowed). `start()`
-    // é o único funil por onde toda conexão real passa: criação, restart via
-    // update E restauração no boot do servidor (server.ts, um Meter por
-    // Meter já existente no banco, validado só uma vez — potencialmente dias
+    // não só na escrita (MeterService.assertOutboundHostAllowed).
+    // `tryConnect()` é o funil de toda conexão aberta por este manager: criação,
+    // restart via update, novas tentativas E restauração no boot do servidor
+    // (server.ts, um Meter por Meter já existente no banco, validado só uma vez — potencialmente dias
     // ou meses atrás). Sem isso, um host cujo DNS aponte pra um endereço
     // interno DEPOIS da validação original (DNS rebinding) reconecta sem
     // checagem em todo restart do processo — a validação em `MeterService`
@@ -283,7 +283,7 @@ export class IoTConnectionManager {
         config: MeterConnectionConfig,
         attempt: PendingConnection,
     ): Promise<void> {
-        const connection = await this.buildConnection(config)
+        const connection = await this.buildConnection(config, attempt)
         if (!connection || attempt.cancelled) {
             this.release(config.meterId, attempt)
             return
@@ -303,7 +303,10 @@ export class IoTConnectionManager {
     }
 
     // null = destino proibido ou config inválida, que nenhuma espera resolve.
-    private async buildConnection(config: MeterConnectionConfig): Promise<IConnection | null> {
+    private async buildConnection(
+        config: MeterConnectionConfig,
+        attempt: PendingConnection,
+    ): Promise<IConnection | null> {
         if (!(await this.assertOutboundHostAllowed(config))) {
             return null
         }
@@ -319,8 +322,10 @@ export class IoTConnectionManager {
             return null
         }
 
+        // Uma mensagem retida pelo broker pode chegar entre a assinatura e o
+        // disconnect() de uma tentativa cancelada.
         connection.onData((data) => {
-            this.dataHandler?.(config.meterId, data)
+            if (!attempt.cancelled) this.dataHandler?.(config.meterId, data)
         })
 
         return connection
