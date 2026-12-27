@@ -47,7 +47,7 @@
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 e #565, da ADR-0027, seguem abertas |
 | 34 | Segurança — sessão, MFA e perímetro | **Em andamento** — #539 entregue (PR #589); faltam o épico #508 (#513–#517) e a decisão do #545; riders de #546, #549, #550 |
-| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Iniciada** — #444 (PR #662) e #541 (PR #664) em `staging`, aguardando a `main`; faltam o épico #510 (#521–#524) e as avulsas, que passam ao épico #665 (#445, #540 e #543 feitas na branch do épico) |
+| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Iniciada** — #444 (PR #662) e #541 (PR #664) em `staging`, aguardando a `main`; faltam o épico #510 (#521–#524) e as avulsas, que passaram ao épico #665 e foram entregues (PR #678, aguardando a `main`) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | Planejada (#544, épico #512: #530–#533, #548, #554) |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3813,3 +3813,14 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 - **#565** fechada sem mudança, porque o limite de armazenamento que a motivou deixa de existir.
 
 **Quando a migração do staging for planejada:** ela pede ADR, já que substitui decisões de hospedagem, e atualização do `DEPLOY.md`, do ROPA e da política de privacidade.
+
+### Replanejamento de 2026-12-27 (épico #665 entregue, aguardando a `main`)
+
+**O que mudou:**
+
+- As 18 sub-issues executáveis do **#665** estão feitas na branch `epic/665-pendencias-avulsas`, no PR #678 para a `staging`. A #565 foi fechada sem mudança e entraram a #669 e a #677 (pedidos de troca de e-mail sem expurgo).
+- **#638** resolvida: os testes esperavam o disco a cada commit, e o limite voltou a 5 s.
+
+**Para o deploy:** os passos estão no corpo do PR #678.
+
+**Próximo:** a Fase 34 (épico #508), seguida das Fases 35 (#510) e 36 (#512) e depois a Fase 31. A política de senha (#676) fica sem fase.
