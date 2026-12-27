@@ -53,7 +53,8 @@ O exemplo (`.env.example`) usa `http://localhost:5173` em `CORS_ORIGIN` e `FRONT
 | `REGISTRATION_ENABLED` | `false` | `true` abre o cadastro de usuários |
 | `DEMO_LOGIN_ENABLED` | `false` | `true` habilita a entrada pelas contas de demonstração |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX` | `900000`, `1000` | Limite geral por IP |
-| `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` | `900000`, `10` | Limite das rotas de autenticação e do cadastro |
+| `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` | `900000`, `10` | Limite por IP e e-mail nas rotas de autenticação e no cadastro |
+| `AUTH_IP_RATE_LIMIT_MAX` | `30` | Teto por IP nas mesmas rotas, na mesma janela, somando todos os e-mails |
 
 ## Retenção
 

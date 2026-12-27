@@ -1148,3 +1148,27 @@ describe("MFA", { timeout: 15000 }, () => {
         })
     })
 })
+
+describe("corpo de formulário", () => {
+    it("não autentica por application/x-www-form-urlencoded", async () => {
+        const app = createApp({ prismaClient: prismaHttpTest })
+        const user = {
+            email: "form@example.com",
+            password: "Senha@123",
+            userType: "INDIVIDUAL",
+            acceptedTerms: true,
+            firstName: "Form",
+            lastName: "Teste",
+            cpf: "529.982.247-25",
+        }
+        await request(app).post("/api/users").send(user)
+
+        const response = await request(app)
+            .post("/api/auth/login")
+            .type("form")
+            .send({ email: user.email, password: user.password, channel: "WEB" })
+
+        expect(response.status).toBe(422)
+        expect(response.headers["set-cookie"]).toBeUndefined()
+    })
+})

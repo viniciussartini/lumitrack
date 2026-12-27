@@ -64,6 +64,7 @@ export const envSchema = z
         // Rate limiting estrito para endpoints públicos de autenticação (brute force).
         AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000),
         AUTH_RATE_LIMIT_MAX: z.coerce.number().default(10),
+        AUTH_IP_RATE_LIMIT_MAX: z.coerce.number().default(30),
 
         // Cookies de sessão (canal WEB).
         AUTH_COOKIE_NAME: z.string().default("lumitrack_session"),

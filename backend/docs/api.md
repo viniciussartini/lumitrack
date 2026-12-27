@@ -35,7 +35,7 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 | `429` | Limite de requisições |
 | `500` | Erro interno. A mensagem é genérica; o detalhe fica no log |
 
-O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. O restante usa o limite geral.
+O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. Nessas rotas há um limite por IP e e-mail e outro só por IP. O restante usa o limite geral. A API recebe apenas JSON, e a senha tem no máximo 72 bytes.
 
 ## Autenticação: `/api/auth`
 

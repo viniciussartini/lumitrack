@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs"
-import jwt from "jsonwebtoken"
 import { randomUUID, randomBytes } from "crypto"
 import { env } from "@/config/env.js"
+import { signToken, verifyToken, TOKEN_AUDIENCE } from "@/shared/security/jwt.js"
+import { logger } from "@/shared/logger/logger.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
 import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
 import { encryptMfaSecret, decryptMfaSecret } from "@/shared/crypto/mfaEncryption.js"
@@ -32,6 +33,10 @@ import type { StringValue } from "ms"
 export type SendPasswordResetEmailFn = (email: string, resetToken: string) => Promise<void>
 
 const BCRYPT_ROUNDS = 12
+
+// Hash sem senha correspondente, comparado quando o e-mail não tem conta: o
+// login leva o mesmo tempo exista ou não o usuário.
+const ABSENT_USER_HASH = bcrypt.hashSync(randomUUID(), BCRYPT_ROUNDS)
 
 // Tempo de expiração do token de reset em milissegundos (1 hora)
 const PASSWORD_RESET_EXPIRES_MS = 60 * 60 * 1000
@@ -109,7 +114,7 @@ export class AuthService {
 
         const user = await this.authRepository.findUserByEmailWithPassword(email)
 
-        const isValidPassword = user ? await bcrypt.compare(password, user.password) : false
+        const isValidPassword = await bcrypt.compare(password, user?.password ?? ABSENT_USER_HASH)
 
         if (!user || !isValidPassword) {
             throw new UnauthorizedError("Credenciais inválidas")
@@ -166,9 +171,11 @@ export class AuthService {
     }
 
     private issueMfaToken(userId: string, channel: "WEB" | "MOBILE"): string {
-        return jwt.sign({ purpose: MFA_TOKEN_PURPOSE, userId, channel }, env.JWT_SECRET, {
-            expiresIn: MFA_TOKEN_EXPIRES_IN,
-        })
+        return signToken(
+            { purpose: MFA_TOKEN_PURPOSE, userId, channel },
+            TOKEN_AUDIENCE.mfa,
+            MFA_TOKEN_EXPIRES_IN,
+        )
     }
 
     /**
@@ -188,7 +195,7 @@ export class AuthService {
 
         let payload: { purpose: string; userId: string; channel: "WEB" | "MOBILE" }
         try {
-            payload = jwt.verify(mfaToken, env.JWT_SECRET) as typeof payload
+            payload = verifyToken(mfaToken, TOKEN_AUDIENCE.mfa) as typeof payload
         } catch {
             throw new UnauthorizedError("Sessão de MFA inválida ou expirada")
         }
@@ -355,7 +362,14 @@ export class AuthService {
             expiresAt,
         })
 
-        await this.sendPasswordResetEmail(email, resetToken)
+        // Sem esperar o SMTP: a demora do envio só existe quando a conta
+        // existe, e a entregaria pelo tempo de resposta.
+        void this.sendPasswordResetEmail(email, resetToken).catch((error: unknown) => {
+            logger.error(
+                { userId: user.id, error: error instanceof Error ? error.name : "unknown" },
+                "Falha ao enviar o e-mail de redefinição de senha",
+            )
+        })
     }
 
     /**
@@ -540,10 +554,7 @@ export class AuthService {
             WEB: env.JWT_WEB_EXPIRES_IN as StringValue,
             MOBILE: env.MOBILE_TOKEN_EXPIRES_IN as StringValue,
         }
-        const signOptions: jwt.SignOptions = {
-            expiresIn: expiresInByChannel[channel],
-        }
-        const token = jwt.sign(jwtPayload, env.JWT_SECRET, signOptions)
+        const token = signToken(jwtPayload, TOKEN_AUDIENCE.session, expiresInByChannel[channel])
 
         const expiresAt = new Date(Date.now() + parseJwtExpiry(expiresInByChannel[channel]))
 

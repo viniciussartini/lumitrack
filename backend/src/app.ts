@@ -9,7 +9,10 @@ import { env } from "@/config/env.js"
 import { logger } from "@/shared/logger/logger.js"
 import { createErrorHandler } from "@/shared/middlewares/errorHandler.js"
 import { createAuthenticateMiddleware } from "@/shared/middlewares/authenticate.js"
-import { createGlobalRateLimiter, createAuthRateLimiter } from "@/shared/middlewares/rateLimiter.js"
+import {
+    createGlobalRateLimiter,
+    createAuthRateLimiters,
+} from "@/shared/middlewares/rateLimiter.js"
 import { decideHttpsRedirect, isHealthCheck } from "@/shared/security/httpsRedirect.js"
 import { AuditRepository } from "@/shared/audit/audit.repository.js"
 import { AuditService } from "@/shared/audit/audit.service.js"
@@ -71,6 +74,7 @@ export interface AppDependencies {
     onRecordDeleted?: () => void
     globalRateLimiter?: RequestHandler
     authRateLimiter?: RequestHandler
+    authIpRateLimiter?: RequestHandler
     // Injeção só usada em teste — permite capturar o stream do pino com
     // `level` habilitado (o logger singleton fica "silent" em NODE_ENV=test)
     // para asserção de não-vazamento de dado sensível no log estruturado.
@@ -103,7 +107,7 @@ export function createApp(deps: AppDependencies = {}) {
     const alertEvaluator = deps.alertEvaluator
     const notificationStore = deps.notificationStore ?? new NotificationStore()
     const globalRateLimiter = deps.globalRateLimiter ?? createGlobalRateLimiter()
-    const authRateLimiter = deps.authRateLimiter ?? createAuthRateLimiter()
+    const authRateLimiters = createAuthRateLimiters(deps.authIpRateLimiter, deps.authRateLimiter)
     const appLogger = deps.logger ?? logger
 
     const app = express()
@@ -207,7 +211,6 @@ export function createApp(deps: AppDependencies = {}) {
     app.use(globalRateLimiter)
 
     app.use(express.json())
-    app.use(express.urlencoded({ extended: true }))
 
     // Instrumentação de desempenho — conta queries Prisma por requisição,
     // restrita a /api/alerts e /api/consumption (N+1 e fan-out sob
@@ -231,19 +234,19 @@ export function createApp(deps: AppDependencies = {}) {
     // prefixo do Express, isso já cobre `/api/auth/login/mfa` também,
     // que é exatamente o alvo de brute force de um código TOTP de 6 dígitos
     // (baixa entropia, precisa do mesmo limiter estrito que a senha).
-    app.use("/api/auth/login", authRateLimiter)
-    app.use("/api/auth/demo-login", authRateLimiter)
-    app.use("/api/auth/forgot-password", authRateLimiter)
-    app.use("/api/auth/reset-password", authRateLimiter)
+    app.use("/api/auth/login", authRateLimiters)
+    app.use("/api/auth/demo-login", authRateLimiters)
+    app.use("/api/auth/forgot-password", authRateLimiters)
+    app.use("/api/auth/reset-password", authRateLimiters)
     // Efetiva troca de e-mail — endpoint público consumidor de token, mesma
     // classe de abuso dos outros 4.
-    app.use("/api/auth/confirm-email-change", authRateLimiter)
+    app.use("/api/auth/confirm-email-change", authRateLimiters)
     // Cadastro público — mesmo alvo de abuso/enumeração dos endpoints
     // acima. `app.post` (não `app.use`) porque "/api/users" é
     // prefixo também de GET/PUT/DELETE /api/users/:id (autenticados, já
     // cobertos pelo rate limit global) — `app.use` aplicaria o limiter
     // estrito a esses também, o que não é o objetivo aqui.
-    app.post("/api/users", authRateLimiter)
+    app.post("/api/users", authRateLimiters)
 
     app.use("/api/users", exportRoutes(authenticate, prismaClient, auditService))
     app.use(

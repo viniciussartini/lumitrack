@@ -67,3 +67,19 @@
 - **Decisão:** ADR-0030.
 - **Para o deploy:** nada.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Autenticação e API: seis correções da auditoria de segurança
+
+- **Tipo:** fix
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #546
+- **O que mudou:**
+  - O login compara a senha contra um hash mesmo quando o e-mail não tem conta, e o "esqueci minha senha" responde sem esperar o SMTP.
+  - As rotas de autenticação ganharam um teto por IP (`AUTH_IP_RATE_LIMIT_MAX`, padrão 30 por janela), somado ao limite por IP e e-mail.
+  - Os tokens têm algoritmo, emissor e audiência fixos, e o intermediário do MFA usa audiência própria.
+  - A API deixou de aceitar corpo de formulário.
+  - A senha nova tem no máximo 72 bytes, o limite do bcrypt. O login não mudou.
+  - O filtro por ação da auditoria administrativa usa a mesma lista que o tipo, e passou a aceitar `SESSION_REVOKE` e `REVOKED_TOKEN_USE`.
+- **Decisão:** sem bloqueio de conta. O item continua aberto no `07`.
+- **Para o deploy:** tokens emitidos antes deixam de valer. A sessão web se renova pelo refresh token, e a mobile precisa de novo login.
+- **Pendências:** sugeridas, sem issue ainda: conferir senha contra lista de senhas vazadas e alinhar a política de senha ao `05` (mínimo de 15 caracteres sem MFA, sem regras de composição).

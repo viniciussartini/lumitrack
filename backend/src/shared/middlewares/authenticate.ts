@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express"
-import jwt from "jsonwebtoken"
+import { verifyToken, TOKEN_AUDIENCE } from "@/shared/security/jwt.js"
 import { env } from "@/config/env.js"
 import { UnauthorizedError, ForbiddenError } from "@/shared/errors/AppError.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
@@ -76,7 +76,7 @@ export function createAuthenticateMiddleware(prisma: PrismaClient) {
                 }
             }
 
-            const payload = jwt.verify(token, env.JWT_SECRET) as Omit<
+            const payload = verifyToken(token, TOKEN_AUDIENCE.session) as Omit<
                 AuthenticatedRequest["user"],
                 "role" | "isDemo" | "sessionId"
             >

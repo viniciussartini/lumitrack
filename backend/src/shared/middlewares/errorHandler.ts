@@ -18,7 +18,7 @@ const CLIENT_ERROR_MESSAGES: Readonly<Record<number, string>> = {
 }
 const DEFAULT_CLIENT_ERROR_MESSAGE = "Corpo da requisição inválido"
 
-// Erro de cliente que o body-parser (`express.json`/`urlencoded`) e o resto da
+// Erro de cliente que o body-parser (`express.json`) e o resto da
 // cadeia lançam via http-errors: JSON inválido, corpo acima do limite, charset
 // ou encoding não suportado. Trazem `status` 4xx e `expose: true`. Os `entity.*`
 // anexam o corpo recebido em `err.body`, que pode conter senha, e todos são
