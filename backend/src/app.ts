@@ -50,6 +50,7 @@ import { meterReadingRoutes } from "./modules/meter/meter-reading.routes.js"
 import { consumptionRoutes } from "./modules/consumption/consumption.routes.js"
 import { IoTDataProcessor } from "./modules/iot/iot-worker/IoTDataProcessor.js"
 import type { IngestionHealth } from "./modules/iot/ingestionHealth.js"
+import { afterDelete } from "./shared/middlewares/afterDelete.js"
 import { iotStreamRoutes } from "./modules/iot/iot-stream.routes.js"
 import type { AlertEvaluator } from "./modules/alert/alert-evaluator.js"
 import { UserEventHub } from "./shared/sse/user-event-hub.js"
@@ -66,6 +67,8 @@ export interface AppDependencies {
     notificationStore?: NotificationStore
     // Sem o worker IoT (testes), a rota de ingestão não é montada.
     ingestionHealth?: () => IngestionHealth
+    // Aviso de exclusão concluída, para o worker largar o que saiu do banco.
+    onRecordDeleted?: () => void
     globalRateLimiter?: RequestHandler
     authRateLimiter?: RequestHandler
     // Injeção só usada em teste — permite capturar o stream do pino com
@@ -213,6 +216,10 @@ export function createApp(deps: AppDependencies = {}) {
     // e a flag ligada explicitamente, nunca em qualquer ambiente publicado.
     if (env.DEBUG_QUERY_LOGGING_ENABLED) {
         app.use(createQueryCountMiddleware(["/api/alerts", "/api/consumption"]))
+    }
+
+    if (deps.onRecordDeleted) {
+        app.use("/api", afterDelete(deps.onRecordDeleted))
     }
 
     const authenticate = createAuthenticateMiddleware(prismaClient)

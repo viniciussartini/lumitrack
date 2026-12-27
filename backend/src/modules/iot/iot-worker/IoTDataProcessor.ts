@@ -264,6 +264,17 @@ export class IoTDataProcessor {
         })
     }
 
+    /** Ids dos medidores com leitura guardada em memória. */
+    bufferedMeterIds(): string[] {
+        return this.buffer.meterIds()
+    }
+
+    /** Descarta o estado em memória de um medidor excluído. */
+    forget(meterId: string): void {
+        this.lastSampleAt.delete(meterId)
+        this.buffer.discard(meterId)
+    }
+
     /**
      * Processa um payload bruto recebido de qualquer protocolo.
      * Valida os campos elétricos, calcula a energia do intervalo, atualiza o

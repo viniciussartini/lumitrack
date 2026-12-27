@@ -130,9 +130,14 @@ export class MinuteBuffer {
     // conviva com o balde do minuto seguinte sem perder dados.
     private readonly buckets = new Map<string, Map<number, MinuteBucket>>()
     private readonly latest = new Map<string, LatestReading>()
+    // Medidores excluídos: um flush que já estava em andamento devolve o balde
+    // por `merge`, e ele não pode voltar a ser tentado a cada minuto.
+    private readonly discarded = new Set<string>()
 
     /** Adiciona uma amostra ao balde do minuto corrente e atualiza `latest`. */
     add(meterId: string, sample: MinuteSample, at: Date = new Date()): void {
+        if (this.discarded.has(meterId)) return
+
         const minuteStart = this.truncateToMinute(at)
         const key = minuteStart.getTime()
 
@@ -187,6 +192,8 @@ export class MinuteBuffer {
      * aproximação disponível num caminho de retry, não a rota normal.
      */
     merge(snapshot: MinuteBucketSnapshot): void {
+        if (this.discarded.has(snapshot.meterId)) return
+
         const key = snapshot.minuteStart.getTime()
 
         let meterBuckets = this.buckets.get(snapshot.meterId)
@@ -256,6 +263,18 @@ export class MinuteBuffer {
 
         this.buckets.clear()
         return snapshots
+    }
+
+    /** Apaga o que há do medidor e passa a ignorar o que ainda chegar dele. */
+    discard(meterId: string): void {
+        this.discarded.add(meterId)
+        this.buckets.delete(meterId)
+        this.latest.delete(meterId)
+    }
+
+    /** Ids dos medidores com balde pendente ou última leitura em memória. */
+    meterIds(): string[] {
+        return [...new Set([...this.buckets.keys(), ...this.latest.keys()])]
     }
 
     getLatest(meterId: string): LatestReading | null {

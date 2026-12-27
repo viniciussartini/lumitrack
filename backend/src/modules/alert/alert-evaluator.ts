@@ -94,6 +94,15 @@ export class AlertEvaluator {
         }
     }
 
+    // Medidor excluído: os alertas e os eventos saíram do banco junto com ele,
+    // então os episódios são descartados sem persistir o encerramento.
+    forgetMeter(meterId: string): void {
+        this.cache.delete(meterId)
+        for (const [alertId, state] of this.episodes) {
+            if (state.meterId === meterId) this.episodes.delete(alertId)
+        }
+    }
+
     async evaluate(meterId: string, powerW: number, at: Date): Promise<void> {
         const alerts = this.cache.get(meterId)
         if (!alerts || alerts.length === 0) return

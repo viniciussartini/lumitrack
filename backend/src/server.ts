@@ -6,6 +6,7 @@ import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionMana
 import { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import { MinuteRollupScheduler } from "@/modules/iot/iot-worker/MinuteRollupScheduler.js"
 import { evaluateIngestionHealth } from "@/modules/iot/ingestionHealth.js"
+import { removeDeletedMeters } from "@/modules/iot/removeDeletedMeters.js"
 import { DemandRollupScheduler } from "@/modules/iot/iot-worker/DemandRollupScheduler.js"
 import { DemandAlertScheduler } from "@/modules/iot/iot-worker/DemandAlertScheduler.js"
 import { DemandAlertRepository } from "@/modules/demand-alert/demand-alert.repository.js"
@@ -212,6 +213,14 @@ const app = createApp({
             monitoredMeters: manager.monitoredCount(),
             staleAfterSeconds: env.INGESTION_STALE_AFTER_SECONDS,
         }),
+    onRecordDeleted: () => {
+        void removeDeletedMeters({ manager, processor, meterRepository, alertEvaluator }).catch(
+            (err: unknown) => {
+                // Sobra para a próxima exclusão ou reinício.
+                logger.error({ err }, "Falha ao encerrar medidores excluídos")
+            },
+        )
+    },
 })
 
 // Os logs de subida usam o endereço que o servidor abriu e um rótulo fixo por ambiente, sem

@@ -337,4 +337,19 @@ describe("AlertEvaluator", () => {
             expect(evaluator.isFiring(secondAlert.id)).toBe(false) // 20000 dentro de [19000,21000]
         })
     })
+
+    describe("forgetMeter", () => {
+        it("descarta o episódio de um medidor excluído sem tentar persistir", async () => {
+            const { meter, alert } = await setupMeterAndAlert()
+            const { evaluator } = buildEvaluator()
+            await evaluator.loadCache()
+            for (let i = 0; i < 3; i++) await evaluator.evaluate(meter.id, 15000, new Date())
+            await prismaTest.meter.delete({ where: { id: meter.id } })
+
+            evaluator.forgetMeter(meter.id)
+
+            expect(evaluator.isFiring(alert.id)).toBe(false)
+            expect(await prismaTest.alertTriggerEvent.count()).toBe(0)
+        })
+    })
 })

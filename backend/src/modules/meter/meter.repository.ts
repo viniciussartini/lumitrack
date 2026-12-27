@@ -489,6 +489,20 @@ export class MeterRepository {
     }
 
     /**
+     * Quais dos ids informados ainda têm medidor no banco.
+     *
+     * @param ids - Ids a conferir.
+     * @returns Os ids que existem.
+     */
+    async findExistingIds(ids: string[]): Promise<string[]> {
+        const meters = await this.prisma.meter.findMany({
+            where: { id: { in: ids } },
+            select: { id: true },
+        })
+        return meters.map((meter) => meter.id)
+    }
+
+    /**
      * Configuração de conexão de um medidor com a credencial decifrada — só
      * para uso interno do worker IoT (conexão real). Nunca chamado a partir
      * de uma rota HTTP diretamente (ver
