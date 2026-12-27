@@ -36,6 +36,7 @@ import type { NotificationStore } from "@/shared/notifications/notification-stor
 import { toSaoPauloLocal, fromSaoPauloLocal } from "@/shared/time/localTime.js"
 import { logger } from "@/shared/logger/logger.js"
 import type { TariffPost } from "@/generated/prisma/client.js"
+import { MINUTE_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "DemandAlertScheduler" })
 
@@ -79,7 +80,7 @@ export class DemandAlertScheduler {
             void this.tick()
             this.flushTimer = setInterval(() => {
                 void this.tick()
-            }, 60_000)
+            }, MINUTE_MS)
         }, delay)
     }
 

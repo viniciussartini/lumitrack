@@ -18,6 +18,7 @@ import type { MinuteBuffer } from "@/modules/iot/iot-worker/MinuteBuffer.js"
 import type { MeterReadingRepository } from "@/modules/meter/meter-reading.repository.js"
 import type { PoolStats } from "@/shared/database/prisma.js"
 import { logger } from "@/shared/logger/logger.js"
+import { MINUTE_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "MinuteRollupScheduler" })
 
@@ -62,7 +63,7 @@ export class MinuteRollupScheduler {
 
             this.flushTimer = setInterval(() => {
                 void this.flush()
-            }, 60_000)
+            }, MINUTE_MS)
         }, msUntilNextMinute)
     }
 

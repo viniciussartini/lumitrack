@@ -97,6 +97,8 @@ function registerHealthRoutes(app: Express, ingestionHealth?: () => IngestionHea
     }
 }
 
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
+
 export function createApp(deps: AppDependencies = {}) {
     const prismaClient = deps.prismaClient ?? prisma
     const sendPasswordResetEmail = deps.sendPasswordResetEmail ?? realSendPasswordResetEmail
@@ -167,7 +169,7 @@ export function createApp(deps: AppDependencies = {}) {
             // HSTS explícito (1 ano, incluindo subdomínios) — força HTTPS em
             // navegadores que já visitaram a API ao menos uma vez por HTTPS.
             hsts: {
-                maxAge: 31536000,
+                maxAge: ONE_YEAR_SECONDS,
                 includeSubDomains: true,
                 preload: true,
             },

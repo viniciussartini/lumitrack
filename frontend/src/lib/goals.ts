@@ -6,8 +6,7 @@ import type {
     GoalUnit,
     GoalUpdateInput,
 } from "@/types/goal.types"
-
-const SAO_PAULO_TZ = "America/Sao_Paulo"
+import { APP_TIMEZONE } from "@/lib/timezone"
 
 /** Espelham os limites do backend, para o usuário ver o motivo antes de enviar. */
 export const MIN_GOAL_YEAR = 2020
@@ -36,13 +35,13 @@ const DEFAULT_ALERT_PERCENT = 85
 /** Ano civil de São Paulo — a meta vigora de 1º de janeiro a 31 de dezembro no horário local. */
 export const currentGoalYear = (now: Date = new Date()): number =>
     Number(
-        new Intl.DateTimeFormat("en-CA", { timeZone: SAO_PAULO_TZ, year: "numeric" }).format(now),
+        new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIMEZONE, year: "numeric" }).format(now),
     )
 
 /** Mês corrente em São Paulo, de 0 (janeiro) a 11 (dezembro). */
 export const currentGoalMonthIndex = (now: Date = new Date()): number =>
     Number(
-        new Intl.DateTimeFormat("en-CA", { timeZone: SAO_PAULO_TZ, month: "numeric" }).format(now),
+        new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIMEZONE, month: "numeric" }).format(now),
     ) - 1
 
 /** Meta de ano passado é imutável: nem edita nem exclui. */

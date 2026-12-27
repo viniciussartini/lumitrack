@@ -1,5 +1,6 @@
 import type { TariffFlagSyncService } from "@/modules/tariff-flag/sync/TariffFlagSyncService.js"
 import { logger } from "@/shared/logger/logger.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "TariffFlagSyncScheduler" })
 
@@ -20,12 +21,9 @@ export class TariffFlagSyncScheduler {
     start(): void {
         void this.runOnce()
 
-        this.timer = setInterval(
-            () => {
-                void this.runOnce()
-            },
-            24 * 60 * 60 * 1000,
-        )
+        this.timer = setInterval(() => {
+            void this.runOnce()
+        }, DAY_MS)
 
         log.info("Iniciado. Sincronização da bandeira tarifária roda agora e a cada 24h.")
     }

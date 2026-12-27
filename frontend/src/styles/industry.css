@@ -713,6 +713,19 @@ textarea.input {
        mesmo degradê nas duas variantes de fundo. */
     --color-brand-gradient-mid: #96b18f;
     --color-brand-gradient-end: #d4e277;
+
+    /* Azul e grafite do bundle com valor fixo, para o que não acompanha o
+       tema: as ilustrações da landing e o degradê do nome. --color-accent e
+       --color-text mudam no tema escuro. */
+    --color-brand-blue: #5980a6;
+    --color-ink: #1d1f20;
+
+    /* Texto sobre os painéis que são escuros nos dois temas (BrandPanel,
+       Sidebar, fundo --color-accent-900). */
+    --color-on-accent-dark: #e6ecf2;
+    --color-on-accent-dark-muted: #d7e0ea;
+    --color-on-accent-dark-link: #a9c6a2;
+    --color-on-accent-dark-success: #8fd0a0;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1080,7 +1093,7 @@ textarea.input {
 }
 
 /* Item de navegação da Sidebar — LumiTrack Home.dc.html, <style> local do
-   protótipo (linhas 25-28). Cores literais (#d7e0ea/#fff), não tokens: o
+   protótipo (linhas 25-28). Cores fixas, que não acompanham o tema: o
    fundo da sidebar é sempre --color-accent-900, independente do tema claro/
    escuro (mesmo raciocínio já aplicado em BrandPanel.tsx para seu próprio
    painel sempre-escuro). O protótipo marca o item ativo via atributo
@@ -1093,7 +1106,7 @@ textarea.input {
     gap: 11px;
     padding: 10px 14px;
     font-size: 14px;
-    color: color-mix(in srgb, #d7e0ea 78%, transparent);
+    color: color-mix(in srgb, var(--color-on-accent-dark-muted) 78%, transparent);
     border-left: 2px solid transparent;
     cursor: pointer;
 }

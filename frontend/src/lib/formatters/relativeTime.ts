@@ -1,16 +1,15 @@
-const SAO_PAULO_TZ = "America/Sao_Paulo"
-const MINUTE_MS = 60_000
-const HOUR_MS = 60 * MINUTE_MS
+import { HOUR_MS, MINUTE_MS } from "@/lib/durations"
+import { APP_TIMEZONE } from "@/lib/timezone"
 
 // A data por extenso também é a de São Paulo: o `formatDate` do app usa o fuso
 // do navegador, que perto da meia-noite discordaria do dia calculado abaixo.
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
-    timeZone: SAO_PAULO_TZ,
+    timeZone: APP_TIMEZONE,
     dateStyle: "short",
 })
 
 const dayFormatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: SAO_PAULO_TZ,
+    timeZone: APP_TIMEZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

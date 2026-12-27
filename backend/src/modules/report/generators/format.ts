@@ -1,6 +1,5 @@
 import type { ReportType } from "@/modules/report/report.schema.js"
-
-const SP_TZ = "America/Sao_Paulo"
+import { APP_TIMEZONE } from "@/shared/time/appTimezone.js"
 
 const REPORT_TITLES: Record<ReportType, string> = {
     MONTHLY: "Relatório mensal de consumo de energia",
@@ -23,11 +22,11 @@ export function formatLocalDay(day: Date): string {
 
 /** "dd/mm/aaaa" de um instante real, na hora de São Paulo. */
 export function formatInstantDay(instant: Date): string {
-    return instant.toLocaleDateString("pt-BR", { timeZone: SP_TZ })
+    return instant.toLocaleDateString("pt-BR", { timeZone: APP_TIMEZONE })
 }
 
 export function formatInstantDateTime(instant: Date): string {
-    return instant.toLocaleString("pt-BR", { timeZone: SP_TZ })
+    return instant.toLocaleString("pt-BR", { timeZone: APP_TIMEZONE })
 }
 
 /** Rótulo do período; `to` é exclusivo, então o último dia é o instante anterior. */
@@ -67,7 +66,7 @@ export function buildReportFileName(
     period: { from: Date },
     extension: "pdf" | "csv",
 ): string {
-    const yyyy = period.from.toLocaleDateString("en-CA", { timeZone: SP_TZ }).slice(0, 7)
+    const yyyy = period.from.toLocaleDateString("en-CA", { timeZone: APP_TIMEZONE }).slice(0, 7)
     return `lumitrack-relatorio-${type.toLowerCase()}-${yyyy}.${extension}`
 }
 

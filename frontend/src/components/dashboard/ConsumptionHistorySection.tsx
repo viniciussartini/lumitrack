@@ -6,15 +6,12 @@ import { ConsumptionChart } from "@/components/consumption/ConsumptionChart"
 import { useConsumption } from "@/hooks/queries/useConsumption"
 import { useMeterByTarget } from "@/hooks/queries/useMeters"
 import { latestRange, resolveMonthlyHistoryWindow } from "@/lib/consumptionWindow"
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 interface ConsumptionHistorySectionProps {
     propertyId: string
     propertyName: string
 }
-
-// Teto do backend (`paginationQuerySchema`, pageSize máx. 31) — cobre o
-// pior caso de "todos os dias de um mês de 31 dias".
-const MONTHLY_HISTORY_PAGE_SIZE = 31
 
 /**
  * "Histórico de consumo" — bloco `isDashboard` do handoff (seção HISTORY),
@@ -56,7 +53,7 @@ export const ConsumptionHistorySection = ({
         hasMeter ? propertyId : undefined,
         range === "month" ? "day" : "month",
         1,
-        range === "month" ? MONTHLY_HISTORY_PAGE_SIZE : range,
+        range === "month" ? MAX_PAGE_SIZE : range,
         range === "month"
             ? { from: monthlyWindow.from, to: monthlyWindow.to, order: "asc" }
             : latestRange("month", range),

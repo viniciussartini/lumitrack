@@ -1,4 +1,5 @@
 import { Prisma } from "@/generated/prisma/client.js"
+import { APP_TIMEZONE } from "@/shared/time/appTimezone.js"
 
 // `("minuteStart" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo'` é o
 // idioma padrão do Postgres para converter um timestamp SEM fuso (a coluna
@@ -13,7 +14,9 @@ import { Prisma } from "@/generated/prisma/client.js"
 // — os dois agregam `meter_readings` por `date_trunc`, só a unidade e as
 // colunas somadas mudam.
 export function localTsExpr(): Prisma.Sql {
-    return Prisma.sql`(("minuteStart" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo')`
+    // `raw` e não parâmetro: a mesma expressão se repete no SELECT e no GROUP BY,
+    // e com dois parâmetros o Postgres não as reconhece como iguais.
+    return Prisma.sql`(("minuteStart" AT TIME ZONE 'UTC') AT TIME ZONE ${Prisma.raw(`'${APP_TIMEZONE}'`)})`
 }
 
 export function rangeFilter(from: Date | undefined, to: Date | undefined): Prisma.Sql {

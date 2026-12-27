@@ -43,8 +43,7 @@ import { resolveOwnedRootProperty } from "@/shared/targetResolution.js"
 import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { DAY_MS } from "@/shared/time/durations.js"
 
 // Teto do arquivo gerado — o conteúdo mora no banco (ADR-0023), então um
 // relatório fora do esperado precisa falhar em vez de inflar a tabela.

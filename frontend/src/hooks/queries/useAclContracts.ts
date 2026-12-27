@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { aclContractService } from "@/services/acl-contract.service"
 import { queryKeys } from "@/lib/queryClient"
-
-// Teto de `pageSize` aceito pelo backend (`shared/pagination.ts`, `.max(31)`)
-// — usado aqui pra trazer o histórico inteiro de contratos de uma
-// propriedade numa página só, já que nenhuma propriedade real tem dezenas
-// de contratos ACL. Não é um número arbitrário: é o maior valor que a API aceita.
-const ACL_CONTRACTS_PAGE_SIZE = 31
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 /**
  * Contratos ACL de uma propriedade, mais recente primeiro (ver
@@ -24,7 +19,8 @@ export const useAclContracts = (propertyId: string | undefined) =>
         queryFn: () =>
             aclContractService.listByProperty(propertyId!, {
                 page: 1,
-                pageSize: ACL_CONTRACTS_PAGE_SIZE,
+                // O histórico inteiro cabe numa página: nenhuma propriedade tem dezenas de contratos.
+                pageSize: MAX_PAGE_SIZE,
             }),
         enabled: Boolean(propertyId),
     })

@@ -37,6 +37,8 @@ O exemplo (`.env.example`) usa `http://localhost:5173` em `CORS_ORIGIN` e `FRONT
 
 ## Sessão
 
+Os três prazos aceitam um número inteiro seguido de `s`, `m`, `h` ou `d` (`30m`, `7d`). Outro formato, como `1w` ou `3600`, impede a API de subir.
+
 | Variável | Padrão |
 | --- | --- |
 | `JWT_WEB_EXPIRES_IN` | `1h` |

@@ -1,6 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+    type ReactNode,
+    useRef,
+} from "react"
 import { useQueryClient, type QueryClient } from "@tanstack/react-query"
-import { useNavigate, type NavigateFunction } from "react-router"
+import { useNavigate } from "react-router"
 import { toast } from "sonner"
 import { createAppStream, type AppStreamOptions, type ReadingPayload } from "@/lib/sse/appStream"
 import { useAuth } from "@/contexts/AuthContext"
@@ -40,7 +48,7 @@ interface RealtimeProviderProps {
 
 interface StreamHandlerDeps {
     queryClient: QueryClient
-    navigate: NavigateFunction
+    openPath: (path: string) => void
     setIsConnected: (value: boolean) => void
     setReadingsByMeterId: (
         updater: (prev: Record<string, ReadingPayload>) => Record<string, ReadingPayload>,
@@ -54,7 +62,7 @@ interface StreamHandlerDeps {
  */
 const buildStreamHandlers = ({
     queryClient,
-    navigate,
+    openPath,
     setIsConnected,
     setReadingsByMeterId,
 }: StreamHandlerDeps): AppStreamOptions => ({
@@ -98,7 +106,7 @@ const buildStreamHandlers = ({
             duration: 10_000,
             action: {
                 label: "Ver",
-                onClick: () => void navigate(notification.targetPath),
+                onClick: () => openPath(notification.targetPath),
             },
         })
     },
@@ -145,15 +153,29 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
     const navigate = useNavigate()
     const [readingsByMeterId, setReadingsByMeterId] = useState<Record<string, ReadingPayload>>({})
     const [isConnected, setIsConnected] = useState(false)
+    // A conexão depende de quem está logado, não do objeto `user`: atualizar o
+    // perfil não pode derrubar e reabrir o stream.
+    const userId = user?.id
+    // O `navigate` muda a cada troca de página, e o stream só precisa do atual
+    // quando alguém clica num aviso.
+    const navigateRef = useRef(navigate)
+    useEffect(() => {
+        navigateRef.current = navigate
+    }, [navigate])
 
     useEffect(() => {
         // Nada a fazer sem sessão — `isConnected` já começa `false`
         // (useState inicial) e, se veio de uma sessão conectada, o cleanup
         // do efeito anterior (abaixo) já zerou antes deste corpo rodar.
-        if (!isAuthenticated || !user) return
+        if (!isAuthenticated || !userId) return
 
         const cleanup = createAppStream(
-            buildStreamHandlers({ queryClient, navigate, setIsConnected, setReadingsByMeterId }),
+            buildStreamHandlers({
+                queryClient,
+                openPath: (path) => void navigateRef.current(path),
+                setIsConnected,
+                setReadingsByMeterId,
+            }),
         )
 
         return () => {
@@ -161,8 +183,7 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
             setReadingsByMeterId({})
             setIsConnected(false)
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.id, isAuthenticated])
+    }, [userId, isAuthenticated, queryClient])
 
     // Memoização explícita, não deixada por conta do React Compiler: os dois
     // objetos de `value` são recriados a cada render de `RealtimeProvider`

@@ -127,6 +127,19 @@ describe("envSchema — JWT_WEB_EXPIRES_IN (issue #215)", () => {
     })
 })
 
+describe.each(["JWT_WEB_EXPIRES_IN", "MOBILE_TOKEN_EXPIRES_IN", "JWT_REFRESH_EXPIRES_IN"])(
+    "envSchema — formato de %s",
+    (name) => {
+        it.each(["7 d", "1w", "0m", ""])("rejeita %j", (value) => {
+            expect(envSchema.safeParse({ ...baseValidEnv, [name]: value }).success).toBe(false)
+        })
+
+        it("aceita um número seguido de s, m, h ou d", () => {
+            expect(envSchema.safeParse({ ...baseValidEnv, [name]: "45m" }).success).toBe(true)
+        })
+    },
+)
+
 describe("envSchema — REGISTRATION_ENABLED default fail-closed (ADR-0014)", () => {
     it("aplica default `false` quando ausente — nenhum ambiente que esqueça de configurar nasce com cadastro aberto", () => {
         const result = envSchema.safeParse(baseValidEnv)

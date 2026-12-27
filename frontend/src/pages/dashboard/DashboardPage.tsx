@@ -14,6 +14,7 @@ import { PropertyComparisonSection } from "@/components/dashboard/PropertyCompar
 import { EmptyState } from "@/components/ui/EmptyState"
 import { Button } from "@/components/ui/Button"
 import type { Property } from "@/types/property.types"
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 /**
  * Painel (`/dashboard`) — bloco `isDashboard` do
@@ -41,17 +42,12 @@ import type { Property } from "@/types/property.types"
  *
  * Cardinalidade assumida: pequena quantidade de propriedades por usuário
  * (sem paginação de UI no seletor) — mesmo precedente de
- * `ReportsPage`/`useDistributors(1,31)`. `pageSize` respeita o teto de 31
- * do `paginationQuerySchema` compartilhado (`backend/src/shared/pagination.ts`);
- * um valor maior (ex.: 50, usado por engano antes) é rejeitado com 422 pelo
- * backend em qualquer conta autenticada — não é validação client-side, é o
- * schema do servidor. Usuários com mais de 31 propriedades não veriam as
- * demais no seletor (mesma ressalva já aceita em `ReportsPage`).
+ * `ReportsPage`. O backend recusa com 422 um `pageSize` acima de
+ * `MAX_PAGE_SIZE`, então quem tiver mais propriedades que isso não vê as demais
+ * no seletor (mesma ressalva já aceita em `ReportsPage`).
  */
-const PROPERTIES_PAGE_SIZE = 31
-
 export const DashboardPage = () => {
-    const propertiesQuery = useProperties(1, PROPERTIES_PAGE_SIZE)
+    const propertiesQuery = useProperties(1, MAX_PAGE_SIZE)
 
     const properties = propertiesQuery.data?.items
     const { selectedId, selectedProperty, selectProperty } = usePropertySelection(properties)

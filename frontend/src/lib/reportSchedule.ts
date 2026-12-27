@@ -7,8 +7,8 @@ import type {
     ReportScheduleInput,
     ReportType,
 } from "@/types/report.types"
-
-const SAO_PAULO_TZ = "America/Sao_Paulo"
+import { DAY_MS } from "@/lib/durations"
+import { APP_TIMEZONE } from "@/lib/timezone"
 
 /** Espelham os tetos do backend, para o usuário ver o motivo antes de enviar. */
 export const MAX_RECIPIENTS = 10
@@ -193,9 +193,9 @@ export function describePeriodicity(frequency: ReportFrequency, sendDay: number 
 /** "10/07/2026 às 06:00", na hora de São Paulo. */
 export function formatNextRun(nextRunAt: string): string {
     const instant = new Date(nextRunAt)
-    const date = instant.toLocaleDateString("pt-BR", { timeZone: SAO_PAULO_TZ })
+    const date = instant.toLocaleDateString("pt-BR", { timeZone: APP_TIMEZONE })
     const time = instant.toLocaleTimeString("pt-BR", {
-        timeZone: SAO_PAULO_TZ,
+        timeZone: APP_TIMEZONE,
         hour: "2-digit",
         minute: "2-digit",
     })
@@ -230,8 +230,6 @@ export function describeSchedule(
 
 /** Janela, em dias, dos envios mostrados na tela de Relatórios. */
 export const UPCOMING_WINDOW_DAYS = 15
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * Configurações ativas com envio previsto nos próximos {@link UPCOMING_WINDOW_DAYS}

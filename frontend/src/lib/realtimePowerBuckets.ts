@@ -1,4 +1,4 @@
-const MINUTE_MS = 60_000
+import { MINUTE_MS } from "@/lib/durations"
 
 // Brasil aboliu o horário de verão em 2019 — America/Sao_Paulo é UTC-3 fixo,
 // sem variação sazonal. Um deslocamento constante é seguro (não precisa de

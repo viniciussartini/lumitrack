@@ -182,3 +182,21 @@
   - Três testes novos conferem o que é enviado depois de voltar atrás entre grupo, modalidade e ambiente de contratação, escritos antes da divisão.
 - **Decisão:** sem mudança de comportamento nem de marcação. Testes de componente e o `properties.spec.ts` passaram antes e depois.
 - **Pendências:** nenhuma. Os outros arquivos com exceção de teto seguem no escopo do #530.
+
+## 2026-12-27 — Cores, constantes e tipos soltos, e testes dos utilitários de segurança
+
+- **Tipo:** refactor (com uma validação nova no boot)
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #554
+- **O que mudou:**
+  - As cores escritas direto no código viraram tokens em `industry.css`, fixos nos dois temas. A trava de hex do ESLint passa a valer em todos os arquivos; os que ainda têm espaçamento fora da escala liberam só esse seletor.
+  - `APP_TIMEZONE` e as durações (`DAY_MS` e afins) ficam em um lugar de cada lado. O `31` das listagens virou `MAX_PAGE_SIZE`.
+  - Os dois `any` dos gráficos viraram `unknown[]`, o cast duplo da criação de usuário saiu e o `eslint-disable` do `RealtimeContext` foi removido.
+  - `parseJwtExpiry`, `hashToken` e os limitadores de requisição ganharam testes.
+- **Decisão:**
+  - `JWT_WEB_EXPIRES_IN`, `MOBILE_TOKEN_EXPIRES_IN` e `JWT_REFRESH_EXPIRES_IN` passam a ser conferidas no boot. Antes, um formato inválido virava 15 minutos sem aviso.
+  - O stream em tempo real depende do id do usuário, e a navegação é lida de um ref. Com `navigate` nas dependências, cada troca de página reabriria a conexão.
+  - O deslocamento fixo de `localTime.ts` ficou como está.
+  - As cores foram conferidas por captura de tela antes e depois, sem tolerância, em claro e escuro: nenhum pixel mudou.
+- **Para o deploy:** conferir o formato das três variáveis de prazo em cada ambiente antes de promover.
+- **Pendências:** três testes de `area.spec.ts` falharam na primeira rodada completa do e2e e passaram isolados e na segunda rodada (117 de 117).

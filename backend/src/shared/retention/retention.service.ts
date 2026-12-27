@@ -5,6 +5,7 @@ import type { AlertTriggerEventRepository } from "@/modules/alert/alert-trigger-
 import type { ReportRepository } from "@/modules/report/report.repository.js"
 import type { TariffFlagHistoryRepository } from "@/modules/tariff-flag/tariff-flag-history.repository.js"
 import { logger } from "@/shared/logger/logger.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "RetentionService" })
 
@@ -41,7 +42,7 @@ export type PurgeSummary = {
 }
 
 function daysAgo(days: number): Date {
-    return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    return new Date(Date.now() - days * DAY_MS)
 }
 
 export class RetentionService {

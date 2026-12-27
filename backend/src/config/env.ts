@@ -1,6 +1,15 @@
 import { z } from "zod"
 import "dotenv/config"
 import { isDatabaseTransportSecure } from "@/config/databaseTransport.js"
+import { JWT_EXPIRY_PATTERN } from "@/shared/time/parseJwtExpiry.js"
+
+// Um formato não reconhecido daria ao cookie e ao banco uma validade diferente
+// da que se quis configurar, então a aplicação não sobe com ele.
+const expiry = (fallback: string) =>
+    z
+        .string()
+        .regex(JWT_EXPIRY_PATTERN, "Use um número seguido de s, m, h ou d (ex.: 15m, 7d)")
+        .default(fallback)
 
 // Schema de validação das variáveis de ambiente.
 // Exportado (além de `env`) para permitir teste unitário do schema em
@@ -29,11 +38,11 @@ export const envSchema = z
         JWT_SECRET: z.string().min(32, { message: "JWT_SECRET deve ter ao menos 32 caracteres" }),
         // Render não define esta env var (fora do render.yaml) — o default
         // abaixo é o que efetivamente vale em produção.
-        JWT_WEB_EXPIRES_IN: z.string().default("1h"),
+        JWT_WEB_EXPIRES_IN: expiry("1h"),
         // Tokens MOBILE não tinham expiração por tempo (apenas revogação manual
         // via logout) — um token vazado tinha validade indefinida. Agora expiram
         // após um período mais longo que o WEB, adequado a sessões mobile.
-        MOBILE_TOKEN_EXPIRES_IN: z.string().default("90d"),
+        MOBILE_TOKEN_EXPIRES_IN: expiry("90d"),
 
         SMTP_HOST: z.string(),
         SMTP_PORT: z.coerce.number().default(587),
@@ -166,7 +175,7 @@ export const envSchema = z
 
         // Refresh token da sessão WEB (A06).
         // Canal MOBILE não usa refresh (token de 90 dias já cobre a UX).
-        JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+        JWT_REFRESH_EXPIRES_IN: expiry("7d"),
         // Janela de graça após rotação — tolera corrida entre abas do mesmo browser.
         REFRESH_TOKEN_GRACE_PERIOD_MS: z.coerce.number().default(5000),
         REFRESH_COOKIE_NAME: z.string().default("lumitrack_refresh"),

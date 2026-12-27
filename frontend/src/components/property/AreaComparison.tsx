@@ -1,9 +1,6 @@
 import { TargetComparison } from "@/components/consumption/TargetComparison"
 import { useAreas } from "@/hooks/queries/useAreas"
-
-// Teto do backend por página e, ao mesmo tempo, dentro do limite de ids do
-// resumo de consumo — todas as áreas de uma propriedade cabem numa página.
-const AREAS_PAGE_SIZE = 31
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 interface AreaComparisonProps {
     propertyId: string
@@ -11,7 +8,8 @@ interface AreaComparisonProps {
 
 /** "Comparação de áreas" da propriedade: consumo do mês de cada área com medidor. */
 export const AreaComparison = ({ propertyId }: AreaComparisonProps) => {
-    const areasQuery = useAreas(propertyId, 1, AREAS_PAGE_SIZE)
+    // Também cabe no limite de ids do resumo de consumo.
+    const areasQuery = useAreas(propertyId, 1, MAX_PAGE_SIZE)
 
     return (
         <TargetComparison

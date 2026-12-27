@@ -1,11 +1,10 @@
 import { fromSaoPauloLocal, toSaoPauloLocal } from "@/shared/time/localTime.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 export type ReportFrequency = "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "ANNUAL"
 
 /** Hora local de São Paulo em que todo envio automático sai. */
 export const SEND_HOUR_LOCAL = 6
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 // Meses (0 = janeiro) em que cada frequência de mês-base envia. Trimestre,
 // semestre e ano são de calendário, ancorados em janeiro — previsível e sem

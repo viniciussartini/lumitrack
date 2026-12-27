@@ -29,10 +29,10 @@ import { classifyPost } from "@/shared/tariff/tariffPost.js"
 import { getNationalHolidays } from "@/shared/time/holidays.js"
 import { toSaoPauloLocal, fromSaoPauloLocal } from "@/shared/time/localTime.js"
 import { logger } from "@/shared/logger/logger.js"
+import { MINUTE_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "DemandRollupScheduler" })
 
-const MINUTE_MS = 60 * 1000
 const WINDOW_SIZE_MINUTES = 15
 // Folga entre o minuto cheio e o disparo deste scheduler — dá tempo do
 // MinuteRollupScheduler (que dispara exatamente no :00) terminar o flush.
@@ -66,7 +66,7 @@ export class DemandRollupScheduler {
             void this.tick()
             this.flushTimer = setInterval(() => {
                 void this.tick()
-            }, 60_000)
+            }, MINUTE_MS)
         }, delay)
     }
 

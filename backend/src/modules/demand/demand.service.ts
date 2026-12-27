@@ -24,9 +24,8 @@ import { classifyPost, type PeakWindowConfig } from "@/shared/tariff/tariffPost.
 import { getNationalHolidays } from "@/shared/time/holidays.js"
 import { fromSaoPauloLocal, toSaoPauloLocal } from "@/shared/time/localTime.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
+import { DAY_MS, MINUTE_MS } from "@/shared/time/durations.js"
 
-const MINUTE_MS = 60 * 1000
-const DAY_MS = 24 * 60 * MINUTE_MS
 const WINDOW_MINUTES = 15
 
 export type DemandOverviewPoint = {
