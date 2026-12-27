@@ -237,3 +237,18 @@
   - Os dois textos foram revisados com o `humanizer`.
 - **Decisão:** a retenção das cópias do banco de staging fica anotada como não conferida, porque segue o plano do provedor.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Ajustes da revisão do PR #678
+
+- **Tipo:** fix
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #665
+- **O que mudou:**
+  - O stream do frontend trata o 429 como passageiro e tenta de novo em 30 s, na mesma origem e entre origens.
+  - A saúde da ingestão conta o silêncio a partir do mais recente entre a última gravação e o início do monitoramento.
+  - A falha ao encerrar um medidor excluído não impede o descarte dos demais.
+  - A conexão MQTT sem TLS recusa, também nas reconexões, o nome que passar a resolver para fora da allowlist (ADR-0029).
+  - DEPLOY.md: o passo do `git pull` manda conferir o `deploy/.last-deployed-sha`, e o build manual do frontend usa a imagem por digest.
+  - O lote do expurgo de leituras usa a constante `DAY_MS`.
+- **Para o deploy:** nada além do que a descrição do PR já traz.
+- **Pendências:** nenhuma.

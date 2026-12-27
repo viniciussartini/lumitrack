@@ -307,4 +307,22 @@ describe("validação do destino a cada conexão", () => {
     it("o lookup falha para destino interno", async () => {
         await expect(lookup("127.0.0.1", true)).rejects.toThrow("endereço interno")
     })
+
+    it("quando exige destino interno, recusa o nome que passou a apontar para fora", async () => {
+        const addresses = ["192.168.1.10", "93.184.216.34"]
+        const validated = createValidatedLookup(
+            "192.168.0.0/16",
+            () => Promise.resolve([addresses.shift()!]),
+            { requireInternal: true },
+        )
+        const resolve = () =>
+            new Promise((done, fail) => {
+                validated("broker.example", { all: false }, (error, address) =>
+                    error ? fail(error) : done(address),
+                )
+            })
+
+        await expect(resolve()).resolves.toBe("192.168.1.10")
+        await expect(resolve()).rejects.toThrow("rede permitida")
+    })
 })

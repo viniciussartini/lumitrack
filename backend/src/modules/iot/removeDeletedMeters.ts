@@ -1,3 +1,7 @@
+import { logger } from "@/shared/logger/logger.js"
+
+const log = logger.child({ module: "removeDeletedMeters" })
+
 /** Peças do worker IoT que guardam estado por medidor. */
 export interface MeterCleanupDeps {
     manager: { monitoredIds(): string[]; stop(meterId: string): Promise<void> }
@@ -24,7 +28,12 @@ export async function removeDeletedMeters(deps: MeterCleanupDeps): Promise<strin
 
     for (const meterId of removed) {
         // A conexão cai antes do descarte, para não reabastecer o buffer.
-        await manager.stop(meterId)
+        try {
+            await manager.stop(meterId)
+        } catch (err) {
+            // A falha de um não pode deixar os demais conectados.
+            log.error({ meterId, err }, "Falha ao encerrar a conexão do medidor excluído")
+        }
         processor.forget(meterId)
         alertEvaluator.forgetMeter(meterId)
     }

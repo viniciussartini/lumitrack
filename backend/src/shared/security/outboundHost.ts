@@ -160,6 +160,10 @@ export async function checkOutboundHost(
     return { allowed: true, internal }
 }
 
+export interface ValidatedDestinationOptions {
+    requireInternal?: boolean
+}
+
 /**
  * Diz se o destino depende de uma resolução de DNS que pode mudar depois de
  * validada. IP literal não muda, e nome listado pelo operador é confiado.
@@ -179,6 +183,8 @@ export function needsDnsValidation(host: string, allowlistRaw: string | undefine
  * @param host - Nome que passa por {@link needsDnsValidation}.
  * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
  * @param resolveFn - Resolução de DNS.
+ * @param options - `requireInternal` recusa endereço fora da allowlist, para
+ * a conexão que não pode sair para a rede pública.
  * @returns Os endereços validados, na ordem da resolução.
  * @throws {Error} Destino proibido ou que não resolve.
  */
@@ -186,6 +192,7 @@ export async function resolveValidatedAddresses(
     host: string,
     allowlistRaw: string | undefined,
     resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
+    { requireInternal = false }: ValidatedDestinationOptions = {},
 ): Promise<[string, ...string[]]> {
     let addresses: string[] = []
     const result = await checkOutboundHost(host, null, allowlistRaw, async (name) => {
@@ -197,6 +204,9 @@ export async function resolveValidatedAddresses(
     if (!result.allowed || first === undefined) {
         throw new Error(result.reason ?? `Não foi possível resolver o host "${host}"`)
     }
+    if (requireInternal && !result.internal) {
+        throw new Error(`Destino "${host}" saiu da rede permitida para conexão sem TLS`)
+    }
     return [first, ...others]
 }
 
@@ -206,13 +216,15 @@ export async function resolveValidatedAddresses(
  *
  * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
  * @param resolveFn - Resolução de DNS.
+ * @param options - As mesmas de {@link resolveValidatedAddresses}.
  */
 export function createValidatedLookup(
     allowlistRaw: string | undefined,
     resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
+    destination: ValidatedDestinationOptions = {},
 ): LookupFunction {
     return (hostname, options, callback) => {
-        resolveValidatedAddresses(hostname, allowlistRaw, resolveFn).then(
+        resolveValidatedAddresses(hostname, allowlistRaw, resolveFn, destination).then(
             (addresses) => {
                 const records = addresses.map((address) => ({
                     address,

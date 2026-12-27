@@ -88,9 +88,15 @@ function withValidatedHost<T extends { host: string; resolveHost?: () => Promise
     return config
 }
 
-function withValidatedLookup<T extends { host: string; lookup?: LookupFunction }>(config: T): T {
+// Sem cifra, o nome só pode resolver para a rede da allowlist, também nas
+// reconexões.
+function withValidatedLookup<T extends { host: string; tls?: boolean; lookup?: LookupFunction }>(
+    config: T,
+): T {
     if (needsDnsValidation(config.host, env.IOT_ALLOWED_HOSTS)) {
-        config.lookup = createValidatedLookup(env.IOT_ALLOWED_HOSTS)
+        config.lookup = createValidatedLookup(env.IOT_ALLOWED_HOSTS, undefined, {
+            requireInternal: !config.tls,
+        })
     }
     return config
 }
@@ -228,6 +234,7 @@ export class IoTConnectionManager {
     private readonly connections = new Map<string, IConnection>()
     private readonly pending = new Map<string, PendingConnection>()
     private dataHandler: ((meterId: string, data: Record<string, unknown>) => void) | null = null
+    private firstMonitoredAt: Date | null = null
 
     private static instance: IoTConnectionManager | null = null
     private constructor() {}
@@ -279,6 +286,7 @@ export class IoTConnectionManager {
             return
         }
 
+        if (this.monitoredCount() === 0) this.firstMonitoredAt = new Date()
         const attempt: PendingConnection = { cancelled: false }
         this.pending.set(meterId, attempt)
 
@@ -401,6 +409,11 @@ export class IoTConnectionManager {
     /** Medidores dos quais se espera leitura: os conectados e os que ainda tentam conectar. */
     monitoredCount(): number {
         return this.connections.size + this.pending.size
+    }
+
+    /** Desde quando há medidor monitorado sem interrupção; null se não há nenhum. */
+    get monitoringSince(): Date | null {
+        return this.monitoredCount() > 0 ? this.firstMonitoredAt : null
     }
 
     async stopAll(): Promise<void> {

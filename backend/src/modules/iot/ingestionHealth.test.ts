@@ -5,7 +5,7 @@ const startedAt = new Date("2026-01-15T12:00:00.000Z")
 const after = (seconds: number) => new Date(startedAt.getTime() + seconds * 1000)
 
 const base = {
-    startedAt,
+    monitoringSince: startedAt,
     lastPersistedAt: null,
     monitoredMeters: 11,
     staleAfterSeconds: 300,
@@ -42,6 +42,17 @@ describe("evaluateIngestionHealth", () => {
         const health = evaluateIngestionHealth({ ...base, now: after(301) })
 
         expect(health).toEqual({ status: "degraded", lastReadingAgeSeconds: null })
+    })
+
+    it("dá o prazo inteiro ao medidor que aparece depois de um período sem nenhum", () => {
+        const health = evaluateIngestionHealth({
+            ...base,
+            monitoringSince: after(3600),
+            lastPersistedAt: after(100),
+            now: after(3660),
+        })
+
+        expect(health).toEqual({ status: "ok", lastReadingAgeSeconds: 3560 })
     })
 
     it("está ok sem nenhum medidor do qual esperar leitura", () => {

@@ -47,6 +47,7 @@ async function fetchTicketUrl(signal: AbortSignal): Promise<string> {
         headers: csrfToken ? { "X-CSRF-Token": csrfToken } : undefined,
     })
     if (!response.ok) {
+        if (response.status === TOO_MANY_REQUESTS) throw new StreamLimitError()
         throw new Error(`Falha ao obter ticket do stream: HTTP ${response.status}`)
     }
     const body = (await response.json()) as { data: { ticket: string } }
@@ -54,6 +55,17 @@ async function fetchTicketUrl(signal: AbortSignal): Promise<string> {
 }
 
 const RECONNECT_DELAY_MS = 2000
+// Insistir depressa contra um 429 só consome o limite de requisições.
+const LIMITED_RECONNECT_DELAY_MS = 30_000
+const TOO_MANY_REQUESTS = 429
+
+/** Limite de streams ou de requisições atingido: passageiro, pede mais espera. */
+class StreamLimitError extends Error {
+    constructor() {
+        super(`SSE failed to open: HTTP ${TOO_MANY_REQUESTS}`)
+        this.name = "StreamLimitError"
+    }
+}
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
     return new Promise((resolve) => {
@@ -140,8 +152,8 @@ export interface AppStreamOptions {
     onNotification?: (payload: Notification) => void
     /**
      * Erros de parsing/conexão. NÃO fatal por padrão — a lib reconecta
-     * sozinha (backoff automático), exceto quando o erro é FatalStreamError
-     * (401/content-type inválido).
+     * sozinha, exceto quando o erro é FatalStreamError (401 ou content-type
+     * inválido).
      */
     onError?: (error: unknown) => void
     onOpen?: () => void
@@ -218,6 +230,7 @@ function buildHandlers(options: AppStreamOptions): StreamHandlers {
                 onOpen?.()
                 return
             }
+            if (response.status === TOO_MANY_REQUESTS) throw new StreamLimitError()
             throw new FatalStreamError(`SSE failed to open: HTTP ${response.status}`)
         },
     }
@@ -242,6 +255,8 @@ function connectSameOrigin(
             if (err instanceof FatalStreamError) {
                 throw err
             }
+            // undefined mantém o intervalo padrão da biblioteca.
+            return err instanceof StreamLimitError ? LIMITED_RECONNECT_DELAY_MS : undefined
         },
     }).catch((err) => {
         if (controller.signal.aborted) return
@@ -262,6 +277,7 @@ async function connectCrossOrigin(
     onError: ((error: unknown) => void) | undefined,
 ): Promise<void> {
     while (!controller.signal.aborted) {
+        let delay = RECONNECT_DELAY_MS
         try {
             const url = await fetchTicketUrl(controller.signal)
             if (controller.signal.aborted) return
@@ -279,10 +295,11 @@ async function connectCrossOrigin(
         } catch (err) {
             if (controller.signal.aborted) return
             onError?.(err)
+            if (err instanceof StreamLimitError) delay = LIMITED_RECONNECT_DELAY_MS
         }
 
         if (controller.signal.aborted) return
-        await wait(RECONNECT_DELAY_MS, controller.signal)
+        await wait(delay, controller.signal)
     }
 }
 

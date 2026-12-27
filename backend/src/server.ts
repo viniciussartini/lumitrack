@@ -200,7 +200,6 @@ reportScheduleScheduler.start()
  * processor e userEventHub atravessam a fronteira server→app: a rota SSE
  * (/api/iot/stream) só é montada quando ambos estão presentes.
  */
-const startedAt = new Date()
 const app = createApp({
     processor,
     userEventHub,
@@ -209,7 +208,7 @@ const app = createApp({
     ingestionHealth: () =>
         evaluateIngestionHealth({
             now: new Date(),
-            startedAt,
+            monitoringSince: manager.monitoringSince,
             lastPersistedAt: scheduler.lastPersistedAt,
             monitoredMeters: manager.monitoredCount(),
             staleAfterSeconds: env.INGESTION_STALE_AFTER_SECONDS,

@@ -120,6 +120,25 @@ async function seedMonitoredMeter() {
     }
 }
 
+describe("falha ao encerrar uma conexão", () => {
+    it("descarta o estado de todos os medidores excluídos mesmo assim", async () => {
+        const forgotten: string[] = []
+
+        await removeDeletedMeters({
+            manager: {
+                monitoredIds: () => ["a", "b"],
+                stop: (id) =>
+                    id === "a" ? Promise.reject(new Error("socket preso")) : Promise.resolve(),
+            },
+            processor: { bufferedMeterIds: () => [], forget: (id) => void forgotten.push(id) },
+            meterRepository: { findExistingIds: () => Promise.resolve([]) },
+            alertEvaluator: { forgetMeter: () => {} },
+        })
+
+        expect(forgotten).toEqual(["a", "b"])
+    })
+})
+
 describe("medidor removido pela exclusão", () => {
     it.each(["imóvel", "área", "dispositivo", "conta", "medidor"] as const)(
         "excluir %s encerra a conexão e descarta o que estava em memória",

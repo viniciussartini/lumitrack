@@ -11,6 +11,7 @@ import type {
 import type { SeriesBucketValues } from "@/modules/meter/meter-reading-series-window.js"
 import { localTsExpr, rangeFilter } from "@/shared/database/timeBucket.js"
 import { withPurgeTimeout } from "@/shared/database/withPurgeTimeout.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 // Nomes das 22 colunas de grandezas por fase (ADR-0022) — usados para gerar
 // as cláusulas SQL do upsert abaixo em vez de escrevê-las 22 vezes à mão.
@@ -161,7 +162,7 @@ export type MeterReadingBucket = {
 }
 
 // Intervalo de leituras apagado por transação no expurgo.
-const PURGE_BATCH_WINDOW_MS = 24 * 60 * 60 * 1000
+const PURGE_BATCH_WINDOW_MS = DAY_MS
 
 /**
  * Persistência das leituras minuto a minuto (MeterReading). Deliberadamente

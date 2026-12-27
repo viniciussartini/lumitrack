@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
-import { checkOutboundHost } from "@/shared/security/outboundHost.js"
+import { checkOutboundHost, createValidatedLookup } from "@/shared/security/outboundHost.js"
 
 const created = vi.hoisted(() => ({ tls: [] as unknown[] }))
 
@@ -18,6 +18,7 @@ vi.mock("@/modules/iot/iot-worker/protocols/MqttConnection.js", () => ({
 vi.mock("@/shared/security/outboundHost.js", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/shared/security/outboundHost.js")>()),
     checkOutboundHost: vi.fn(),
+    createValidatedLookup: vi.fn(),
 }))
 
 describe("IoTConnectionManager — cifra da conexão MQTT", () => {
@@ -52,6 +53,34 @@ describe("IoTConnectionManager — cifra da conexão MQTT", () => {
             })
 
             expect(created.tls).toEqual([expected])
+            // Sem cifra, cada reconexão tem de continuar dentro da rede permitida.
+            expect(createValidatedLookup).toHaveBeenLastCalledWith(
+                process.env["IOT_ALLOWED_HOSTS"] || undefined,
+                undefined,
+                { requireInternal: !expected },
+            )
         },
     )
+
+    it("conta o monitoramento desde o primeiro medidor, e zera quando não sobra nenhum", async () => {
+        vi.mocked(checkOutboundHost).mockResolvedValue({ allowed: true, internal: true })
+        const config = {
+            protocol: "MQTT" as const,
+            host: "broker.example",
+            port: 1883,
+            topic: "medidor/teste",
+            address: null,
+            extra: null,
+        }
+        expect(manager.monitoringSince).toBeNull()
+
+        await manager.start({ ...config, meterId: "primeiro" })
+        const since = manager.monitoringSince
+        await manager.start({ ...config, meterId: "segundo" })
+
+        expect(since).toBeInstanceOf(Date)
+        expect(manager.monitoringSince).toBe(since)
+        await manager.stopAll()
+        expect(manager.monitoringSince).toBeNull()
+    })
 })

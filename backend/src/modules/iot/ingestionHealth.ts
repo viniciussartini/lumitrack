@@ -7,7 +7,8 @@ export interface IngestionHealth {
 
 export interface IngestionHealthInput {
     now: Date
-    startedAt: Date
+    // Quando passou a haver medidor monitorado; null se não há nenhum.
+    monitoringSince: Date | null
     lastPersistedAt: Date | null
     monitoredMeters: number
     staleAfterSeconds: number
@@ -16,20 +17,27 @@ export interface IngestionHealthInput {
 /**
  * Diz se a ingestão está parada: há medidor do qual esperar leitura e nada é
  * gravado há mais que o limiar. Mede a gravação, e não a chegada, para também
- * acusar o caso em que a amostra chega e o banco a recusa. Antes da primeira
- * gravação, o prazo conta a partir do boot.
+ * acusar o caso em que a amostra chega e o banco a recusa. O silêncio conta a
+ * partir do mais recente entre a última gravação e o início do monitoramento,
+ * para um período sem medidores não valer como parada.
  */
 export function evaluateIngestionHealth({
     now,
-    startedAt,
+    monitoringSince,
     lastPersistedAt,
     monitoredMeters,
     staleAfterSeconds,
 }: IngestionHealthInput): IngestionHealth {
     const secondsSince = (instant: Date) => Math.floor((now.getTime() - instant.getTime()) / 1000)
 
-    const silentFor = secondsSince(lastPersistedAt ?? startedAt)
-    const stalled = monitoredMeters > 0 && silentFor > staleAfterSeconds
+    const expectedSince =
+        monitoringSince && lastPersistedAt && lastPersistedAt > monitoringSince
+            ? lastPersistedAt
+            : monitoringSince
+    const stalled =
+        monitoredMeters > 0 &&
+        expectedSince !== null &&
+        secondsSince(expectedSince) > staleAfterSeconds
 
     return {
         status: stalled ? "degraded" : "ok",
