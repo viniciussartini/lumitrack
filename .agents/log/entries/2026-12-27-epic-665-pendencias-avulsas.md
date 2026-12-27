@@ -48,3 +48,11 @@
 - **Correção fora do escopo:** o teto de `RETENTION_PURGE_STATEMENT_TIMEOUT_MS` não valia, porque o Prisma encerra a transação interativa em 5 s por padrão. Atingia todos os expurgos que usam `withPurgeTimeout`.
 - **Para o deploy:** nada.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Retenção do staging fica como está
+
+- **Tipo:** docs
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #565
+- **O que mudou:** a issue foi fechada sem alteração de configuração. O staging vai trocar de hospedagem depois das issues e dos épicos abertos, decisão registrada no roadmap.
+- **Pendências:** nenhuma.

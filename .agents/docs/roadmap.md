@@ -3804,3 +3804,13 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 **Para o deploy do épico:** reiniciar o Caddy e criar os monitores de ingestão (#445). Um medidor MQTT com broker público só volta a conectar quando o broker oferecer TLS (#540).
 
 **Ordem:** segue a do épico, a partir do armazenamento (#564, #565). A #669 fica para o fim.
+
+### Replanejamento de 2026-12-27 (#565 fechada; o staging vai mudar de hospedagem)
+
+**O que mudou:**
+
+- **#564** feita na branch do épico.
+- **Decisão do usuário:** depois das issues e dos épicos abertos, o staging sai do Render e do Neon e passa para servidor próprio.
+- **#565** fechada sem mudança, porque o limite de armazenamento que a motivou deixa de existir.
+
+**Quando a migração do staging for planejada:** ela pede ADR, já que substitui decisões de hospedagem, e atualização do `DEPLOY.md`, do ROPA e da política de privacidade.
