@@ -269,14 +269,13 @@ async function restoreIoTConnections(): Promise<void> {
 
         logger.info(`[Boot] Restaurando ${configs.length} conexão(ões) IoT...`)
 
-        const results = await Promise.allSettled(configs.map((config) => manager.start(config)))
+        // start() não rejeita: o que falhou fica em nova tentativa no manager.
+        await Promise.all(configs.map((config) => manager.start(config)))
 
-        const succeeded = results.filter((r) => r.status === "fulfilled").length
-        const failed = results.filter((r) => r.status === "rejected").length
         const skipped = skippedMeterIds.length
 
         logger.info(
-            `[Boot] Conexões restauradas: ${succeeded} ok, ${failed} falha(s)${skipped > 0 ? `, ${skipped} descartada(s) por credencial indecifrável` : ""}.`,
+            `[Boot] Conexões restauradas: ${manager.activeCount()} de ${configs.length}${skipped > 0 ? `, ${skipped} descartada(s) por credencial indecifrável` : ""}.`,
         )
     } catch (err) {
         // Falha na restauração não deve impedir o servidor de responder —

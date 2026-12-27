@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import { EventEmitter } from "events"
 import { MqttConnection } from "@/modules/iot/iot-worker/protocols/MqttConnection.js"
+import net from "net"
+import {
+    reserveFreePort,
+    startFakeMqttBroker,
+    type FakeMqttBroker,
+} from "@/shared/test/fakeMqttBroker.js"
 
 const baseConfig = {
     host: "127.0.0.1",
@@ -93,6 +99,7 @@ describe("MqttConnection", () => {
                 disconnecting: boolean
             }
             client.disconnecting = false
+            Object.assign(client, { options: { reconnectPeriod: 1000 } })
             client.end = vi.fn(() => {
                 client.disconnecting = true
             })
@@ -221,5 +228,73 @@ describe("MqttConnection", () => {
         }) as unknown as MessageHandlerHarness
 
         expect(() => connection._handleMessage(Buffer.from('{"voltage":1}'))).not.toThrow()
+    })
+
+    it("connect() rejeita quando o broker fecha a conexão sem responder ao CONNECT", async () => {
+        const server = net.createServer((socket) => socket.end())
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+        const { port } = server.address() as net.AddressInfo
+        let connections = 0
+        server.on("connection", () => (connections += 1))
+        const connection = new MqttConnection({ meterId: "meter-mqtt-close", ...baseConfig, port })
+
+        await expect(connection.connect()).rejects.toThrow("CONNACK")
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+
+        expect(connections).toBe(1)
+        server.close()
+    })
+
+    describe("reconexão depois de já ter conectado", () => {
+        const message = { topic: baseConfig.topic, payload: "{}" }
+        let broker: FakeMqttBroker | null = null
+
+        afterEach(async () => {
+            vi.doUnmock("mqtt")
+            await broker?.stop()
+            broker = null
+        })
+
+        it("disconnect() com o broker fora do ar encerra a reconexão", async () => {
+            const port = await reserveFreePort()
+            broker = await startFakeMqttBroker(port, message)
+            const connection = new MqttConnection({
+                meterId: "meter-mqtt-off",
+                ...baseConfig,
+                port,
+            })
+            await connection.connect()
+            await broker.stop()
+            await vi.waitFor(() => expect(connection.isConnected()).toBe(false))
+
+            await connection.disconnect()
+            broker = await startFakeMqttBroker(port, message)
+            await new Promise((resolve) => setTimeout(resolve, 2500))
+
+            expect(broker.connectionCount()).toBe(0)
+        })
+
+        it("dobra a espera a cada queda, até o teto, e volta a 1 s ao reconectar", async () => {
+            const client = Object.assign(new EventEmitter(), {
+                options: { reconnectPeriod: 1000 },
+                subscribe: vi.fn((_topic: string, cb: () => void) => cb()),
+                end: vi.fn(),
+            })
+            vi.doMock("mqtt", () => ({ connect: () => client }))
+            const connection = new MqttConnection({ meterId: "meter-mqtt-backoff", ...baseConfig })
+            const connectPromise = connection.connect()
+            await vi.waitFor(() => expect(client.listenerCount("connect")).toBe(1))
+            client.emit("connect")
+            await connectPromise
+
+            const periods = [1, 2, 3, 4, 5, 6].map(() => {
+                client.emit("close")
+                return client.options.reconnectPeriod
+            })
+            expect(periods).toEqual([2000, 4000, 8000, 16_000, 30_000, 30_000])
+
+            client.emit("connect")
+            expect(client.options.reconnectPeriod).toBe(1000)
+        })
     })
 })

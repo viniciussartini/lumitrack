@@ -29,6 +29,7 @@ import { logger } from "@/shared/logger/logger.js"
 import { checkOutboundHost } from "@/shared/security/outboundHost.js"
 import { env } from "@/config/env.js"
 import { connectionConfigSchema } from "@/modules/iot/iot-worker/connectionConfigSchema.js"
+import { scheduleReconnect } from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
 
 const log = logger.child({ module: "IoTManager" })
 import { MqttConnection } from "@/modules/iot/iot-worker/protocols/MqttConnection.js"
@@ -183,8 +184,15 @@ function createConnection(config: MeterConnectionConfig): IConnection {
     }
 }
 
+// Conexão ainda não estabelecida: enquanto existir, um start() repetido é
+// ignorado e stop() a cancela.
+interface PendingConnection {
+    cancelled: boolean
+}
+
 export class IoTConnectionManager {
     private readonly connections = new Map<string, IConnection>()
+    private readonly pending = new Map<string, PendingConnection>()
     private dataHandler: ((meterId: string, data: Record<string, unknown>) => void) | null = null
 
     private static instance: IoTConnectionManager | null = null
@@ -202,10 +210,10 @@ export class IoTConnectionManager {
     }
 
     // Revalida o destino (SSRF — A01) imediatamente antes de conectar,
-    // não só na escrita (MeterService.assertOutboundHostAllowed). `start()`
-    // é o único funil por onde toda conexão real passa: criação, restart via
-    // update E restauração no boot do servidor (server.ts, um Meter por
-    // Meter já existente no banco, validado só uma vez — potencialmente dias
+    // não só na escrita (MeterService.assertOutboundHostAllowed).
+    // `tryConnect()` é o funil de toda conexão aberta por este manager: criação,
+    // restart via update, novas tentativas E restauração no boot do servidor
+    // (server.ts, um Meter por Meter já existente no banco, validado só uma vez — potencialmente dias
     // ou meses atrás). Sem isso, um host cujo DNS aponte pra um endereço
     // interno DEPOIS da validação original (DNS rebinding) reconecta sem
     // checagem em todo restart do processo — a validação em `MeterService`
@@ -220,6 +228,10 @@ export class IoTConnectionManager {
         if (config.host === null || config.port === null) return true
 
         const result = await checkOutboundHost(config.host, config.port, env.IOT_ALLOWED_HOSTS)
+        // DNS ainda indisponível não é recusa de destino: vale tentar de novo.
+        if (result.unresolved) {
+            throw new Error(result.reason)
+        }
         if (!result.allowed) {
             log.error(
                 { meterId: config.meterId, host: config.host, reason: result.reason },
@@ -229,14 +241,74 @@ export class IoTConnectionManager {
         return result.allowed
     }
 
+    /**
+     * Conecta o medidor. Se a primeira tentativa falhar (broker ou dispositivo
+     * ainda fora do ar), agenda outras com espera crescente até conectar ou até
+     * stop(). Não rejeita em nenhum dos casos.
+     */
     async start(config: MeterConnectionConfig): Promise<void> {
-        if (this.connections.has(config.meterId)) {
-            log.info({ meterId: config.meterId }, "Já está conectado. Ignorando.")
+        const { meterId, protocol } = config
+        if (this.connections.has(meterId) || this.pending.has(meterId)) {
+            log.info({ meterId }, "Já está conectado ou conectando. Ignorando.")
             return
         }
 
-        if (!(await this.assertOutboundHostAllowed(config))) {
+        const attempt: PendingConnection = { cancelled: false }
+        this.pending.set(meterId, attempt)
+
+        try {
+            await this.tryConnect(config, attempt)
+        } catch (err) {
+            if (attempt.cancelled) return
+            log.error({ meterId, err }, "Falha ao conectar")
+
+            // PROFIBUS ainda não tem implementação: insistir só encheria o log.
+            if (protocol === "PROFIBUS") {
+                this.release(meterId, attempt)
+                return
+            }
+
+            scheduleReconnect({
+                meterId,
+                moduleTag: "IoTManager",
+                reconnect: () => this.tryConnect(config, attempt),
+                isStopped: () => attempt.cancelled,
+            })
+        }
+    }
+
+    // Uma tentativa. Rejeita quando vale tentar de novo; resolve quando não há
+    // mais o que fazer: conectou, foi cancelada ou foi recusada em definitivo.
+    private async tryConnect(
+        config: MeterConnectionConfig,
+        attempt: PendingConnection,
+    ): Promise<void> {
+        const connection = await this.buildConnection(config, attempt)
+        if (!connection || attempt.cancelled) {
+            this.release(config.meterId, attempt)
             return
+        }
+
+        await connection.connect()
+
+        // stop() pode ter chegado com o connect() em andamento.
+        if (attempt.cancelled) {
+            await connection.disconnect()
+            return
+        }
+
+        this.release(config.meterId, attempt)
+        this.connections.set(config.meterId, connection)
+        log.info({ meterId: config.meterId, protocol: config.protocol }, "Conectado")
+    }
+
+    // null = destino proibido ou config inválida, que nenhuma espera resolve.
+    private async buildConnection(
+        config: MeterConnectionConfig,
+        attempt: PendingConnection,
+    ): Promise<IConnection | null> {
+        if (!(await this.assertOutboundHostAllowed(config))) {
+            return null
         }
 
         let connection: IConnection
@@ -247,23 +319,33 @@ export class IoTConnectionManager {
                 { meterId: config.meterId, protocol: config.protocol, err },
                 "Config de conexão inválida — recusando iniciar",
             )
-            return
+            return null
         }
 
+        // Uma mensagem retida pelo broker pode chegar entre a assinatura e o
+        // disconnect() de uma tentativa cancelada.
         connection.onData((data) => {
-            this.dataHandler?.(config.meterId, data)
+            if (!attempt.cancelled) this.dataHandler?.(config.meterId, data)
         })
 
-        try {
-            await connection.connect()
-            this.connections.set(config.meterId, connection)
-            log.info({ meterId: config.meterId, protocol: config.protocol }, "Conectado")
-        } catch (err) {
-            log.error({ meterId: config.meterId, err }, "Falha ao conectar")
+        return connection
+    }
+
+    // Só remove a própria tentativa: depois de um restart() a entrada já é outra.
+    private release(meterId: string, attempt: PendingConnection): void {
+        if (this.pending.get(meterId) === attempt) {
+            this.pending.delete(meterId)
         }
     }
 
+    /** Desconecta o medidor e cancela a tentativa de conexão que estiver pendente. */
     async stop(meterId: string): Promise<void> {
+        const attempt = this.pending.get(meterId)
+        if (attempt) {
+            attempt.cancelled = true
+            this.pending.delete(meterId)
+        }
+
         const connection = this.connections.get(meterId)
 
         if (!connection) {
@@ -285,7 +367,7 @@ export class IoTConnectionManager {
     }
 
     async stopAll(): Promise<void> {
-        const meterIds = [...this.connections.keys()]
+        const meterIds = [...this.connections.keys(), ...this.pending.keys()]
         await Promise.allSettled(meterIds.map((id) => this.stop(id)))
         log.info("Todas as conexões encerradas.")
     }

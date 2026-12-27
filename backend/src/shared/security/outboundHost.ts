@@ -87,6 +87,9 @@ export async function resolveHostAddresses(host: string): Promise<string[]> {
 export interface OutboundHostCheckResult {
     allowed: boolean
     reason?: string
+    // true quando a recusa veio de o DNS não responder pelo host, o que pode
+    // ser passageiro, e não de um destino proibido.
+    unresolved?: boolean
 }
 
 // Ponto único de validação SSRF para destinos de saída de medidor —
@@ -118,11 +121,19 @@ export async function checkOutboundHost(
     try {
         addresses = await resolveFn(host)
     } catch {
-        return { allowed: false, reason: `Não foi possível resolver o host "${host}"` }
+        return {
+            allowed: false,
+            reason: `Não foi possível resolver o host "${host}"`,
+            unresolved: true,
+        }
     }
 
     if (addresses.length === 0) {
-        return { allowed: false, reason: `Não foi possível resolver o host "${host}"` }
+        return {
+            allowed: false,
+            reason: `Não foi possível resolver o host "${host}"`,
+            unresolved: true,
+        }
     }
 
     // Nega se QUALQUER endereço resolvido for inseguro — um DNS controlado
