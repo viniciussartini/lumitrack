@@ -103,7 +103,10 @@ export function createErrorHandler(
 
         // Erro inesperado (bug)
         // Em produção, nunca expõe detalhes internos. Em desenvolvimento, ajuda o debug.
-        log.error({ err, path: req.originalUrl, method: req.method }, "Erro inesperado")
+        log.error(
+            { err, path: req.originalUrl.split("?")[0], method: req.method },
+            "Erro inesperado",
+        )
 
         res.status(500).json({
             status: "error",

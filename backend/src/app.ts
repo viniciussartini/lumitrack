@@ -1,4 +1,5 @@
 import express, { type RequestHandler, type Express } from "express"
+import { serializeRequest } from "@/shared/logger/requestSerializer.js"
 import cors from "cors"
 import helmet from "helmet"
 import compression from "compression"
@@ -198,6 +199,7 @@ export function createApp(deps: AppDependencies = {}) {
     app.use(
         pinoHttp({
             logger: appLogger,
+            serializers: { req: serializeRequest },
             autoLogging: { ignore: (req) => isHealthCheck(req.url ?? "") },
             customLogLevel(_req, res, err) {
                 if (err || res.statusCode >= 500) return "error"

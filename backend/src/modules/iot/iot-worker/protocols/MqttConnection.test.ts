@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import { EventEmitter } from "events"
+import { createValidatedLookup } from "@/shared/security/outboundHost.js"
 import { MqttConnection } from "@/modules/iot/iot-worker/protocols/MqttConnection.js"
-import net from "net"
+import net, { type LookupFunction } from "net"
 import tls from "tls"
 import { generateSelfSignedCert } from "@/shared/test/selfSignedCert.js"
 import {
@@ -366,5 +367,54 @@ describe("MqttConnection com TLS", () => {
         // 0x16 abre um handshake TLS; um CONNECT do MQTT começaria com 0x10.
         expect(sent[0]).toBe(0x16)
         expect(sent.includes("senha-do-medidor")).toBe(false)
+    })
+})
+
+// O nome não existe no DNS: só conecta se o client usar o `lookup` recebido.
+describe("MqttConnection — resolução validada", () => {
+    const message = { topic: "medidor/teste", payload: '{"powerW":1}' }
+    const toLoopback = vi.fn<LookupFunction>((_hostname, options, callback) => {
+        if (options.all) callback(null, [{ address: "127.0.0.1", family: 4 }])
+        else callback(null, "127.0.0.1", 4)
+    })
+
+    it("sem TLS, conecta e reconecta passando pelo lookup", async () => {
+        const port = await reserveFreePort()
+        let broker = await startFakeMqttBroker(port, message)
+        const connection = new MqttConnection({
+            meterId: "meter-mqtt-lookup",
+            host: "broker.invalid",
+            port,
+            topic: message.topic,
+            lookup: toLoopback,
+        })
+
+        try {
+            await connection.connect()
+            expect(toLoopback).toHaveBeenCalledTimes(1)
+
+            await broker.stop()
+            broker = await startFakeMqttBroker(port, message)
+            await vi.waitFor(() => expect(broker.connectionCount()).toBeGreaterThan(0), {
+                timeout: 5000,
+            })
+            expect(toLoopback.mock.calls.length).toBeGreaterThan(1)
+        } finally {
+            await connection.disconnect()
+            await broker.stop()
+        }
+    })
+
+    it.each([false, true])("lookup que recusa impede a conexão (tls=%s)", async (tls) => {
+        const connection = new MqttConnection({
+            meterId: "meter-mqtt-lookup-recusa",
+            host: "broker.invalid",
+            port: 1,
+            topic: message.topic,
+            tls,
+            lookup: createValidatedLookup(undefined, async () => ["10.0.0.5"]),
+        })
+
+        await expect(connection.connect()).rejects.toThrow("endereço interno")
     })
 })

@@ -22,6 +22,8 @@ import http from "http"
 import type { AddressInfo } from "net"
 import { Router, type Response } from "express"
 import { createApp } from "@/app.js"
+import { createStreamTicketRateLimiter } from "@/shared/middlewares/rateLimiter.js"
+import { DEMO_RESIDENTIAL_EMAIL } from "@/shared/config/demoAccounts.js"
 import { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import {
@@ -906,5 +908,76 @@ describe("GET /api/iot/stream com ?ticket=", () => {
 
         const second = await openSseStreamWithTicket(ticket)
         expect(second.statusCode).toBe(401)
+    })
+})
+
+describe("limites do tempo real", () => {
+    async function openMany(token: string, count: number): Promise<http.IncomingMessage[]> {
+        const streams: http.IncomingMessage[] = []
+        for (let i = 0; i < count; i++) streams.push(await openSseStream(token))
+        return streams
+    }
+
+    it("recusa a sexta conexão simultânea da conta e libera a vaga ao fechar uma", async () => {
+        const { token } = await registerAndLogin()
+        const login = await request(app)
+            .post("/api/auth/login")
+            .send({ email: validUser.email, password: validUser.password, channel: "MOBILE" })
+        const otherSession = login.body.data.token as string
+        const streams = await openMany(token, 5)
+
+        try {
+            const refused = await openSseStream(otherSession)
+            expect(refused.statusCode).toBe(429)
+            refused.destroy()
+
+            streams.pop()?.destroy()
+            await vi.waitFor(async () => {
+                const stream = await openSseStream(token)
+                streams.push(stream)
+                expect(stream.statusCode).toBe(200)
+            })
+        } finally {
+            streams.forEach((stream) => stream.destroy())
+        }
+    })
+
+    it("conta por sessão na conta de demonstração, que é compartilhada", async () => {
+        const demo = { ...validUser, email: DEMO_RESIDENTIAL_EMAIL }
+        const { token } = await registerAndLogin(demo)
+        const login = await request(app)
+            .post("/api/auth/login")
+            .send({ email: demo.email, password: demo.password, channel: "MOBILE" })
+        const streams = await openMany(token, 5)
+
+        try {
+            const sameSession = await openSseStream(token)
+            const otherVisitor = await openSseStream(login.body.data.token as string)
+            streams.push(sameSession, otherVisitor)
+
+            expect(sameSession.statusCode).toBe(429)
+            expect(otherVisitor.statusCode).toBe(200)
+        } finally {
+            streams.forEach((stream) => stream.destroy())
+        }
+    })
+
+    it("limita a emissão de tickets por sessão", async () => {
+        const limited = createApp({ prismaClient: prismaHttpTest })
+        limited.use(
+            "/api/iot-limited",
+            iotStreamRoutes(authenticate, prismaHttpTest, processor, userEventHub, 200, {
+                ticketLimiter: createStreamTicketRateLimiter({ limit: 2, skip: () => false }),
+            }),
+        )
+        const { token } = await registerAndLogin()
+        const issue = () =>
+            request(limited)
+                .post("/api/iot-limited/stream-ticket")
+                .set("Authorization", `Bearer ${token}`)
+
+        expect((await issue()).status).toBe(201)
+        expect((await issue()).status).toBe(201)
+        expect((await issue()).status).toBe(429)
     })
 })

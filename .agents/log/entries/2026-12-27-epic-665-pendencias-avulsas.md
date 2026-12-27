@@ -83,3 +83,16 @@
 - **Decisão:** sem bloqueio de conta. O item continua aberto no `07`.
 - **Para o deploy:** tokens emitidos antes deixam de valer. A sessão web se renova pelo refresh token, e a mobile precisa de novo login.
 - **Pendências:** sugeridas, sem issue ainda: conferir senha contra lista de senhas vazadas e alinhar a política de senha ao `05` (mínimo de 15 caracteres sem MFA, sem regras de composição).
+
+## 2026-12-27 — Logs, tempo real e reconexão de medidores
+
+- **Tipo:** fix
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #547
+- **O que mudou:**
+  - O log de requisição não leva a query string, onde viajava o ticket do tempo real, e grava o IP mascarado.
+  - Cada conta mantém até 5 conexões de tempo real, e os tickets são limitados a 30 por minuto em cada sessão. Nas contas de demonstração o teto de conexões é por sessão.
+  - O destino do medidor é resolvido e validado a cada conexão, inclusive nas que o adaptador refaz sozinho. Nome listado em `IOT_ALLOWED_HOSTS` continua como estava.
+- **Decisão:** `trust proxy` fica em 1, que é o que a produção pede. A dúvida da issue era sobre o staging que vai ser desativado.
+- **Para o deploy:** nada.
+- **Pendências:** nenhuma.

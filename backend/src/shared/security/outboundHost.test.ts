@@ -1,3 +1,8 @@
+import {
+    createValidatedLookup,
+    needsDnsValidation,
+    resolveValidatedAddresses,
+} from "@/shared/security/outboundHost.js"
 import { describe, it, expect } from "vitest"
 import {
     isPortAllowed,
@@ -253,5 +258,53 @@ describe("checkOutboundHost — destino interno ou público", () => {
         const result = await checkOutboundHost("misto.example", 1883, "10.0.0.0/8", resolveFn)
 
         expect(result).toMatchObject({ allowed: true, internal: false })
+    })
+})
+
+describe("validação do destino a cada conexão", () => {
+    const resolvesTo =
+        (...addresses: string[]) =>
+        async () =>
+            addresses
+
+    it.each([
+        ["broker.exemplo.com", undefined, true],
+        ["203.0.113.10", undefined, false],
+        ["simulador", "simulador", false],
+    ])("needsDnsValidation(%s) com allowlist %s é %s", (host, allowlist, expected) => {
+        expect(needsDnsValidation(host, allowlist)).toBe(expected)
+    })
+
+    it("devolve os endereços quando todos são permitidos", async () => {
+        await expect(
+            resolveValidatedAddresses("broker", undefined, resolvesTo("93.184.216.34")),
+        ).resolves.toEqual(["93.184.216.34"])
+    })
+
+    it("recusa quando o nome passa a apontar para a rede interna", async () => {
+        await expect(
+            resolveValidatedAddresses("broker", undefined, resolvesTo("10.0.0.5")),
+        ).rejects.toThrow("endereço interno")
+    })
+
+    const lookup = (address: string, all: boolean) =>
+        new Promise((resolve, reject) => {
+            createValidatedLookup(undefined, resolvesTo(address))(
+                "broker",
+                { all },
+                (error, result, family) =>
+                    error ? reject(error) : resolve(all ? result : [result, family]),
+            )
+        })
+
+    it("o lookup entrega o endereço nos dois formatos que o Node pede", async () => {
+        await expect(lookup("93.184.216.34", false)).resolves.toEqual(["93.184.216.34", 4])
+        await expect(lookup("93.184.216.34", true)).resolves.toEqual([
+            { address: "93.184.216.34", family: 4 },
+        ])
+    })
+
+    it("o lookup falha para destino interno", async () => {
+        await expect(lookup("127.0.0.1", true)).rejects.toThrow("endereço interno")
     })
 })

@@ -16,6 +16,8 @@ import { cleanupThenReconnect } from "@/modules/iot/iot-worker/protocols/reconne
 export interface ProfinetConnectionConfig {
     meterId: string
     host: string
+    /** Endereço a discar, validado na hora; ausente quando o host não depende de DNS. */
+    resolveHost?: () => Promise<string>
     port?: number
     address: string // area de memoria da voltagem, ex: "DB1" (Data Block 1)
     currentAddress: string
@@ -57,6 +59,8 @@ export class ProfinetConnection implements IConnection {
 
         this.intentionallyDisconnected = false
 
+        const host = this.config.resolveHost ? await this.config.resolveHost() : this.config.host
+
         const S7 = await import("node-snap7").catch(() => {
             throw new Error(
                 `[Profinet] Pacote "node-snap7" nao encontrado. Execute: npm install node-snap7`,
@@ -74,18 +78,13 @@ export class ProfinetConnection implements IConnection {
         }
 
         await new Promise<void>((resolve, reject) => {
-            client.ConnectTo(
-                this.config.host,
-                this.config.rack ?? 0,
-                this.config.slot ?? 1,
-                (err) => {
-                    if (err) reject(err)
-                    else {
-                        this.connected = true
-                        resolve()
-                    }
-                },
-            )
+            client.ConnectTo(host, this.config.rack ?? 0, this.config.slot ?? 1, (err) => {
+                if (err) reject(err)
+                else {
+                    this.connected = true
+                    resolve()
+                }
+            })
         })
 
         this._startPolling()

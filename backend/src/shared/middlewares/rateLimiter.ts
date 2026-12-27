@@ -5,6 +5,7 @@ import rateLimit, {
 } from "express-rate-limit"
 import type { RequestHandler } from "express"
 import { env } from "@/config/env.js"
+import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 import { TooManyRequestsError } from "@/shared/errors/AppError.js"
 
 // Em ambiente de teste o rate limit é desabilitado por padrão para não
@@ -73,4 +74,22 @@ export function createAuthRateLimiters(
     target: RequestHandler = createAuthRateLimiter(),
 ): RequestHandler[] {
     return [ip, target]
+}
+
+const STREAM_TICKET_WINDOW_MS = 60_000
+const STREAM_TICKET_LIMIT = 30
+
+// Cada reconexão do tempo real pede um ticket novo; a chave é a sessão, para
+// os visitantes da conta de demonstração não dividirem a mesma cota.
+export function createStreamTicketRateLimiter(
+    overrides: Partial<Options> = {},
+): RateLimitRequestHandler {
+    return rateLimit({
+        windowMs: STREAM_TICKET_WINDOW_MS,
+        limit: STREAM_TICKET_LIMIT,
+        skip: skipInTest,
+        keyGenerator: (req) => (req as AuthenticatedRequest).user.sessionId,
+        ...sharedOptions,
+        ...overrides,
+    })
 }

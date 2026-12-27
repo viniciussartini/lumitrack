@@ -1,4 +1,5 @@
 import { promises as dns } from "dns"
+import type { LookupFunction } from "net"
 import ipaddr from "ipaddr.js"
 
 // Portas comumente associadas a serviços internos sensíveis (SSH, RDP,
@@ -157,4 +158,73 @@ export async function checkOutboundHost(
     }
 
     return { allowed: true, internal }
+}
+
+/**
+ * Diz se o destino depende de uma resolução de DNS que pode mudar depois de
+ * validada. IP literal não muda, e nome listado pelo operador é confiado.
+ *
+ * @param host - Host configurado no medidor.
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ */
+export function needsDnsValidation(host: string, allowlistRaw: string | undefined): boolean {
+    return !ipaddr.isValid(host) && !isHostAllowlisted(host, parseAllowlist(allowlistRaw))
+}
+
+/**
+ * Resolve o nome e recusa o conjunto se algum endereço for proibido. O
+ * resultado é o que deve ser discado: resolver de novo na hora de conectar
+ * abriria espaço para o nome passar a apontar para a rede interna.
+ *
+ * @param host - Nome que passa por {@link needsDnsValidation}.
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ * @param resolveFn - Resolução de DNS.
+ * @returns Os endereços validados, na ordem da resolução.
+ * @throws {Error} Destino proibido ou que não resolve.
+ */
+export async function resolveValidatedAddresses(
+    host: string,
+    allowlistRaw: string | undefined,
+    resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
+): Promise<[string, ...string[]]> {
+    let addresses: string[] = []
+    const result = await checkOutboundHost(host, null, allowlistRaw, async (name) => {
+        addresses = await resolveFn(name)
+        return addresses
+    })
+
+    const [first, ...others] = addresses
+    if (!result.allowed || first === undefined) {
+        throw new Error(result.reason ?? `Não foi possível resolver o host "${host}"`)
+    }
+    return [first, ...others]
+}
+
+/**
+ * `lookup` para `net`/`tls` que só entrega endereço validado. O nome continua
+ * sendo o da conexão, então o certificado segue conferido por ele.
+ *
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ * @param resolveFn - Resolução de DNS.
+ */
+export function createValidatedLookup(
+    allowlistRaw: string | undefined,
+    resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
+): LookupFunction {
+    return (hostname, options, callback) => {
+        resolveValidatedAddresses(hostname, allowlistRaw, resolveFn).then(
+            (addresses) => {
+                const records = addresses.map((address) => ({
+                    address,
+                    family: ipaddr.parse(address).kind() === "ipv6" ? 6 : 4,
+                }))
+                const [first] = records
+                if (options.all) callback(null, records)
+                else callback(null, first!.address, first!.family)
+            },
+            // O client MQTT só repassa erro de socket que traga `code`; sem ele, o
+            // motivo da recusa se perde.
+            (error: Error) => callback(Object.assign(error, { code: "EOUTBOUND" }), ""),
+        )
+    }
 }

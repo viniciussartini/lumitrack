@@ -31,7 +31,7 @@ Cada categoria de dado tem sua chave, para o vazamento de uma não expor as outr
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 | `SMTP_PORT` | `587` | Porta do servidor de e-mail |
 | `SMTP_SECURE` | `false` | `true` abre a conexão já em TLS (porta 465). Com `false`, usa STARTTLS se o servidor oferecer (porta 587) |
-| `IOT_ALLOWED_HOSTS` | vazio | Hosts ou faixas, separados por vírgula, que os medidores podem usar na rede local. Sem isso, só endereços públicos são aceitos |
+| `IOT_ALLOWED_HOSTS` | vazio | Hosts ou faixas, separados por vírgula, que os medidores podem usar na rede local. Sem isso, só endereços públicos são aceitos. Um nome listado aqui é confiado; os demais são resolvidos e conferidos a cada conexão |
 
 O exemplo (`.env.example`) usa `http://localhost:5173` em `CORS_ORIGIN` e `FRONTEND_URL`, a porta do frontend em desenvolvimento.
 

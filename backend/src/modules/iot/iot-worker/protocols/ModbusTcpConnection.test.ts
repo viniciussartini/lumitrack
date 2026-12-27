@@ -180,3 +180,38 @@ describe("ModbusTcpConnection", () => {
         })
     })
 })
+
+describe("ModbusTcpConnection — endereço validado", () => {
+    it("disca o endereço que resolveHost devolve, não o nome configurado", async () => {
+        const server = net.createServer()
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+        const resolveHost = vi.fn(async () => "127.0.0.1")
+        const connection = new ModbusTcpConnection({
+            ...baseConfig,
+            meterId: "meter-modbus-resolve",
+            host: "medidor.invalid",
+            port: (server.address() as net.AddressInfo).port,
+            resolveHost,
+        })
+
+        try {
+            await connection.connect()
+            expect(resolveHost).toHaveBeenCalledOnce()
+        } finally {
+            await connection.disconnect()
+            server.close()
+        }
+    })
+
+    it("não conecta quando resolveHost recusa o destino", async () => {
+        const connection = new ModbusTcpConnection({
+            ...baseConfig,
+            meterId: "meter-modbus-recusa",
+            resolveHost: async () => {
+                throw new Error("destino recusado")
+            },
+        })
+
+        await expect(connection.connect()).rejects.toThrow("destino recusado")
+    })
+})

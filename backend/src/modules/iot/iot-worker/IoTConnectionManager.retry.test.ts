@@ -24,7 +24,10 @@ vi.mock("@/modules/iot/iot-worker/protocols/MqttConnection.js", () => ({
     },
 }))
 
-vi.mock("@/shared/security/outboundHost.js", () => ({ checkOutboundHost: vi.fn() }))
+vi.mock("@/shared/security/outboundHost.js", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/shared/security/outboundHost.js")>()),
+    checkOutboundHost: vi.fn(),
+}))
 
 const meter = {
     meterId: "meter-retry",

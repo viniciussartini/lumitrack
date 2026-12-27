@@ -282,6 +282,8 @@ Tudo numa única máquina, orquestrado via Docker Compose (`docker-compose.yml` 
 
 Ver [ADR-0008](adr/0008-hospedagem-brasil-oracle-always-free.md) para o racional (por que máquina única, por que sem operador estrangeiro), [ADR-0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md) para a escolha do Uptime Kuma, [ADR-0015](adr/0015-monitor-externo-producao-vps.md) para a decisão de expor `/health` publicamente via Caddy, e [ADR-0017](adr/0017-simulador-rede-propria-docker-compose.md) para a rede própria do `simulator` (revisão da co-localização de rede da ADR-0008) — o Kuma monitora o backend por dentro (detecta o processo parar), o monitor externo monitora de fora (detecta a VM inteira cair, o que o Kuma sozinho não consegue).
 
+A API confia em um único proxy à frente dela (`trust proxy: 1`, em `backend/src/app.ts`), que aqui é o Caddy. É dele que saem o IP usado pelos limites de requisição e o da auditoria. Se entrar outro intermediário, como uma CDN, esse número precisa mudar junto.
+
 **Efeito colateral desta mudança:** `curl https://{$DOMAIN}/health` agora devolve o JSON do backend (`{"status":"ok",...}`), não mais o HTML do SPA — o `Caddyfile` passou a rotear `/health` explicitamente (antes só roteava `/api/*`, e `/health` caía no fallback do SPA). Aplicar em produção exige o mesmo procedimento de sempre para mudança de `Caddyfile` (deploy + `docker compose restart caddy` ou equivalente) e, do lado do usuário, criar o monitor externo (ex.: UptimeRobot) apontando para essa URL.
 
 ## Pré-requisitos

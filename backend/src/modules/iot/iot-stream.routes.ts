@@ -19,6 +19,8 @@
  *   alert-firing  { type: "start"|"end", alertId, alertName, meterId, startedAt, endedAt? }
  *   notification  { ...Notification }
  */
+import { createStreamConnectionLimiter } from "@/modules/iot/sse-connection-limiter.js"
+import { createStreamTicketRateLimiter } from "@/shared/middlewares/rateLimiter.js"
 import { Router, type Request, type RequestHandler, type Response } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
 import type {
@@ -335,10 +337,12 @@ export function iotStreamRoutes(
     processor: IoTDataProcessor,
     userEventHub: UserEventHub,
     membershipRefreshIntervalMs: number = DEFAULT_MEMBERSHIP_REFRESH_INTERVAL_MS,
+    limits: { ticketLimiter?: RequestHandler } = {},
 ): Router {
     const router = Router()
     const authRepository = new AuthRepository(prismaClient)
     const ticketService = new SseTicketService()
+    const ticketLimiter = limits.ticketLimiter ?? createStreamTicketRateLimiter()
 
     /**
      * POST /api/iot/stream-ticket
@@ -347,7 +351,7 @@ export function iotStreamRoutes(
      * sessão não atravessa domínio (ver comentário em sse-ticket.service.ts).
      * Autenticado normalmente (cookie/CSRF, mesma origem via rewrite).
      */
-    router.post("/stream-ticket", authenticate, (req, res) => {
+    router.post("/stream-ticket", authenticate, ticketLimiter, (req, res) => {
         const { id, email, userType, sessionId, role, isDemo } = (req as AuthenticatedRequest).user
         const { authToken } = req as AuthenticatedRequest
 
@@ -381,6 +385,7 @@ export function iotStreamRoutes(
     router.get(
         "/stream",
         createStreamAuthMiddleware(authenticate, ticketService),
+        createStreamConnectionLimiter(),
         createStreamHandler(
             new MeterRepository(prismaClient),
             processor,
