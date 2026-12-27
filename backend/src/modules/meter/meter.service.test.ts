@@ -281,6 +281,32 @@ describe("MeterService", () => {
                 ).rejects.toThrow(ValidationError)
             })
 
+            it.each([
+                ["ETHERNET_IP", "Motor.Voltagem", "Motor.Outra"],
+                ["PROFINET", "DB1", "DB2"],
+            ])(
+                "lança ValidationError para %s sem porta apontando para rede interna",
+                async (protocol, address, other) => {
+                    const { user, property } = await setupUserAndProperty()
+
+                    await expect(
+                        meterService.create(user.id, {
+                            name: "Sem porta",
+                            protocol,
+                            host: "10.0.0.5",
+                            address,
+                            extra: {
+                                currentAddress: other,
+                                powerAddress: other,
+                                powerFactorAddress: other,
+                            },
+                            targetType: "PROPERTY",
+                            propertyId: property.id,
+                        }),
+                    ).rejects.toThrow(/interno ou reservado/)
+                },
+            )
+
             it("permite host público de fato alcançável na internet", async () => {
                 const { user, property } = await setupUserAndProperty()
 
@@ -597,6 +623,29 @@ describe("MeterService", () => {
                     host: "192.168.50.50",
                 }),
             ).rejects.toThrow(ValidationError)
+        })
+
+        it("lança ValidationError ao atualizar sem porta para um host interno", async () => {
+            const { user, property } = await setupUserAndProperty()
+            const meter = await meterService.create(user.id, {
+                ...validMeterMqtt,
+                targetType: "PROPERTY",
+                propertyId: property.id,
+            })
+
+            await expect(
+                meterService.update(meter.id, user.id, {
+                    name: "Sem porta",
+                    protocol: "ETHERNET_IP",
+                    host: "192.168.50.50",
+                    address: "Motor.Voltagem",
+                    extra: {
+                        currentAddress: "Motor.Corrente",
+                        powerAddress: "Motor.Potencia",
+                        powerFactorAddress: "Motor.Fator",
+                    },
+                }),
+            ).rejects.toThrow(/interno ou reservado/)
         })
     })
 

@@ -98,13 +98,15 @@ export interface OutboundHostCheckResult {
 // sem depender de DNS real (mesmo padrão de `resolveLogLevel`/
 // `resolveTransport` em `shared/logger/logger.ts`: função pura recebe o que
 // precisa por parâmetro em vez de acoplar no I/O real).
+// `port` nula é de protocolo cuja biblioteca fixa a própria porta: não há o
+// que conferir nela, e o host é validado do mesmo jeito.
 export async function checkOutboundHost(
     host: string,
-    port: number,
+    port: number | null,
     allowlistRaw: string | undefined,
     resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
 ): Promise<OutboundHostCheckResult> {
-    if (!isPortAllowed(port)) {
+    if (port !== null && !isPortAllowed(port)) {
         return { allowed: false, reason: `Porta ${port} não é permitida para conexão de saída` }
     }
 
