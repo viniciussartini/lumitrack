@@ -19,10 +19,14 @@ export function withPurgeTimeout<T>(
     prisma: PrismaClient,
     fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-    return prisma.$transaction(async (tx) => {
-        await tx.$executeRawUnsafe(
-            `SET LOCAL statement_timeout = ${env.RETENTION_PURGE_STATEMENT_TIMEOUT_MS}`,
-        )
-        return fn(tx)
-    })
+    return prisma.$transaction(
+        async (tx) => {
+            await tx.$executeRawUnsafe(
+                `SET LOCAL statement_timeout = ${env.RETENTION_PURGE_STATEMENT_TIMEOUT_MS}`,
+            )
+            return fn(tx)
+        },
+        // Sem isto vale o limite do Prisma para transação interativa, de 5 s.
+        { timeout: env.RETENTION_PURGE_STATEMENT_TIMEOUT_MS },
+    )
 }

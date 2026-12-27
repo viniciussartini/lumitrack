@@ -39,4 +39,15 @@ describe("withPurgeTimeout — SET LOCAL statement_timeout escopado à transaç�
 
         expect(result).toBe(42)
     })
+
+    // O ORM tem o próprio limite para transação interativa (5 s por padrão),
+    // que derrubaria o expurgo antes do teto configurado.
+    it("deixa a transação passar do limite padrão de 5 s do Prisma", async () => {
+        const result = await withPurgeTimeout(prismaTest, async (tx) => {
+            await tx.$executeRawUnsafe("SELECT pg_sleep(5.5)")
+            return "concluiu"
+        })
+
+        expect(result).toBe("concluiu")
+    }, 15_000)
 })

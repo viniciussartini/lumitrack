@@ -38,3 +38,13 @@
 - **Documentação:** `03-arquitetura.md` e `ROPA.md` atualizados e revisados por inteiro no texto, sem mudança de conteúdo além dos caminhos e das travas.
 - **Para o deploy:** nada.
 - **Pendências:** #669, aberta como sub-issue do #665 e incluída no roadmap: o `ROPA.md` descreve como pendentes controles que o código já tem.
+
+## 2026-12-27 — Expurgo de leituras em lotes
+
+- **Tipo:** feature
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #564
+- **O que mudou:** o expurgo de `meter_readings` apaga um dia por transação. Se for interrompido, o que já saiu continua apagado e a execução seguinte termina. Na tabela inteira (5,7 milhões de linhas), o maior lote levou 16,6 s, contra o teto de 120 s. A medição está no baseline de 2026-10-13.
+- **Correção fora do escopo:** o teto de `RETENTION_PURGE_STATEMENT_TIMEOUT_MS` não valia, porque o Prisma encerra a transação interativa em 5 s por padrão. Atingia todos os expurgos que usam `withPurgeTimeout`.
+- **Para o deploy:** nada.
+- **Pendências:** nenhuma.
