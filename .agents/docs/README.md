@@ -81,6 +81,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0028-sinal-de-ingestao-parada.md` | `/health/ingestion`, rota pública que responde 503 quando a ingestão para por completo | aceita |
 | `0029-mqtt-com-tls-fora-da-rede-interna.md` | MQTT: TLS obrigatório fora da rede da allowlist, opcional dentro dela, certificado sempre verificado | aceita |
 | `0030-recurso-de-outra-conta-responde-404.md` | Recurso de outra conta responde 404 com a mesma mensagem do inexistente, e a tentativa fica na auditoria | aceita |
+| `0031-renovacao-de-sessao-nao-grava-login.md` | A renovação de sessão não grava `LOGIN` na trilha de auditoria; reuso e token revogado seguem registrados | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 

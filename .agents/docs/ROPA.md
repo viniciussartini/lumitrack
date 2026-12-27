@@ -103,7 +103,7 @@ Uma linha por operação identificável no schema (`backend/prisma/schema.prisma
 | Campo | Conteúdo |
 |---|---|
 | Tabela | `audit_logs` |
-| Finalidade | Registrar eventos de segurança (login, logout, acesso negado, CRUD de dados pessoais, habilitar/desabilitar MFA, export) para investigação de incidente (Art. 48) e responsabilização (Art. 6º, X). |
+| Finalidade | Registrar eventos de segurança (login, logout, acesso negado, CRUD de dados pessoais, habilitar/desabilitar MFA, export) para investigação de incidente (Art. 48) e responsabilização (Art. 6º, X). A renovação de sessão não é registrada (ADR-0031); o reuso de refresh token e o uso de token revogado são. |
 | Titulares | Usuários; tentativas de login não autenticadas (correlacionadas por blind index do e-mail tentado, issue #149, nunca o e-mail em claro). |
 | Categorias de dados | Ação, resultado, tipo/id do recurso afetado, IP, user-agent, `metadata` (só nomes de campo alterados, nunca os valores; issue #149). `userId` nullable com `onDelete: SetNull`: o registro sobrevive à exclusão da conta, de propósito. |
 | Base legal (Art. 7º) | Cumprimento de obrigação legal / legítimo interesse em segurança (II/IX). O Marco Civil da Internet (Lei 12.965/2014, Art. 15) também exige guarda de registro de acesso por, no mínimo, 6 meses. |

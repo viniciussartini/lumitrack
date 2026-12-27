@@ -2920,7 +2920,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **Branch:** `epic/508-sessao-e-mfa`, a partir de `staging`. Sub-issues nativas #513–#517.
 - **Critérios de aceite do conjunto** (da issue): depois do reuso de refresh, do logout e do encerramento de sessão, qualquer JWT anterior da sessão recebe 401 (teste de rota para cada caminho); existe teto absoluto de sessão e o refresh o recusa; cada controle novo tem teste que falha se ele for removido. Linha de base de testes: backend 2.226, frontend 1.492.
 
-### JWTs de acesso revogados no reuso e no logout (#513, + #551 B-11)
+### JWTs de acesso revogados no reuso e no logout (#513)
 
 - **Comportamento:** reuso de refresh, logout e encerramento de sessão revogam do mesmo jeito: o refresh token e todo JWT de acesso da sessão deixam de valer na hora.
 - **Cobre:** A07 (Média). Issue #513. Toca RF05 e RF06.
@@ -2929,11 +2929,10 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
   1. Um único `revokeSessionTokens(userId, sessionId)` no `AuthRepository` (AuthToken e RefreshToken, na mesma transação), usado pelo logout e pelo reuso; o encerramento da Fase 30 já faz o equivalente no módulo `session`.
   2. Um teste de rota por caminho (reuso, logout, encerramento): JWT anterior da sessão → 401; cada teste falha se a revogação sair.
   3. Rider: teste de paridade entre `AuditAction` e o schema do admin (filtrar por `SESSION_REVOKE` ou `REVOKED_TOKEN_USE` hoje dá 422).
-  4. B-11 conforme a decisão abaixo.
 - **Depende de:** —.
-- **Risco/observações:** **Decisão na chegada, escopo do reuso.** Hoje o reuso revoga os refresh tokens do usuário inteiro. Nas duas contas demo compartilhadas (as únicas dos ambientes publicados, ADR-0014), um visitante mal-intencionado derrubaria todos os outros, e com os JWTs revogados isso passa de "em até 1 h" para "na hora". **Recomendação:** revogar a **sessão** (a "família" do `05`), igual ao logout; o laudo pede o usuário inteiro. **Decisão na chegada, B-11:** recomendação de parar de gravar `LOGIN` no refresh bem-sucedido (nenhum código lê `refreshed`; é uma linha por renovação com IP e UA completos retidos por 730 dias), mantendo `REFRESH_TOKEN_REUSE_DETECTED` e `REVOKED_TOKEN_USE`; conferir `ROPA §5` e `09`. Registrar a política de sessão numa ADR (0028).
+- **Risco/observações:** **Decisão na chegada, escopo do reuso.** Hoje o reuso revoga os refresh tokens do usuário inteiro. Nas duas contas demo compartilhadas (as únicas dos ambientes publicados, ADR-0014), um visitante mal-intencionado derrubaria todos os outros, e com os JWTs revogados isso passa de "em até 1 h" para "na hora". **Recomendação:** revogar a **sessão** (a "família" do `05`), igual ao logout; o laudo pede o usuário inteiro. Registrar a política de sessão numa ADR.
 
-### Teto absoluto de sessão WEB (#514, + #551 B-04)
+### Teto absoluto de sessão WEB (#514)
 
 - **Comportamento:** a sessão WEB termina no teto absoluto mesmo com uso contínuo.
 - **Cobre:** A07 (Média). Issue #514. Toca RNF03.
@@ -2942,7 +2941,6 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
   1. Coluna `sessionStartedAt` em `refresh_tokens` (`@default(now())`, migração aditiva), herdada na rotação, inclusive no caminho da janela de graça. Derivar do primeiro token da cadeia não serve: o expurgo apaga refresh token revogado após 30 dias, quase o prazo do teto.
   2. `SESSION_ABSOLUTE_MAX` (recomendação 30 d); `expiresAt = min(agora + 7 d, início + teto)`; o refresh recusa além do teto, revoga a sessão e responde 401 (o frontend já trata como logout).
   3. Teste com relógio simulado: uso contínuo a menos de 7 d aceito; recusa depois do teto; a rotação herda o início.
-  4. B-04: `EXPLAIN` do expurgo de `auth_tokens`, `refresh_tokens` e `password_resets` antes de indexar; se não pedir, dispensado com nota; se pedir, o índice vai na mesma migração.
 - **Depende de:** #513 (mesmas funções do `auth.service.ts`).
 - **Risco/observações:** as sessões em voo ganham janela nova no deploy. O MOBILE já tem teto (90 d, sem rotação). Variável nova documentada no `.env.example` e no `DEPLOY.md`.
 
@@ -3001,7 +2999,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 - **#546:** entram só os riders que coincidem com arquivos da fase (no #515 e no #517 e a paridade do enum no #513). Ficam de fora: limiter por conta/lockout (`07`) e a política de senha de 72 bytes.
 - **#549 e #550:** entram `DATABASE_URL` com TLS exigido no boot (`env.ts`, que a fase já abre; XS) e o `.dockerignore` da raiz (XS). O resto (digest, Trivy, Dependabot de docker, backup off-site, inventário de segredos) não toca arquivo da fase e segue o destino da regra do bloco (backlog ao fim da 36). CodeQL e dependency review saíram da #549 e viraram a #636 (ver "Itens avulsos, fora das fases"). `no-new-privileges`, `cap_drop` e o `umask` do backup já foram feitos em 2026-10-13.
-- **#551 B-04 e B-11** e **#552 B-15** ficam presos aos itens acima.
+- **#552 B-15** fica preso aos itens acima. O #551 inteiro saiu no épico #665.
 
 ### Fase 35 — Tempo real e worker IoT
 
@@ -3013,7 +3011,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **#543 (P1 · M)** — Prisma só em repository, e-mail para `shared/`, regra no dependency-cruiser. **Antes do #522**: os dois reescrevem `resolveUserMeterIds`.
 - **Épico #510 (P1 · L):** #521 evento `reading` compacto (M) → #522 corte do stream na hora ao encerrar sessão (M) → #523 store externo por medidor (M, **só se o Profiler com 11 medidores confirmar**) → #524 backoff na reconexão SSE (P2 · XS).
 - **Armazenamento (ADR-0027):** #564 expurgo de `meter_readings` em lotes (P1 · S, junto do #553 B-14) → #565 retenção menor no staging (P1 · XS). Sobem para antes se o banco do staging estiver perto do limite do plano gratuito (tamanho ainda não medido).
-- **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória; junto, #551 B-12, pelo `GoalAlertScheduler`).
+- **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória).
 - **Estado do #444:** corrigido e mesclado em `staging` (PR #662: o simulador cria os medidores ao subir); vale em produção depois da promoção. O caso de o backend subir antes do broker foi resolvido no #541 (PR #664, em `staging`): a conexão inicial é tentada de novo até o broker responder.
 
 ### Fase 36 — Qualidade: componentes e travas
@@ -3024,7 +3022,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 - **#544 (P1 · M)** — quebrar `PropertyForm` em subcomponentes (e eliminar os casts de `watch`).
 - **Épico #512 (P1 · L), nesta ordem:** #533 escopo do JSDoc (M) → #532 `#NNN` e "Fase N" na trava de rastreabilidade e varredura dos ~45 pontos (M) → #531 regex de tokens de design e tokens de `leading` e título (M) → #530 catálogo de exceções do ESLint, **por último**, porque os tetos só podem ser medidos com o código final.
-- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, o item de e-mail já saiu, com o #657 e o PR #663, e o #543 só move o arquivo) e #554 (constantes, tipagem e testes; junto, #551 B-06, o teto de `pageSize`, com o Q-16).
+- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, o item de e-mail já saiu, com o #657 e o PR #663, e o #543 só move o arquivo) e #554 (constantes, tipagem e testes, com o Q-16).
 
 ## Itens avulsos, fora das fases
 
@@ -3773,7 +3771,7 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 | Qualidade | #544, #554, #638 |
 | Documentação | #669 (P2 · S, o ROPA descreve como pendentes controles que o código já tem) |
 
-**Decisões que travam partes do épico:** política 403 × 404 (#545); valor da retenção no staging, a partir do tamanho do banco (#565); refresh registrado como `LOGIN` (#551 B-11); lockout por conta e limite de 72 bytes na senha (#546); destino do backup fora do servidor (#550). Item sem decisão fica na issue, que permanece aberta.
+**Decisões que travam partes do épico:** política 403 × 404 (#545); valor da retenção no staging, a partir do tamanho do banco (#565); lockout por conta e limite de 72 bytes na senha (#546); destino do backup fora do servidor (#550). Item sem decisão fica na issue, que permanece aberta.
 
 **Ordem de retomada:**
 

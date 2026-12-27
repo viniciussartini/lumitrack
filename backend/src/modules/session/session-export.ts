@@ -51,7 +51,9 @@ export const groupSessionsForExport = (
 ): ExportedSession[] => {
     const bySession = new Map<string, StoredSessionToken[]>()
     for (const token of tokens) {
-        bySession.set(token.sessionId, [...(bySession.get(token.sessionId) ?? []), token])
+        const group = bySession.get(token.sessionId)
+        if (group) group.push(token)
+        else bySession.set(token.sessionId, [token])
     }
 
     return [...bySession.values()]

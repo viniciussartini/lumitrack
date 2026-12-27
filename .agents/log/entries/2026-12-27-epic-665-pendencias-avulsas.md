@@ -138,3 +138,17 @@
 - **Decisão:** sem cópia externa dos backups, porque o banco só tem dado sintético (ADR-0014). Registrada no `DEPLOY.md`.
 - **Para o deploy:** onde o banco for externo, conferir o `sslmode` da `DATABASE_URL` antes de promover.
 - **Pendências:** o próximo teste de restauração fica para a mudança de servidor.
+
+## 2026-12-27 — Renovação de sessão fora da trilha de auditoria e agrupamentos sem cópia
+
+- **Tipo:** feature (com um refactor)
+- **Branch:** `epic/665-pendencias-avulsas`
+- **Issue:** #551
+- **O que mudou:**
+  - A renovação de sessão deixa de gravar `LOGIN` em `audit_logs` (ADR-0031). Login, logout, reuso de refresh token e uso de token revogado seguem registrados.
+  - `groupSessionsForExport` e o `GoalAlertScheduler` montam os grupos com `push`, em vez de copiar o array a cada item.
+  - ROPA §5 informa que a renovação não é registrada; o roadmap da Fase 34 deixa de carregar os dois itens que iam com o #513 e o #514.
+- **Decisão:**
+  - Sem índice para o expurgo de `auth_tokens`, `refresh_tokens` e `password_resets`. Medido num Postgres descartável com 500 mil linhas em cada tabela: apagando 1% delas, cada `DELETE` levou de 0,1 a 0,55 s. Apagando metade de uma vez, `auth_tokens` levou de 0,5 a 1,7 s, `refresh_tokens` cerca de 2,5 s e `password_resets` de 0,2 a 11,9 s. A leitura sequencial custa cerca de 0,1 s; o resto é a exclusão e a chave estrangeira de `refresh_tokens`, que um índice em data não reduz. O teto do expurgo é de 120 s.
+  - Sem teto de `pageSize` próprio: `/api/meter-readings` não pagina e a tela de consumo pede 30 itens por página.
+- **Pendências:** nenhuma.

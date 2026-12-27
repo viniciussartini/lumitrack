@@ -1094,6 +1094,18 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(newRefreshCookie).toBeDefined()
         })
 
+        it("a renovação não grava outro LOGIN na trilha de auditoria", async () => {
+            const { agent, refreshCsrfToken } = await loginWebWithAgent()
+
+            const response = await agent
+                .post("/api/auth/refresh")
+                .set(env.REFRESH_CSRF_HEADER_NAME, refreshCsrfToken)
+
+            expect(response.status).toBe(200)
+            const logs = await prismaHttpTest.auditLog.findMany({ where: { action: "LOGIN" } })
+            expect(logs).toHaveLength(1)
+        })
+
         it("após refresh, o refresh token antigo não funciona mais (fora da janela de graça)", async () => {
             const { agent, refreshCsrfToken, loginRes } = await loginWebWithAgent()
 
