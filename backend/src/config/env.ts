@@ -1,5 +1,6 @@
 import { z } from "zod"
 import "dotenv/config"
+import { isDatabaseTransportSecure } from "@/config/databaseTransport.js"
 
 // Schema de validação das variáveis de ambiente.
 // Exportado (além de `env`) para permitir teste unitário do schema em
@@ -282,6 +283,14 @@ export const envSchema = z
             message:
                 "PUBLIC_API_ORIGIN precisa ser configurado com o domínio real em produção — o default de localhost faria o redirect HTTPS e a checagem de Host apontarem para o lugar errado",
             path: ["PUBLIC_API_ORIGIN"],
+        },
+    )
+    .refine(
+        (data) => data.NODE_ENV !== "production" || isDatabaseTransportSecure(data.DATABASE_URL),
+        {
+            message:
+                "DATABASE_URL de um banco fora desta máquina precisa de sslmode=require ou sslmode=verify-full em produção",
+            path: ["DATABASE_URL"],
         },
     )
     .refine((data) => data.NODE_ENV !== "test" || data.DATABASE_TEST_URL !== undefined, {

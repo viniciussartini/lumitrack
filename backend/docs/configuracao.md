@@ -8,7 +8,7 @@ Variáveis lidas na subida do servidor. A validação está em [env.ts](../src/c
 
 | Variável | Formato |
 | --- | --- |
-| `DATABASE_URL` | URL do PostgreSQL |
+| `DATABASE_URL` | URL do PostgreSQL. Em produção, um banco fora da máquina (host diferente de `postgres` e de `localhost`) exige `sslmode=require` ou `verify-full` |
 | `JWT_SECRET` | Texto com 32 caracteres ou mais |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Texto |
 | `CPF_CNPJ_ENCRYPTION_KEY` | 64 hexadecimais (32 bytes) |

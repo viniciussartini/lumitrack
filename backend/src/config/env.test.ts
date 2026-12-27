@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest"
+import { parse as parseConnectionString } from "pg-connection-string"
 import { envSchema } from "@/config/env.js"
 
 // Conjunto mínimo de variáveis obrigatórias (sem defaults) para isolar
@@ -540,5 +541,63 @@ describe("envSchema — SMTP_SECURE interpreta o texto", () => {
 
         expect(result.success).toBe(false)
         expect(result.error?.issues[0]?.path[0]).toBe("SMTP_SECURE")
+    })
+})
+
+describe("envSchema — TLS da conexão com o banco em produção", () => {
+    function parseDatabaseUrl(url: string, nodeEnv = "production") {
+        return envSchema.safeParse({ ...baseValidEnv, NODE_ENV: nodeEnv, DATABASE_URL: url })
+    }
+
+    const remote = "postgresql://user:pass@db.example.com:5432/app"
+
+    it.each([
+        ["sem sslmode", remote],
+        ["sslmode=disable", `${remote}?sslmode=disable`],
+        ["sslmode=prefer", `${remote}?sslmode=prefer`],
+        ["sslmode=no-verify", `${remote}?sslmode=no-verify`],
+        [
+            "require na semântica do libpq, sem conferir certificado",
+            `${remote}?uselibpqcompat=true&sslmode=require`,
+        ],
+        ["sslmode repetido, valendo o último", `${remote}?sslmode=require&sslmode=disable`],
+        [
+            "host externo na query sobre um host interno",
+            "postgresql://user:pass@postgres:5432/app?host=db.example.com",
+        ],
+    ])("recusa banco externo: %s", (_caso, url) => {
+        const result = parseDatabaseUrl(url)
+
+        expect(result.success).toBe(false)
+        const issue = result.error?.issues.find((i) => i.path[0] === "DATABASE_URL")
+        expect(issue?.message).toMatch(/sslmode=require/)
+        expect(issue?.message).not.toContain("pass")
+    })
+
+    it.each([
+        `${remote}?sslmode=require`,
+        `${remote}?sslmode=verify-full`,
+        `${remote}?sslmode=require&channel_binding=require`,
+        "postgresql://user:pass@postgres:5432/app",
+        "postgresql://user:pass@localhost:5432/app",
+        "postgresql://user:pass@127.0.0.1:5432/app",
+        "postgresql://user:pass@[::1]:5432/app",
+    ])("aceita %s", (url) => {
+        expect(parseDatabaseUrl(url).success).toBe(true)
+    })
+
+    it("não exige TLS fora de produção", () => {
+        expect(parseDatabaseUrl(remote, "development").success).toBe(true)
+    })
+
+    // Numa versão maior do driver, `require` passa a cifrar sem conferir o
+    // certificado. Se este teste falhar numa atualização, a regra precisa
+    // passar a exigir `verify-full`.
+    it.each(["require", "verify-full"])("o driver confere o certificado com %s", (sslmode) => {
+        const { ssl } = parseConnectionString(`${remote}?sslmode=${sslmode}`)
+
+        expect(ssl).toBeTruthy()
+        expect(ssl).not.toHaveProperty("rejectUnauthorized", false)
+        expect(ssl).not.toHaveProperty("checkServerIdentity")
     })
 })

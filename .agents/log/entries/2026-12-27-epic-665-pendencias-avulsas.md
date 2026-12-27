@@ -125,3 +125,16 @@
 - **Decisão:** tirar o `npm` em vez de excluir a pasta dele da varredura. O Postgres de teste do CI continua por tag, porque é descartável.
 - **Para o deploy:** na primeira promoção, rodar `git pull --ff-only origin main` antes do `update-production.sh` (`DEPLOY.md`). Postgres, Caddy e Uptime Kuma são recriados uma vez. Sem as variáveis, não há limite de memória nem de CPU.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — TLS do banco, inventário de segredos e backup
+
+- **Tipo:** feature
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #550
+- **O que mudou:**
+  - Em produção, o backend só sobe com banco fora da máquina se a URL pedir `sslmode=require` ou `verify-full`. Um teste falha se o driver passar a aceitar `require` sem conferir o certificado.
+  - O runbook ganhou o inventário de segredos, a ordem em caso de vazamento e o passo a passo de cada troca.
+  - Correções no mesmo runbook: a redefinição de senha por `UPDATE` não existia, revogar sessão precisa alcançar `refresh_tokens`, as consultas do `audit_logs` usavam nomes de coluna errados e o export não traz consumo.
+- **Decisão:** sem cópia externa dos backups, porque o banco só tem dado sintético (ADR-0014). Registrada no `DEPLOY.md`.
+- **Para o deploy:** onde o banco for externo, conferir o `sslmode` da `DATABASE_URL` antes de promover.
+- **Pendências:** o próximo teste de restauração fica para a mudança de servidor.
