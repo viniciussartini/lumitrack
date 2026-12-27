@@ -615,7 +615,7 @@ ssh -f -N -L 3001:localhost:3001 <usuario>@<ip-da-vm>
 
 > **Um monitor sem canal de notificação é um painel que ninguém olha.** O Kuma registra o histórico de disponibilidade, mas só avisa se você configurar uma notificação em "Settings → Notifications" — a ADR-0009 sugere Telegram (gratuito, chega no celular). **Estado atual desta instalação: monitor ativo, notificação ainda não configurada** — a detecção funciona, o aviso não. Enquanto isso não for feito, a descoberta de uma queda continua dependendo de alguém abrir o painel.
 
-**Segundo monitor: ingestão parada.** O `/health` continua em 200 quando as leituras deixam de ser gravadas. Para isso existe o `/health/ingestion`, que responde 503 depois de `INGESTION_STALE_AFTER_SECONDS` (padrão 300) sem gravar nenhuma leitura, havendo medidor conectado ou tentando conectar ([ADR-0028](adr/0028-sinal-de-ingestao-parada.md)). Ele acusa a parada total, não um medidor mudo entre vários.
+**Segundo monitor: ingestão parada.** O `/health` continua em 200 quando as leituras deixam de ser gravadas. Para isso existe o `/health/ingestion`, que responde 503 depois de `INGESTION_STALE_AFTER_SECONDS` (padrão 300) sem gravar nenhuma leitura, havendo medidor conectado ou tentando conectar ([ADR-0028](adr/0028-sinal-de-ingestao-parada.md)). Se um medidor emudecer e os outros continuarem gravando, o alerta não dispara.
 
 | Onde | URL | Observação |
 |---|---|---|

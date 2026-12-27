@@ -12,16 +12,16 @@ O `/health` diz só que o processo responde. A produção já ficou 2,8 dias sem
 
 Uma rota própria, `GET /health/ingestion`, responde 503 quando há medidor conectado ou tentando conectar e nenhuma leitura é gravada há mais que `INGESTION_STALE_AFTER_SECONDS` (padrão 300). O Caddy a expõe na internet, nas mesmas condições do `/health` (ADR-0015): sem autenticação, sem dado pessoal e sem log de acesso.
 
-O alerta cobre só a parada total. A rota mede em memória a última gravação em `meter_readings`, sem consultar o banco.
+O alerta cobre só a parada total. Para isso, o backend guarda em memória o horário da última gravação em `meter_readings`, e a rota responde sem consultar o banco.
 
 ## Alternativas consideradas
 
 - **Degradar o `/health`** — descartada: os healthchecks de contêiner dependem dele, e uma ingestão parada não se resolve reiniciando o backend.
-- **Alertar por qualquer medidor mudo** — descartada: um único medidor com destino errado deixaria o alerta ligado para sempre.
+- **Alertar por qualquer medidor mudo** — descartada: bastaria um medidor com o destino errado no cadastro para o alerta não desligar mais.
 - **Consultar a leitura mais recente no banco** — descartada: a rota é pública e fica fora do limite de requisições.
 - **Só a rede interna** — descartada: o Uptime Kuma ainda não notifica, e quem avisa é o monitor externo.
 
 ## Consequências
 
 - Positivas: um monitor HTTP comum alerta pelo código de resposta.
-- Negativas/custos: um medidor mudo entre vários passa despercebido. A rota revela a qualquer um se a ingestão está ativa e há quanto tempo foi a última gravação.
+- Negativas/custos: se um medidor emudece e os outros continuam gravando, ninguém é avisado. E qualquer pessoa na internet consegue ver se a ingestão está ativa e há quanto tempo foi a última gravação.

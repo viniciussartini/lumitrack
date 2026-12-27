@@ -78,7 +78,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0025-sessoes-ativas-dispositivo-reduzido-e-ip-mascarado.md` | Sessões ativas: dispositivo reduzido e IP mascarado, ligados por `sessionId` | aceita |
 | `0026-caches-em-processo-com-ttl.md` | Caches em processo com TTL de 5 min para bandeira tarifária e catálogos de tarifa (ADR retroativa) | aceita |
 | `0027-meter-readings-manter-com-ajustes-baratos.md` | `meter_readings`: manter 365 dias e as 22 colunas; expurgo em lotes e retenção menor só no staging | aceita |
-| `0028-sinal-de-ingestao-parada.md` | Ingestão parada: rota própria `/health/ingestion`, pública, que responde 503 só na parada total | aceita |
+| `0028-sinal-de-ingestao-parada.md` | `/health/ingestion`, rota pública que responde 503 quando a ingestão para por completo | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 
