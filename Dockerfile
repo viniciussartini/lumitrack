@@ -17,7 +17,7 @@
 # ─── Estágio 1: build do backend ─────────────────────────────────────────────
 # node:24-slim (não -alpine) nos dois estágios: node-snap7 e serialport são
 # módulos nativos, e binário compilado contra glibc não roda em musl.
-FROM node:24-slim AS backend-builder
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS backend-builder
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential python3 libudev-dev \
@@ -41,7 +41,7 @@ RUN npm run build
 # Workspace npm próprio (server + ui) — o `npm ci` roda na raiz do workspace
 # para casar com o package-lock.json único; só o workspace `server` é
 # compilado (a `ui` não vai para a demo).
-FROM node:24-slim AS simulator-builder
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS simulator-builder
 
 WORKDIR /app/iot-simulator
 
@@ -54,7 +54,7 @@ COPY iot-simulator/server ./server
 RUN npm run build -w server
 
 # ─── Estágio 3: runtime ──────────────────────────────────────────────────────
-FROM node:24-slim AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production

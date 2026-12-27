@@ -23,7 +23,8 @@ permissions:
 
 env:
   NODE_VERSION: "24"
-  GITLEAKS_VERSION: "8.30.1"
+  # Ferramenta que lê o repositório inteiro: fixada por digest, porque tag é mutável.
+  GITLEAKS_IMAGE: "zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
 
 jobs:
   # Gate de segurança (OWASP A03, supply chain): um segredo commitado
@@ -41,7 +42,7 @@ jobs:
           fetch-depth: 0
       - run: |
           docker run --rm -v "$PWD:/repo" -w /repo \
-            "zricethezav/gitleaks:v${{ env.GITLEAKS_VERSION }}" \
+            "${{ env.GITLEAKS_IMAGE }}" \
             detect --source /repo --no-banner --redact
 
   # Formatação, lint, tipagem, arquitetura, testes, auditoria de dependências e
@@ -275,10 +276,40 @@ jobs:
         with:
           fail-on-severity: high
 
+  # Vulnerabilidade conhecida nas imagens de produção, que o `npm audit` não
+  # vê: pacotes do sistema e o que vem dentro da imagem base. Só reprova o que
+  # já tem correção. A imagem é entregue ao Trivy como arquivo, sem acesso ao
+  # Docker do runner, e o Trivy é fixado por digest: versões dele já foram
+  # publicadas adulteradas.
+  image-scan:
+    name: Vulnerabilidades nas imagens
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRIVY_IMAGE: "ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Construir as imagens
+        run: |
+          mkdir -p "$RUNNER_TEMP/imagens"
+          docker build -t lumitrack-backend:ci backend
+          docker build -t lumitrack-simulator:ci -f iot-simulator/server/Dockerfile iot-simulator
+          docker save lumitrack-backend:ci -o "$RUNNER_TEMP/imagens/backend.tar"
+          docker save lumitrack-simulator:ci -o "$RUNNER_TEMP/imagens/simulator.tar"
+      - name: Escanear
+        run: |
+          falhou=0
+          for imagem in backend simulator; do
+            docker run --rm -v "$RUNNER_TEMP/imagens:/imagens:ro" "$TRIVY_IMAGE" \
+              image --input "/imagens/$imagem.tar" --scanners vuln,secret \
+              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress || falhou=1
+          done
+          exit "$falhou"
+
   # Único check a marcar como obrigatório na proteção de branch.
   resultado:
     name: CI
-    needs: [secret-scan, verificacao, e2e, codeql, dependency-review]
+    needs: [secret-scan, verificacao, e2e, codeql, dependency-review, image-scan]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

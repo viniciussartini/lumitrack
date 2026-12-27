@@ -442,7 +442,7 @@ Cada linha deve mostrar uma string longa e aleatória — nunca vazia, nunca igu
 **As demais variáveis não são segredo — são configuração, e o valor certo depende do estado do seu domínio:**
 
 - `IOT_ALLOWED_HOSTS=simulator` em `backend/.env` — a lista de hosts que o backend tem permissão de contatar como cliente de saída (proteção contra SSRF, OWASP A10 — o backend nunca deve poder ser instruído a bater em endereço arbitrário). O simulador tem rede própria nesta topologia (ADR-0017), alcançável pelo hostname do serviço Docker — `simulator` casa por comparação textual, antes de qualquer resolução de DNS, então não precisa da dobra IPv4/IPv6 que o antigo caso `localhost` exigia.
-- `DEMO_METER_HOST=simulator` em `backend/.env` — lido só por `npm run db:seed:demo` (passo 7.4), grava esse hostname no `host` dos 11 medidores de demonstração. Precisa bater com o valor acima.
+- `DEMO_METER_HOST=simulator` em `backend/.env` — lido só pelo seed da demo (passo 7.4), grava esse hostname no `host` dos 11 medidores de demonstração. Precisa bater com o valor acima.
 - **MQTT cifrado:** o que está em `IOT_ALLOWED_HOSTS` conecta sem TLS, que é o caso do simulador. Um medidor com broker fora dessa lista conecta por `mqtts://`, em geral na porta 8883, com certificado válido. Se o broker usar uma autoridade certificadora própria, aponte `NODE_EXTRA_CA_CERTS` para o certificado dela ([ADR-0029](adr/0029-mqtt-com-tls-fora-da-rede-interna.md)).
 - `DEMO_LOGIN_ENABLED=true` em `backend/.env` — liga a rota `POST /api/auth/demo-login` no backend (os botões "entrar com conta de demonstração"). Sem isso `true`, a rota responde 404/403 mesmo que o frontend mostre o botão.
 - `REGISTRATION_ENABLED=false` em `backend/.env` — mantém o cadastro de novos usuários fechado. É a premissa que sustenta toda a análise de conformidade LGPD deste ambiente de demonstração (`09-conformidade-legal.md`) — **não mude para `true`** sem reler aquele documento primeiro.
@@ -476,7 +476,7 @@ A migração (criar as tabelas em si, a partir do schema do Prisma) é uma opera
 ```bash
 set -a && source deploy/.env && set +a
 DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public" \
-  docker compose run --rm --user root -e DATABASE_URL backend npm run db:migrate:deploy
+  docker compose run --rm --user root -e DATABASE_URL backend prisma migrate deploy
 ```
 
 O que cada parte faz: `source deploy/.env` carrega as variáveis daquele arquivo na sessão do seu terminal (só temporariamente, só nesta sessão SSH), para poder usá-las no comando seguinte. `docker compose run --rm` sobe um container **novo e temporário** do serviço `backend` (diferente de `up`, que sobe o container permanente) só para rodar esse um comando e depois se apagar sozinho (`--rm`). `--user root`: por padrão o container do backend roda como o usuário `node`, sem privilégio (boa prática de segurança — se alguém explorasse uma falha no backend, não ganharia root dentro do container) — mas o Prisma baixa, na hora, um executável (`schema-engine`) para aplicar a migração, e esse download precisa gravar em `node_modules/@prisma/engines`, uma pasta que o usuário `node` não tem permissão de escrita. `--user root` é uma exceção **só para este comando pontual** — o serviço `backend` de verdade (o que fica rodando 24h) continua sem privilégio, nada muda nisso.
@@ -522,11 +522,11 @@ Por que **sem** o Caddy ainda: o Caddy, ao subir, tenta imediatamente obter um c
 **7.4 — Popular o catálogo e os dados de demonstração.**
 
 ```bash
-docker compose exec --user root backend npm run db:seed
-docker compose exec --user root backend npm run db:seed:demo
+docker compose exec --user root backend prisma db seed
+docker compose exec --user root backend tsx prisma/seed-demo.ts
 ```
 
-Nesta ordem exata: `db:seed` cria o catálogo de distribuidoras de energia (referência que a demo usa); `db:seed:demo` cria as contas de demonstração, a topologia de 11 medidores e os alertas — e depende do catálogo já existir. `--user root` pelo mesmo motivo do passo 7.1 (o `tsx` que executa esses scripts precisa resolver caminhos dentro de `node_modules`).
+A imagem não tem `npm`, por isso os comandos chamam `prisma` e `tsx` direto. Nesta ordem exata: o primeiro cria o catálogo de distribuidoras de energia (referência que a demo usa); o segundo cria as contas de demonstração, a topologia de 11 medidores e os alertas — e depende do catálogo já existir. `--user root` pelo mesmo motivo do passo 7.1 (o `tsx` que executa esses scripts precisa resolver caminhos dentro de `node_modules`).
 
 **7.5 — Conferir os 11 medidores simulados.**
 
@@ -702,7 +702,7 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | `REGISTRATION_ENABLED` | `backend/.env` | `false` enquanto for demonstração | Default do código já é `false` (fail-closed, ADR-0014). Ao abrir para usuários reais — não planejado —, este caminho é o pré-requisito. |
 | `DEMO_LOGIN_ENABLED` | `backend/.env` | `true` | Mantém o botão de demo funcional com o cadastro fechado. |
 | `IOT_ALLOWED_HOSTS` | `backend/.env` | `simulator` | O simulador tem rede própria nesta topologia (ADR-0017), alcançável pelo hostname do serviço Docker. `simulator` casa por comparação textual de hostname, antes de qualquer resolução de DNS — não precisa da dobra IPv4/IPv6 que o antigo caso `localhost` exigia. |
-| `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só por `npm run db:seed:demo` (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
+| `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só pelo seed da demo (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
 | `SMTP_*` | `backend/.env` | Sandbox, salvo se contratar provedor | Sem provedor, "esqueci minha senha" não é funcional. Contratar um cria um **operador** (DPA no ROPA). |
 | `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | `iot-simulator/server/.env` | Valores novos gerados | Devem bater com `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD` do `db:seed:demo`. |
 | `BROKER_HOST`, `API_HOST` | `iot-simulator/server/.env` | `0.0.0.0` | O simulador tem rede própria (ADR-0017) — `127.0.0.1` (default do `.env.example`, pensado para rodar fora de container) escutaria só dentro do próprio container do simulador, inalcançável pelo `backend`. `0.0.0.0` escuta em todas as interfaces do container; ainda não alcançável de fora, pois nenhum `ports:` é publicado para este serviço. |
@@ -767,9 +767,14 @@ Vale para o Caminho B, a cada merge de `staging` em `main` (o equivalente do Cam
 
 1. **Mescle o PR de promoção com "Create a merge commit"**, nunca com squash: o squash recria a divergência entre `main` e `staging` na promoção seguinte. Se algum hotfix entrou direto em `main`, faça o back-merge de `main` em `staging` antes de promover.
 2. **Backup e migrações antes do código (opcional, mas recomendado quando o lote tem muitas migrações).** `sudo -u lumitrack ./deploy/backup-postgres.sh`, depois aplique as migrações pendentes com o usuário administrativo do banco (a mesma chamada do passo 7.1). Migração aditiva convive com o backend antigo; o `update-production.sh` repete a aplicação como no-op.
-3. **Rode o script de atualização**, como o usuário de serviço: `sudo -u lumitrack ./deploy/update-production.sh`. Ele exige a branch `main` e um fast-forward, reconstrói o que mudou, recria o Caddy quando o `Caddyfile` ou o frontend mudam (garantindo a leitura dos arquivos pelo Caddy) e recria os medidores do simulador sempre que o contêiner dele é recriado.
-4. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend npm run db:seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
-5. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
+3. **Uma vez, na primeira promoção com as imagens sem `npm`,** atualize a árvore antes, como o usuário de serviço: `sudo -u lumitrack git pull --ff-only origin main`. O script atualiza o repositório no meio da própria execução e o bash segue com a versão antiga, que ainda chama `npm run` para migrar. Sem este passo, a primeira execução para na migração, com os contêineres antigos no ar, e rodar de novo conclui.
+4. **Rode o script de atualização**, como o usuário de serviço: `sudo -u lumitrack ./deploy/update-production.sh`. Ele exige a branch `main` e um fast-forward, reconstrói o que mudou, recria o Caddy quando o `Caddyfile` ou o frontend mudam (garantindo a leitura dos arquivos pelo Caddy) e recria os medidores do simulador sempre que o contêiner dele é recriado.
+5. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend prisma db seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
+6. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
+
+### Limites e privilégios dos contêineres
+
+Nenhum contêiner ganha privilégio depois de iniciado. Backend, simulador, Postgres e Caddy rodam sem capabilities, salvo as que o Postgres e o Caddy recebem de volta. Memória e CPU não têm limite até você definir as variáveis `*_MEM_LIMIT` e `*_CPUS` em `deploy/.env` (modelo em `deploy/.env.example`). Meça o consumo com `docker stats` antes e passe `--env-file deploy/.env` em todo `docker compose` que recrie contêiner; sem ele os limites caem.
 
 ### Sites adicionais no mesmo Caddy
 

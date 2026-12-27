@@ -110,3 +110,18 @@
 - **Decisão:** as notificações da conta demo continuam como estão, porque ficam em memória e são geradas de novo.
 - **Para o deploy:** API e painel do simulador sobem juntos.
 - **Pendências:** nenhuma.
+
+## 2026-12-27 — Endurecimento de contêineres e varredura das imagens
+
+- **Tipo:** feature
+- **Branch:** epic/665-pendencias-avulsas
+- **Issue:** #549
+- **O que mudou:**
+  - A raiz ganhou um `.dockerignore`, e os três passam a excluir qualquer arquivo de ambiente, em qualquer pasta.
+  - As imagens dos Dockerfiles, do compose, do gitleaks e do Trivy são fixadas por digest. O Dependabot passa a cobrir a raiz, os Dockerfiles e o compose.
+  - No compose, nenhum contêiner ganha privilégio. Postgres e backend perdem as capabilities, e o Postgres recebe de volta só o que a inicialização usa. Há variáveis opcionais de limite de memória e CPU.
+  - O CI ganhou o job `image-scan`, que reprova vulnerabilidade alta ou crítica com correção publicada nas imagens do backend e do simulador.
+  - As imagens finais do backend e do simulador não levam mais `npm` nem `npx`. Migração e seeds chamam `prisma` e `tsx` direto.
+- **Decisão:** tirar o `npm` em vez de excluir a pasta dele da varredura. O Postgres de teste do CI continua por tag, porque é descartável.
+- **Para o deploy:** na primeira promoção, rodar `git pull --ff-only origin main` antes do `update-production.sh` (`DEPLOY.md`). Postgres, Caddy e Uptime Kuma são recriados uma vez. Sem as variáveis, não há limite de memória nem de CPU.
+- **Pendências:** nenhuma.

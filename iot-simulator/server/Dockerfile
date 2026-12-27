@@ -8,7 +8,7 @@
 #
 # Sem módulo nativo aqui (aedes/express/mqtt são JS puro) — dispensa
 # toolchain de build, diferente do backend/Dockerfile.
-FROM node:24-slim AS builder
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS builder
 
 WORKDIR /app
 
@@ -21,10 +21,13 @@ COPY server ./server
 RUN npm run build -w server
 
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:24-slim AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production
+# Nada se instala em runtime: npm e npx saem, e com eles as bibliotecas que só
+# eles usam e que o projeto não tem como atualizar.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # node_modules hoisted na raiz do workspace (comportamento padrão de npm
 # workspaces) — copiado integral, mesmo trade-off documentado no

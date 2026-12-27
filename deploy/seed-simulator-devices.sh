@@ -28,7 +28,7 @@
 # backend, via SIMULATOR_BROKER_USERNAME/PASSWORD — ver backend/.env.example).
 #
 # Uso: ./deploy/seed-simulator-devices.sh
-# Pré-requisito: `docker compose exec backend npm run db:seed:demo` já rodou.
+# Pré-requisito: `docker compose exec backend tsx prisma/seed-demo.ts` já rodou.
 
 set -euo pipefail
 

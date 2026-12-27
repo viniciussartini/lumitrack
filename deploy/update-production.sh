@@ -195,7 +195,7 @@ if [ "$rebuild_backend" = true ]; then
     # shellcheck disable=SC1091
     set -a && source deploy/.env && set +a
     DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public" \
-        docker compose "${COMPOSE_ENV[@]}" run --rm --user root -e DATABASE_URL backend npm run db:migrate:deploy
+        docker compose "${COMPOSE_ENV[@]}" run --rm --user root -e DATABASE_URL backend prisma migrate deploy
 fi
 
 if [ "$rebuild_simulator" = true ]; then
@@ -211,6 +211,8 @@ if [ "$rebuild_frontend" = true ]; then
     # escrever (uma falha no meio, ex.: OOM numa VPS pequena, travaria
     # nesse estado até intervenção manual).
     echo "==> Frontend mudou — buildando (container descartável, diretório temporário)..."
+    # Mesma imagem do backend, lida do Dockerfile para haver um digest só.
+    NODE_IMAGE="$(awk '$1 == "FROM" { print $2; exit }' "$REPO_DIR/backend/Dockerfile")"
     BUILD_TMP="$(mktemp -d)"
     # mktemp -d cria com 700 — sem isso, o Caddy (bind mount, UID diferente
     # de lumitrack) não consegue nem listar o diretório depois do `mv`
@@ -229,7 +231,7 @@ if [ "$rebuild_frontend" = true ]; then
     # nesse mesmo ponto.
     docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
         -v "$REPO_DIR/frontend:/app" -v "$BUILD_TMP:/app/dist-build" -w /app \
-        node:24-slim sh -c "npm ci && npm run build -- --outDir /app/dist-build"
+        "$NODE_IMAGE" sh -c "npm ci && npm run build -- --outDir /app/dist-build"
     rm -rf "$REPO_DIR/frontend/dist"
     mv "$BUILD_TMP" "$REPO_DIR/frontend/dist"
 fi
