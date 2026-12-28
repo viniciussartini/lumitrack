@@ -2693,7 +2693,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 ### Épico A — Continuidade e consumo realista
 
 - **Priority:** P2 · **Size:** XL
-- **Branch:** `epic/680-simulador-consumo-realista`, a partir de `staging`, com um PR por sub-issue contra ela. Épico #680.
+- **Branch:** `epic/680-simulador-consumo-realista`, a partir de `staging`. Todas as sub-issues são implementadas nela, com um único PR para a `staging`. Épico #680.
 
 ### 2. Configuração gravada em arquivo
 
@@ -2991,7 +2991,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ### Regras de execução do bloco (lições das Fases 28–30)
 
-- **Épico com 4 sub-issues ou mais: um PR por sub-issue contra a branch `epic/`**, e PR acima de ~1,2 mil linhas se quebra. Vale para #508, #510 e #512. O #511 é texto e cabe em um PR; o #509 se decide pelo tamanho.
+- **Uma branch e um PR por épico** (`08`): as sub-issues são implementadas e commitadas na branch `epic/`, sem branch própria.
 - **Medir antes de otimizar** (`06`): os itens de desempenho abrem com a medição; só entram otimizações que o número confirmar. O baseline novo nasce no #535 e é reaproveitado pelos demais; o gerador de massa precisa preencher as 22 colunas por fase.
 - **Migração:** coluna nova em tabela de escrita contínua mantém default no banco ou nasce nula (expand/contract, lição da Fase 30); `ADD VALUE` de enum fica sozinho no arquivo.
 - **E2E:** o job roda contra backend real, e o Playwright mocka o backend inteiro; mudança de contrato ou de cookie exige conferir cada `page.route`.
@@ -4148,7 +4148,7 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 **O que mudou:**
 
 - O épico A virou o #680, com as sub-issues #681 a #686 (itens 2 a 7), na milestone `Simulador IoT`.
-- **Decisão do usuário:** um PR por sub-issue contra a branch `epic/680-simulador-consumo-realista`.
+- **Decisão do usuário:** todas as sub-issues são implementadas na branch `epic/680-simulador-consumo-realista`, sem branch nem PR próprios. A mesma regra passa a valer para os épicos das Fases 34, 35 e 36.
 - Os épicos B e C só viram issues quando chegar a vez deles, depois das Fases 34, 35 e 36.
 
 **Próximo:** #681 (configuração do simulador gravada em arquivo). A promoção da `staging` à `main` continua pendente.
