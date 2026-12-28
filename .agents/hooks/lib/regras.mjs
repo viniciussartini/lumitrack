@@ -100,11 +100,12 @@ const CONFIGURACOES_DE_AGENTE = [
   /(?:^|\/)\.agents\/githooks\//,
   /(?:^|\/)\.githooks\//,
   /(?:^|\/)\.git\/(?:config|hooks\/)/,
-  /(?:^|\/)\.husky\/(?:_\/|prepare-commit-msg$|pre-applypatch$|pre-push$|reference-transaction$)/,
+  /(?:^|\/)\.husky\/(?:_\/|pre-commit$|prepare-commit-msg$|pre-applypatch$|pre-push$|reference-transaction$)/,
   /(?:^|\/)\.(?:claude|cursor|codex|agents)\/agents\//,
   /(?:^|\/)\.claude\/skills\//,
   /(?:^|\/)\.vscode\/(?:tasks|settings|launch)\.json$/,
   /(?:^|\/)\.gitattributes$/,
+  /(?:^|\/)\.gitleaks(?:\.toml|ignore)$/,
 ];
 
 export const MOTIVO_GIT =

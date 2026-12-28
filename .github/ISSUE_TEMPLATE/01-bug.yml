@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Preencha Priority/Size no campo abaixo (é o que alimenta os campos do Projects). A label `prioridade:` e a de **área** são adicionadas na triagem — ver `.agents/context/08-convencoes-git.md`.
+        Preencha Priority/Size no campo abaixo (é o que alimenta os campos do Projects). A label `prioridade:` e a de **área** são adicionadas na triagem; ver `.agents/context/08-convencoes-git.md`.
   - type: input
     id: priority-size
     attributes:
       label: "Priority · Size"
-      description: "Priority: P0 (crítica — bloqueia o release) · P1 (alta — próximo ciclo) · P2 (média — programável) · P3 (baixa — oportunidade). Size: XS · S · M · L · XL."
+      description: "Priority: P0 (crítica: bloqueia o release) · P1 (alta: próximo ciclo) · P2 (média: programável) · P3 (baixa: oportunidade). Size: XS · S · M · L · XL."
       placeholder: "**Priority:** P1 · **Size:** M"
     validations:
       required: true
@@ -26,7 +26,7 @@ body:
     id: reproducao
     attributes:
       label: "Passos para reproduzir"
-      description: "Passo a passo determinístico — é o que vira o teste de regressão."
+      description: "Passo a passo determinístico, que vira o teste de regressão."
       placeholder: |
         1. ...
         2. ...
@@ -62,4 +62,4 @@ body:
     id: contexto
     attributes:
       label: "Contexto adicional"
-      description: "Ambiente, versão, prints, hipótese de causa — opcional."
+      description: "Ambiente, versão, prints, hipótese de causa (opcional)."

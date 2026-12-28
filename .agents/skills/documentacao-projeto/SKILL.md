@@ -36,14 +36,22 @@ A saída da concepção (descrição e requisitos) é a entrada do registro. Por
 
 ## Integração com o claude-kit
 
-O contexto do projeto (`01` a `13`) fica em `.agents/context/`, e os ADRs, em `.agents/docs/adr/`.
+A skill funciona em qualquer projeto. Se achar a estrutura do kit, use-a:
+
+| | Kit até a v23 | Kit a partir da v24 |
+|---|---|---|
+| Contexto do projeto (`01` em diante) | `.claude/project_context/` | `.agents/context/` |
+| ADRs | `.claude/docs/adr/` | `.agents/docs/adr/` |
 
 - `01-descricao.md` e `02-requisitos.md` são a fonte do produto; `03`, `04`, `05`, `09` e `11` são a fonte de arquitetura, stack, segurança, conformidade e infraestrutura. Leia só os que o documento em curso exige.
+- A documentação para leitores fica no `README.md` e em `docs/`. Laudos, roadmap, onboarding e log do kit ficam onde estão.
 - Não copie esses arquivos para `docs/`. Resuma o necessário para o leitor e aponte para a origem.
-- Só altere arquivo de contexto a pedido do usuário. Ao preencher `01` e `02`, mantenha os títulos e o formato que já estão lá.
+- Só altere arquivo de contexto a pedido do usuário. Ao preencher `01` e `02`, mantenha os títulos e o formato que já estão lá e tire o `[PREENCHER]` do que ficou respondido. O campo `Modo` do `01` é da entrevista da `scaffold-projeto`.
 - Decisão pendente fica em `07-decisoes-em-aberto.md`; decisão tomada vira ADR na pasta e no template do kit.
 - Siga `08-convencoes-git.md`. Não faça commit nem push; entregue o texto do commit (`docs: ...`).
-- Ao terminar, registre a entrada no arquivo de log da branch em `.agents/log/entries/`.
+- Ao terminar, registre a entrada (tipo `docs`) no arquivo de log da branch. Se o trabalho tem issue, rode `node .agents/scripts/projeto.mjs iniciar {N}` no começo e `concluir {N}` no fim (kit a partir da v24).
+- Divergência ou problema de código que o usuário quiser tratar vira issue pela skill `criar-issues`.
+- Guia de quem chega ao projeto é da skill `onboarding`; arquitetura e stack ainda não decididas, da `scaffold-projeto`.
 
 ## Fluxo
 
@@ -82,10 +90,10 @@ Os modelos indicam o que o leitor procura. Tire seção sem conteúdo em vez de 
 Rode o verificador que acompanha esta skill, a partir da raiz do projeto:
 
 ```bash
-node .agents/skills/documentacao-projeto/scripts/verificar-docs.mjs .
+node <pasta-da-skill>/scripts/verificar-docs.mjs .
 ```
 
-Ele aponta link quebrado, marcador aberto, arquivo, comando ou variável que não existe, requisito que nenhum documento menciona e documento cujo código mudou. Confira cada item antes de corrigir. Ele não sabe se a explicação está certa: releia o texto contra a origem e, quando for seguro, execute os comandos do README.
+Ele aponta link quebrado, marcador aberto, arquivo, comando ou variável que não existe, requisito que nenhum documento menciona e documento cujo código mudou. O `README-DO-KIT.md` fica de fora. No kit a partir da v24.3, os erros bloqueiam a etapa completa do CI, e a `preparar-pr` avisa quais documentos envelheceram. Confira cada item antes de corrigir. Ele não sabe se a explicação está certa: releia o texto contra a origem e, quando for seguro, execute os comandos do README.
 
 Depois de conferir um documento baseado em código, registre as fontes na primeira linha e carimbe:
 
@@ -94,7 +102,7 @@ Depois de conferir um documento baseado em código, registre as fontes na primei
 ```
 
 ```bash
-node .agents/skills/documentacao-projeto/scripts/verificar-docs.mjs . --carimbar docs/arquitetura.md
+node <pasta-da-skill>/scripts/verificar-docs.mjs . --carimbar docs/arquitetura.md
 ```
 
 O carimbo guarda a data e um resumo do conteúdo das fontes. Quando elas mudarem, o verificador avisa. Carimbe só o que você acabou de conferir; carimbar para calar o aviso elimina a utilidade dele.

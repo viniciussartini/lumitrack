@@ -1,1 +1,2 @@
 npx lint-staged
+node .agents/githooks/bloquear-agente.mjs pre-commit "$@" || exit 1

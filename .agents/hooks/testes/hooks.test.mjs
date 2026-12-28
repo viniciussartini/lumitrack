@@ -220,9 +220,9 @@ for (const ferramenta of Object.keys(PAYLOAD_ESCRITA)) {
     const negados = ['.mcp.json', '/repo/.mcp.json.', 'C:\\repo\\.MCP.JSON', '.cursor/mcp.json', '.vscode/mcp.json',
       '.claude/settings.json', '.claude/settings.local.json', '.codex/config.toml', '.codex/hooks.json', '.cursor/hooks.json',
       '.agents/hooks.json', '.agents/hooks/lib/regras.mjs', '.githooks/pre-push', '.agents/githooks/bloquear-agente.mjs',
-      '.git/config', '.git/hooks/pre-commit', '.husky/pre-push', '.husky/_/reference-transaction', '.claude/skills/x/SKILL.md',
+      '.git/config', '.git/hooks/pre-commit', '.husky/pre-commit', '.husky/pre-push', '.gitleaks.toml', '.gitleaksignore', '.husky/_/reference-transaction', '.claude/skills/x/SKILL.md',
       '.claude/agents/x.md', '.codex/agents/x.toml', '.cursor/agents/x.md', '.agents/agents/x.md', '.vscode/tasks.json', '.gitattributes'];
-    const liberados = ['src/mcp.json', '.agents/skills/nova-feature/SKILL.md', '.husky/pre-commit', '.git-blame-ignore-revs', 'README.md'];
+    const liberados = ['src/mcp.json', '.agents/skills/nova-feature/SKILL.md', '.husky/commit-msg', '.git-blame-ignore-revs', 'README.md'];
     for (const p of negados) assert.equal(decisao(ferramenta, rodar(GUARD_ENV, ferramenta, JSON.stringify(PAYLOAD_ESCRITA[ferramenta](p)))), 'deny', p);
     for (const p of liberados) assert.equal(decisao(ferramenta, rodar(GUARD_ENV, ferramenta, JSON.stringify(PAYLOAD_ESCRITA[ferramenta](p)))), 'allow', p);
   });
@@ -284,6 +284,12 @@ const CASOS_ATIVACAO = [
   ['sincroniza o project com o que foi mesclado', 'sincronizar-projeto'],
   ['configura o kit nesse repositório', 'configurar-kit'],
   ['gera o onboarding para a nova dev', 'onboarding'],
+  ['documenta o projeto', 'documentacao-projeto'],
+  ['escreve o README', 'documentacao-projeto'],
+  ['atualiza a documentação', 'documentacao-projeto'],
+  ['cria o manual do usuário', 'documentacao-projeto'],
+  ['quero validar uma ideia de aplicação', 'documentacao-projeto'],
+  ['levanta os requisitos comigo', 'documentacao-projeto'],
   ['revisa esse PR por favor', 'revisao-codigo'],
   ['vamos fazer o scaffold do projeto', 'scaffold-projeto'],
   ['cria as issues do épico de relatórios', 'criar-issues'],

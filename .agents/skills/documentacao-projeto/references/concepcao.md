@@ -40,7 +40,9 @@ Percorra cada fluxo e pergunte:
 
 Use `documentos/produto.md`. Entregue primeiro a descrição, valide, e depois os requisitos por módulo.
 
-**Se o projeto usa o claude-kit**, gere `01-descricao.md` e `02-requisitos.md` prontos para a pasta de contexto. Peça os arquivos do kit se não estiverem disponíveis e preserve títulos e ordem. Sem eles, use as categorias do kit: RF, RNF, RN e FNC (funcionamento passo a passo).
+**Se você está no repositório do projeto e ele usa o claude-kit**, escreva em `01-descricao.md` e `02-requisitos.md` da pasta de contexto, depois da aprovação do texto. Decisão em aberto vai para o `07`.
+
+**No chat, sem acesso ao repositório**, gere `01-descricao.md` e `02-requisitos.md` prontos para a pasta de contexto. Peça os arquivos do kit se não estiverem disponíveis e preserve títulos e ordem. Sem eles, use as categorias do kit: RF, RNF, RN e FNC (funcionamento passo a passo).
 
 Arquitetura e stack vêm depois dos requisitos. No kit, quem conduz essa parte é a skill `scaffold-projeto`; aqui, registre só as restrições que o usuário já impôs.
 
@@ -53,6 +55,6 @@ Arquitetura e stack vêm depois dos requisitos. No kit, quem conduz essa parte �
 - [ ] Fluxos têm caminho de erro
 - [ ] Suposições e decisões em aberto estão listadas
 
-## 6. Passar para o Claude Code
+## 6. Passar para o desenvolvimento
 
-Diga onde colocar cada arquivo, quais decisões bloqueiam o início e quais podem esperar.
+No repositório com o kit, o próximo passo é a `scaffold-projeto` (projeto novo) ou a `planejar-roadmap` (projeto que já tem arquitetura). No chat, diga onde colocar cada arquivo, quais decisões bloqueiam o início e quais podem esperar.
