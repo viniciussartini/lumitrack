@@ -3306,6 +3306,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 | 2026-12-26 | RF09 e arquitetura dizem que o PROFIBUS ainda não conecta (em `staging`) | #660, PR #663 |
 | 2026-12-27 | A conexão inicial com o medidor é tentada de novo até o broker subir (em `staging`) | #541, PR #664 |
 | 2026-12-27 | A validação do destino de conexão vale para todos os protocolos de rede (em `staging`) | #667, PR #668 |
+| 2026-12-28 | Kit de desenvolvimento atualizado da v24 para a v24.3 (em `staging`) | PR #679 |
 
 ### CodeQL e dependency review no CI (#636)
 
@@ -4122,3 +4123,16 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 1. Promover a `staging` à `main`, o que já resolve a volta dos medidores na produção.
 2. Abrir as issues do épico A e criar a branch a partir de `staging`.
 3. Item 2 (configuração do simulador gravada em arquivo).
+
+### Replanejamento de 2026-12-28 (kit v24.3 em `staging`)
+
+**O que mudou:**
+
+- O PR #679 atualizou o kit de desenvolvimento da v24 para a v24.3 e foi mesclado em `staging`. Nenhuma fase, prioridade ou ordem muda.
+- Vale para os próximos itens:
+  - o gitleaks (8.19 ou mais novo) roda no pre-commit e no pre-push, e cada máquina precisa tê-lo instalado;
+  - como o repositório é público, o CI local completo deixa de ser exigido antes do PR: quem verifica é o CI do GitHub;
+  - a etapa completa do CI passa a conferir a documentação;
+  - as skills de construção rodam só os testes ligados à mudança.
+
+A ordem e os próximos passos da entrada anterior continuam valendo.
