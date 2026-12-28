@@ -82,6 +82,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0029-mqtt-com-tls-fora-da-rede-interna.md` | MQTT: TLS obrigatório fora da rede da allowlist, opcional dentro dela, certificado sempre verificado | aceita |
 | `0030-recurso-de-outra-conta-responde-404.md` | Recurso de outra conta responde 404 com a mesma mensagem do inexistente, e a tentativa fica na auditoria | aceita |
 | `0031-renovacao-de-sessao-nao-grava-login.md` | A renovação de sessão não grava `LOGIN` na trilha de auditoria; reuso e token revogado seguem registrados | aceita |
+| `0032-copia-do-implementado-rege-telas-prontas.md` | O canvas capturado do app rege as telas já implementadas; o bundle de 2026-09-06 segue para o que falta, o A4 e os tokens | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 
