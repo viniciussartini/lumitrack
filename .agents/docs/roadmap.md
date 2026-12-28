@@ -2686,17 +2686,18 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   2. `02-requisitos.md` atualizado com o patch, e a decisão do Modbus fora do `07-decisoes-em-aberto.md`.
   3. O canvas inteiro exportado em `.agents/design/2026-12-28-lumitrack-design/`. O `README.md` de design e o `10-design-system.md` o declaram vigente (ADR-0035).
   4. Épicos e sub-issues criados na milestone, e este texto no `roadmap.md`.
-- **Estado:** critérios 1 a 3 atendidos em 2026-12-28. Faltam as issues (critério 4).
+- **Estado:** concluído em 2026-12-28. O critério 4 foi atendido para o épico A (#680, com as sub-issues #681 a #686). Os épicos B e C são criados quando chegar a vez deles.
 - **Depende de:** —.
 - **Risco/observações:** as ADRs 0033 e 0034 serão revistas quando os itens que dependem delas forem implementados. A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036.
 
 ### Épico A — Continuidade e consumo realista
 
 - **Priority:** P2 · **Size:** XL
-- **Branch:** `epic/N-simulador-consumo-realista`, a partir de `staging`.
+- **Branch:** `epic/680-simulador-consumo-realista`, a partir de `staging`, com um PR por sub-issue contra ela. Épico #680.
 
 ### 2. Configuração gravada em arquivo
 
+- **Issue:** #681.
 - **Comportamento:** o que o administrador muda no painel continua valendo depois de um reinício, de um deploy ou de um reset da VPS.
 - **Cobre:** RF50, RNF12, RNF15, FNC014. ADR-0034.
 - **Priority:** P2 · **Size:** M
@@ -2713,6 +2714,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 ### 3. Só conta de demonstração usa o simulador
 
+- **Issue:** #682.
 - **Comportamento:** uma conta comum que tenta apontar um medidor para o simulador recebe uma recusa com a explicação.
 - **Cobre:** RN42.
 - **Priority:** P2 · **Size:** M
@@ -2728,6 +2730,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 ### 4. Alerta só acima da faixa
 
+- **Issue:** #683.
 - **Comportamento:** ao criar ou editar um alerta de potência, o usuário escolhe se ele dispara nos dois lados da faixa ou só acima dela.
 - **Cobre:** RF59, RN32.
 - **Priority:** P2 · **Size:** M
@@ -2743,6 +2746,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 ### 5. Carga programada e medidor geral somado, no servidor
 
+- **Issue:** #684.
 - **Comportamento:** cada medidor consome nos dias e horários dele e envia 0 W no resto do tempo. O medidor geral mostra a soma dos outros.
 - **Cobre:** RF57 e RF58 (servidor), RN43, RN44, RN45, RN49.
 - **Priority:** P2 · **Size:** L
@@ -2761,6 +2765,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 ### 6. Painel novo, com programação e tema escuro
 
+- **Issue:** #685.
 - **Comportamento:** o administrador gerencia redes, medidores e programações num painel com o logo do LumiTrack, tema claro e escuro, no computador ou no celular.
 - **Cobre:** RF47, RF57 e RF58 (painel), RNF14, FNC009, FNC015.
 - **Priority:** P2 · **Size:** L
@@ -2778,6 +2783,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 ### 7. Painel na VPS por túnel SSH
 
+- **Issue:** #686.
 - **Comportamento:** o administrador abre um túnel SSH, acessa o painel no navegador e entra com o token do simulador. Ninguém alcança o painel pela internet.
 - **Cobre:** RNF13, RF47.
 - **Priority:** P2 · **Size:** M
@@ -4136,3 +4142,13 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
   - as skills de construção rodam só os testes ligados à mudança.
 
 A ordem e os próximos passos da entrada anterior continuam valendo.
+
+### Replanejamento de 2026-12-28 (issues do épico A da Fase 31)
+
+**O que mudou:**
+
+- O épico A virou o #680, com as sub-issues #681 a #686 (itens 2 a 7), na milestone `Simulador IoT`.
+- **Decisão do usuário:** um PR por sub-issue contra a branch `epic/680-simulador-consumo-realista`.
+- Os épicos B e C só viram issues quando chegar a vez deles, depois das Fases 34, 35 e 36.
+
+**Próximo:** #681 (configuração do simulador gravada em arquivo). A promoção da `staging` à `main` continua pendente.
