@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop · Simulador</title>
+<script src="../support.js"></script>
+<link rel="stylesheet" href="../_assets/simulador.css">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="sim" data-tema="{{ tema }}" ref="{{ raiz }}">
+<div inert="{{ inerte }}">
+<a class="pular" href="#conteudo">Ir para as redes</a>
+<header class="topo"><div class="wrap">
+<div class="marca"><img src="../_assets/lumitrack-logo.svg" alt="" width="30" height="34"><div><strong>Lumi<span class="track">Track</span></strong><span>Simulador IoT</span></div></div>
+<div class="topo-acoes">
+<span class="{{ conexao.cls }}" role="status"><i class="ponto" aria-hidden="true"></i><span>{{ conexao.txt }}</span></span>
+<button type="button" class="tema" id="tema" aria-label="{{ temaRot }}" onClick="{{ mudaTema }}"><sc-if value="{{ eClaro }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></sc-if><sc-if value="{{ eEscuro }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></sc-if><sc-if value="{{ eSistema }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg></sc-if></button>
+</div>
+</div></header>
+<sc-if value="{{ caiu }}" hint-placeholder-val="{{ false }}"><div class="aviso" role="alert"><div class="wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><p><strong>Sem conexão com o simulador.</strong> <span>{{ caiuTxt }}</span></p></div></div></sc-if>
+<main id="conteudo" class="wrap" tabindex="-1">
+<div class="abre"><div><h1>{{ resumo }}</h1><p>{{ sub }}</p></div>
+<button type="button" class="btn pri" id="nova-rede" disabled="{{ caiu }}" onClick="{{ novaRede }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Criar rede</button></div>
+<sc-if value="{{ temRedes }}" hint-placeholder-val="{{ true }}"><div class="legenda"><span><i></i>Carga já acionada hoje</span><span><i class="v"></i>Acionamento previsto</span><span><i class="a"></i>Agora</span></div></sc-if>
+<sc-if value="{{ semRedes }}" hint-placeholder-val="{{ false }}"><div class="vazio"><h2>Nenhuma rede criada</h2><p>Uma rede agrupa medidores que usam o mesmo protocolo. Crie uma para adicionar medidores e programar os horários.</p><button type="button" class="btn pri" id="rede-vazio" onClick="{{ novaRede }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Criar rede</button></div></sc-if>
+<sc-for list="{{ redes }}" as="r" hint-placeholder-count="3">
+<section class="rede" aria-labelledby="{{ r.tid }}"><i></i><i></i><i></i><i></i>
+<div class="rede-topo"><div><h2 id="{{ r.tid }}">{{ r.nome }}</h2><div class="rede-info"><span class="proto">{{ r.proto }}</span><span><code>{{ r.end }}</code></span><sc-if value="{{ r.baud }}"><span>{{ r.baud }}</span></sc-if><span>{{ r.noAr }}</span></div></div>
+<div class="rede-acoes"><button type="button" class="btn" id="{{ r.idNovo }}" disabled="{{ caiu }}" onClick="{{ r.novo }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Adicionar medidor</button><button type="button" class="btn" id="{{ r.idEd }}" disabled="{{ caiu }}" onClick="{{ r.editar }}">Editar rede</button><button type="button" class="btn per" id="{{ r.idRm }}" disabled="{{ caiu }}" onClick="{{ r.remover }}">Remover rede</button></div></div>
+<sc-if value="{{ r.vazia }}"><p class="linha vz">Esta rede ainda não tem medidores. Adicione o primeiro para começar a enviar leituras.</p></sc-if>
+<sc-if value="{{ r.cheia }}" hint-placeholder-val="{{ true }}"><div class="linha cab" aria-hidden="true"><span>Medidor</span><span>Estado</span><span style="text-align:right">Potência</span><div class="horas"><span style="left:0%">0h</span><span style="left:25%">6h</span><span style="left:50%">12h</span><span style="left:75%">18h</span><span style="left:100%">24h</span></div><span></span></div>
+<ul>
+<sc-for list="{{ r.meds }}" as="m" hint-placeholder-count="4"><li class="{{ m.cls }}">
+<div class="nome"><h3>{{ m.nome }}</h3><div class="end">{{ m.end }}</div></div>
+<div class="estado"><span class="{{ m.eCls }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="{{ m.eFill }}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="{{ m.eD }}"></path></svg></span><b>{{ m.eTxt }}</b></div>
+<div class="pot">{{ m.pot }}</div>
+<div class="tira"><sc-if value="{{ m.soma }}"><div class="dia txt">{{ m.soma }}</div></sc-if><sc-if value="{{ m.comDia }}" hint-placeholder-val="{{ true }}"><div class="dia" role="img" aria-label="{{ m.diaTxt }}"><i class="q" style="left:25%"></i><i class="q" style="left:50%"></i><i class="q" style="left:75%"></i><sc-for list="{{ m.segs }}" as="s"><i class="{{ s.c }}" style="left:{{ s.l }}%;width:{{ s.w }}%"></i></sc-for><sc-if value="{{ m.nada }}"><span class="nada">Sem acionamentos hoje</span></sc-if><i class="agora" style="left:{{ m.agora }}%"></i></div></sc-if></div>
+<button type="button" class="btn ico sut abrir" id="{{ m.idAb }}" aria-expanded="{{ m.aberto }}" aria-label="{{ m.abRot }}" onClick="{{ m.abrir }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="gira"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{ m.aberto }}"><div class="det"><dl><sc-for list="{{ m.amostra }}" as="a"><dt>{{ a.k }}</dt><dd>{{ a.v }}</dd></sc-for></dl><div class="acoes"><sc-for list="{{ m.acoes }}" as="b"><button type="button" class="{{ b.cls }}" id="{{ b.id }}" disabled="{{ caiu }}" onClick="{{ b.faz }}">{{ b.txt }}</button></sc-for></div></div></sc-if>
+</li></sc-for>
+</ul></sc-if>
+</section>
+</sc-for>
+<p class="dica" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin:0;border-top:1px solid var(--divider);padding-top:16px"><span>Sessão aberta neste navegador até 22h10.</span><a class="btn" href="Acesso.dc.html" style="text-decoration:none;color:inherit">Encerrar sessão</a></p>
+</main>
+</div>
+<sc-if value="{{ dlg }}" hint-placeholder-val="{{ false }}">
+<div class="veu"><div class="{{ dlg.cls }}" role="dialog" aria-modal="true" aria-labelledby="dlg-t" onKeyDown="{{ dlg.tecla }}"><form novalidate="novalidate" onSubmit="{{ dlg.envia }}">
+<div class="dt"><h2 id="dlg-t" tabindex="-1">{{ dlg.tit }}</h2><button type="button" class="btn ico sut" aria-label="Fechar" onClick="{{ dlg.fecha }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<div class="dc">
+<sc-if value="{{ dlg.txt }}"><p>{{ dlg.txt }}</p></sc-if>
+<sc-if value="{{ dlg.sobre }}"><p class="dica" style="margin:0">{{ dlg.sobre }}</p></sc-if>
+<sc-for list="{{ dlg.campos }}" as="c" hint-placeholder-count="2"><div class="campo"><label for="{{ c.id }}">{{ c.rot }}</label><input id="{{ c.id }}" type="{{ c.tipo }}" value="{{ c.val }}" min="{{ c.min }}" max="{{ c.max }}" step="{{ c.step }}" maxlength="{{ c.maxlength }}" autocomplete="off" aria-invalid="{{ c.inval }}" aria-describedby="{{ c.desc }}" onChange="{{ c.muda }}"><sc-if value="{{ c.dica }}"><p class="dica" id="{{ c.did }}">{{ c.dica }}</p></sc-if><sc-if value="{{ c.erro }}"><p class="erro" id="{{ c.eid }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ c.erro }}</span></p></sc-if></div></sc-for>
+<sc-if value="{{ dlg.proto }}"><fieldset><legend>Protocolo</legend><div class="op"><sc-for list="{{ dlg.proto }}" as="o"><label><input type="radio" name="proto" value="{{ o.k }}" checked="{{ o.on }}" disabled="{{ o.preso }}" onChange="{{ o.pega }}"><span><strong>{{ o.n }}</strong><small>{{ o.d }}</small></span></label></sc-for></div><sc-if value="{{ dlg.preso }}"><p class="dica">Para mudar o protocolo, remova antes os medidores desta rede.</p></sc-if></fieldset>
+<sc-if value="{{ dlg.rtu }}"><div class="campo"><label for="r-baud">Velocidade da linha</label><select id="r-baud" value="{{ dlg.baud }}" onChange="{{ dlg.mudaBaud }}" aria-describedby="d-baud"><option value="9600">9.600 bps</option><option value="19200">19.200 bps</option><option value="38400">38.400 bps</option><option value="115200">115.200 bps</option></select><p class="dica" id="d-baud">Use a mesma velocidade no cadastro do medidor no LumiTrack.</p></div></sc-if>
+<sc-if value="{{ dlg.endereco }}"><p class="dica">Endereço para conexão: <code>{{ dlg.endereco }}</code></p><sc-if value="{{ dlg.rtu }}"><p class="dica">Inclua este endereço em <code>SERIAL_BRIDGES</code>, no <code>.env</code> do backend, para a linha aparecer como porta serial no LumiTrack.</p></sc-if></sc-if></sc-if>
+<sc-if value="{{ dlg.eletricos }}"><fieldset><legend>Parâmetros elétricos</legend><div class="g2"><sc-for list="{{ dlg.eletricos }}" as="c" hint-placeholder-count="2"><div class="campo"><label for="{{ c.id }}">{{ c.rot }}</label><input id="{{ c.id }}" type="{{ c.tipo }}" value="{{ c.val }}" min="{{ c.min }}" max="{{ c.max }}" step="{{ c.step }}" maxlength="{{ c.maxlength }}" autocomplete="off" aria-invalid="{{ c.inval }}" aria-describedby="{{ c.desc }}" onChange="{{ c.muda }}"><sc-if value="{{ c.dica }}"><p class="dica" id="{{ c.did }}">{{ c.dica }}</p></sc-if><sc-if value="{{ c.erro }}"><p class="erro" id="{{ c.eid }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ c.erro }}</span></p></sc-if></div></sc-for></div></fieldset></sc-if>
+<sc-if value="{{ dlg.lado }}"><div class="g2"><sc-for list="{{ dlg.lado }}" as="c" hint-placeholder-count="2"><div class="campo"><label for="{{ c.id }}">{{ c.rot }}</label><input id="{{ c.id }}" type="{{ c.tipo }}" value="{{ c.val }}" min="{{ c.min }}" max="{{ c.max }}" step="{{ c.step }}" maxlength="{{ c.maxlength }}" autocomplete="off" aria-invalid="{{ c.inval }}" aria-describedby="{{ c.desc }}" onChange="{{ c.muda }}"><sc-if value="{{ c.dica }}"><p class="dica" id="{{ c.did }}">{{ c.dica }}</p></sc-if><sc-if value="{{ c.erro }}"><p class="erro" id="{{ c.eid }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ c.erro }}</span></p></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ dlg.modos }}"><fieldset><legend>Quando a carga funciona</legend><div class="op"><sc-for list="{{ dlg.modos }}" as="o"><label><input type="radio" name="modo" value="{{ o.k }}" checked="{{ o.on }}" onChange="{{ o.pega }}"><span><strong>{{ o.n }}</strong><small>{{ o.d }}</small></span></label></sc-for></div></fieldset>
+<sc-for list="{{ dlg.regras }}" as="g"><div class="regra" role="group" aria-labelledby="{{ g.tid }}"><div class="regra-t"><h3 id="{{ g.tid }}">{{ g.tit }}</h3><sc-if value="{{ g.podeRm }}"><button type="button" class="btn sut" aria-label="{{ g.rmRot }}" onClick="{{ g.rm }}">Remover</button></sc-if></div>
+<fieldset><legend>Dias da semana</legend><div class="dias"><sc-for list="{{ g.dias }}" as="d"><label><input type="checkbox" id="{{ d.id }}" aria-label="{{ d.rot }}" aria-describedby="{{ g.edid }}" checked="{{ d.on }}" onChange="{{ d.pega }}"><span>{{ d.txt }}</span></label></sc-for></div><sc-if value="{{ g.eDias }}"><p class="erro" id="{{ g.edid }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ g.eDias }}</span></p></sc-if></fieldset>
+<div class="g2"><sc-for list="{{ g.janela }}" as="c" hint-placeholder-count="2"><div class="campo"><label for="{{ c.id }}">{{ c.rot }}</label><input id="{{ c.id }}" type="{{ c.tipo }}" value="{{ c.val }}" min="{{ c.min }}" max="{{ c.max }}" step="{{ c.step }}" maxlength="{{ c.maxlength }}" autocomplete="off" aria-invalid="{{ c.inval }}" aria-describedby="{{ c.desc }}" onChange="{{ c.muda }}"><sc-if value="{{ c.dica }}"><p class="dica" id="{{ c.did }}">{{ c.dica }}</p></sc-if><sc-if value="{{ c.erro }}"><p class="erro" id="{{ c.eid }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ c.erro }}</span></p></sc-if></div></sc-for><div class="campo"><label for="{{ g.idTipo }}">Funciona</label><select id="{{ g.idTipo }}" value="{{ g.tipo }}" onChange="{{ g.mudaTipo }}"><option value="var">Algumas vezes, sorteadas</option><option value="fixo">A janela inteira</option></select></div></div>
+<sc-if value="{{ g.vira }}"><p class="dica" style="margin:-8px 0 0">{{ g.vira }}</p></sc-if>
+<sc-if value="{{ g.duracao }}"><div class="g2"><sc-for list="{{ g.duracao }}" as="c" hint-placeholder-count="2"><div class="campo"><label for="{{ c.id }}">{{ c.rot }}</label><input id="{{ c.id }}" type="{{ c.tipo }}" value="{{ c.val }}" min="{{ c.min }}" max="{{ c.max }}" step="{{ c.step }}" maxlength="{{ c.maxlength }}" autocomplete="off" aria-invalid="{{ c.inval }}" aria-describedby="{{ c.desc }}" onChange="{{ c.muda }}"><sc-if value="{{ c.dica }}"><p class="dica" id="{{ c.did }}">{{ c.dica }}</p></sc-if><sc-if value="{{ c.erro }}"><p class="erro" id="{{ c.eid }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ c.erro }}</span></p></sc-if></div></sc-for></div></sc-if></div></sc-for>
+<sc-if value="{{ dlg.podeMais }}"><button type="button" class="btn inicio" id="mais-regra" onClick="{{ dlg.maisRegra }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Adicionar regra</button></sc-if>
+<sc-if value="{{ dlg.limite }}"><p class="dica">Limite de 10 regras por medidor.</p></sc-if>
+<section class="previa" aria-labelledby="p-pt"><h3 id="p-pt">{{ dlg.previa.tit }}</h3><sc-if value="{{ dlg.previa.msg }}"><p>{{ dlg.previa.msg }}</p></sc-if><sc-if value="{{ dlg.previa.ok }}"><div class="dia" role="img" aria-label="{{ dlg.previa.rot }}"><i class="q" style="left:25%"></i><i class="q" style="left:50%"></i><i class="q" style="left:75%"></i><sc-for list="{{ dlg.previa.segs }}" as="s"><i class="{{ s.c }}" style="left:{{ s.l }}%;width:{{ s.w }}%"></i></sc-for></div><div class="horas" aria-hidden="true"><span style="left:0%">0h</span><span style="left:25%">6h</span><span style="left:50%">12h</span><span style="left:75%">18h</span><span style="left:100%">24h</span></div><p>Consumo estimado: <span class="num">{{ dlg.previa.kwh }}</span> kWh por mês, com {{ dlg.previa.w }} W.</p></sc-if></section></sc-if>
+<sc-if value="{{ dlg.subs }}"><fieldset class="checks"><legend>Medidores somados</legend><sc-for list="{{ dlg.subs }}" as="o"><label><input type="checkbox" checked="{{ o.on }}" onChange="{{ o.pega }}"><span>{{ o.txt }}</span></label></sc-for></fieldset></sc-if>
+<sc-if value="{{ dlg.nota }}"><p class="dica">{{ dlg.nota }}</p></sc-if>
+</div>
+<div class="dr"><button type="button" class="btn" id="dlg-cancela" onClick="{{ dlg.fecha }}">Cancelar</button><button type="submit" class="{{ dlg.okCls }}" id="dlg-ok">{{ dlg.ok }}</button></div>
+</form></div></div>
+</sc-if>
+<div role="status"><sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div class="toast">{{ toast }}</div></sc-if></div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema": {"editor": "enum", "options": ["claro", "escuro", "sistema"], "default": "claro", "section": "Demonstração"}, "horario": {"editor": "enum", "options": ["manha", "producao", "noite", "madrugada", "agora"], "default": "producao", "section": "Demonstração"}, "cena": {"editor": "enum", "options": ["painel", "anomalia", "sem-conexao", "vazio", "programacao", "programacao-erro", "soma", "rede", "medidor", "remover"], "default": "painel", "section": "Demonstração"}, "$preview": {"width": 1440, "height": 1780}}'>
+const D=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],DL=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const P={mqtt:{n:'MQTT',e:'simulator:1883',campo:'Tópico'},tcp:{n:'Modbus TCP',e:'simulator:1502',campo:'Endereço de unidade'},rtu:{n:'Modbus RTU',e:'',campo:'Endereço de unidade'}};
+const IC={raio:'M13 2 4 14h7l-1 8 9-12h-7z',ok:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16',ligado:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4',aviso:'M12 3 2 21h20zM12 10v5M12 18h.01',fora:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.6 5.6l12.8 12.8'};
+const todos=[0,1,2,3,4,5,6],util=[1,2,3,4,5];
+const v=(dias,ini,fim,n,min,max)=>({tipo:'var',dias,ini,fim,n,min,max}),f=(dias,ini,fim)=>({tipo:'fixo',dias,ini,fim,n:1,min:10,max:20});
+const M=(id,net,nome,end,volt,w,fp,o)=>({id,net,nome,end,volt,w,fp,ruido:2,modo:'regras',regras:[],...o});
+const inicial=()=>({redes:[{id:'casa',nome:'Casa Demo',p:'mqtt'},{id:'met',nome:'Metalúrgica Demo, quadro geral',p:'tcp'},{id:'cf',nome:'Metalúrgica Demo, chão de fábrica',p:'rtu',baud:9600,porta:1503}],
+medidores:[
+M('cg','casa','Medidor geral','lumitrack/demo/residencial/geral',220,0,.95,{modo:'soma',base:150,subs:['sala','coz','qua','ban','ser']}),
+M('sala','casa','Sala de Estar','lumitrack/demo/residencial/sala',220,900,.93,{regras:[v(util,'17:30','23:00',1,180,270),v([0,6],'10:00','23:00',2,120,240)]}),
+M('coz','casa','Cozinha','lumitrack/demo/residencial/cozinha',220,1900,.9,{regras:[v(todos,'06:00','08:00',1,10,20),v(todos,'11:00','13:00',1,30,60),v(todos,'18:00','20:30',1,20,50)]}),
+M('qua','casa','Quarto Casal','lumitrack/demo/residencial/quarto-casal',220,750,.93,{regras:[v(todos,'22:00','04:00',1,120,240)]}),
+M('ban','casa','Banheiro, chuveiro','lumitrack/demo/residencial/banheiro',220,4800,.98,{regras:[v(todos,'06:00','08:00',2,5,12),v(todos,'18:00','22:00',2,5,12)]}),
+M('ser','casa','Área de Serviço','lumitrack/demo/residencial/area-servico',220,1100,.88,{regras:[v([2,4,6],'08:00','12:00',1,40,70)]}),
+M('mg','met','Medidor geral','1',380,0,.88,{modo:'soma',base:600,subs:['adm','tor','sol','com']}),
+M('adm','met','Administrativo','2',380,2200,.92,{regras:[f(util,'08:00','18:00')]}),
+M('tor','cf','Torno CNC','1',380,4800,.85,{regras:[v(util,'07:30','12:00',3,30,70),v(util,'13:00','17:00',3,30,70)]}),
+M('sol','cf','Solda MIG/MAG','2',380,3600,.8,{regras:[v(util,'07:30','12:00',6,5,20),v(util,'13:00','17:00',6,5,20)]}),
+M('com','cf','Compressor','3',380,7800,.86,{regras:[v(util,'07:30','12:00',10,8,15),v(util,'13:00','17:00',10,8,15)]})]});
+const HORAS={manha:400,producao:620,noite:1170,madrugada:60};
+const SEG=Date.UTC(2026,11,28)/864e5;
+const mm=t=>{const[a,b]=t.split(':');return+a*60+ +b},hm=m=>{m=((Math.floor(m)%1440)+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const jan=r=>{const d=mm(r.fim)-mm(r.ini);return d<=0?d+1440:d};
+const N=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const kw=w=>w>=1000?N(w/1000,2)+' kW':N(w)+' W';
+const falta=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`};
+const maiusc=s=>s[0].toUpperCase()+s.slice(1);
+const rng=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+/* Sorteio do dia (RN45): mesmo medidor e mesmo dia dão sempre o mesmo resultado */
+const sorteio=(r,chave)=>{const i0=mm(r.ini),J=jan(r);if(r.tipo==='fixo')return[[i0,i0+J]];
+  const x=rng(chave),d=Array.from({length:+r.n},()=>Math.round(+r.min+x()*(r.max-r.min))),sobra=J-d.reduce((a,b)=>a+b,0);
+  if(sobra<0)return[];const o=d.map(()=>x()*sobra).sort((a,b)=>a-b);let ac=0;return d.map((q,i)=>{const s=i0+Math.round(o[i])+ac;ac+=q;return[s,s+q]})};
+const doDia=(m,dia)=>{if(m.modo==='sempre')return[[0,1440]];if(m.modo==='soma')return[];
+  const out=[];for(const k of[-1,0]){const dw=(((dia+k+4)%7)+7)%7;m.regras.forEach((r,i)=>{if(r.dias.includes(dw))for(const[a,b]of sorteio(r,m.id+i+(m.v||0)+(dia+k)))out.push([a+k*1440,b+k*1440])})}
+  return out.map(([a,b])=>[Math.max(0,a),Math.min(1440,b)]).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0])};
+const seg=(a,b,c)=>({c:'s '+c,l:+(a/14.4).toFixed(3),w:+((b-a)/14.4).toFixed(3)});
+const lista=s=>s.map(([a,b])=>hm(a)+' a '+(b===1440?'24:00':hm(b))).join(', ');
+const naFaixa=(x,a,z)=>String(x).trim()!==''&&+x>=a&&+x<=z;
+const faixa=(rot,a,z)=>`${rot} vai de ${N(a,a%1?(a<.1?2:1):0)} a ${N(z)}.`;
+const sobraDe=r=>r.tipo==='var'&&r.n*r.max>jan(r)?r.n*r.max-jan(r):0;
+
+class Component extends DCLogic {
+  constructor(props){super(props);this.seq=100;this.S=inicial();this.aberto=new Set(['ban']);this.inicio=Date.now();this.state={t:0,tema:null,dlg:null,toast:''};
+    this.raiz=e=>{this.el=e};this.cena(props?.cena||'painel')}
+  componentDidMount(){this.rel=setInterval(()=>this.setState(s=>({t:s.t+1})),1000)}
+  componentWillUnmount(){clearInterval(this.rel);clearTimeout(this.tt)}
+  componentDidUpdate(antes){const p=this.props||{},a=antes||{};
+    if(a.cena!==p.cena){this.cena(p.cena||'painel');this.setState({dlg:this.state.dlg,toast:''})}
+    if(a.tema!==p.tema)this.setState({tema:null});
+    if(a.horario!==p.horario)this.inicio=Date.now();
+    if(this.foco){const x=this.foco;this.foco=null;const e=x==='invalido'?this.el?.querySelector('[aria-invalid=true],[aria-invalid=true] input'):this.el?.querySelector('#'+CSS.escape(x));e?.focus();if(x==='invalido')e?.scrollIntoView({block:'center'})}}
+  /* Estados iniciais mostrados nos quadros do canvas */
+  cena(c){this.S=inicial();this.caiu=null;let d=null;
+    if(c==='vazio')this.S={redes:[],medidores:[]};
+    if(c==='sem-conexao')this.caiu=this.relogio();
+    if(c==='anomalia'){this.med('com').an={x:3,ate:Date.now()+3e5};this.aberto=new Set(['com'])}else this.aberto=new Set(['ban']);
+    if(c==='programacao')d=this.dProg('tor');
+    if(c==='programacao-erro'){d=this.dProg('ban');Object.assign(d.f.regras[0],{n:'12',max:'20'});d.erros=this.vProg(d.f)}
+    if(c==='soma')d=this.dSoma('mg');
+    if(c==='rede'){d=this.dRede();d.f.p='rtu';d.f.nome='Oficina'}
+    if(c==='medidor')d=this.dMed(null,'cf');
+    if(c==='remover')d={tipo:'rm-med',id:'tor',f:{},erros:{}};
+    this.state={...this.state,dlg:d}}
+  med(i){return this.S.medidores.find(m=>m.id===i)} rede(i){return this.S.redes.find(r=>r.id===i)}
+  /* Cada linha RTU tem a própria porta TCP, de 1503 a 1510 */
+  livre(){let n=1503;while(this.S.redes.some(r=>r.porta===n))n++;return n} ende(r){return r.p==='rtu'?'simulator:'+r.porta:P[r.p].e}
+  relogio(){const h=this.props?.horario||'producao',q=Date.now();
+    if(h!=='agora'){const min=(HORAS[h]??620)+(q-this.inicio)/6e4;return{dia:SEG,dow:1,min}}
+    const z=q/6e4-180,dia=Math.floor(z/1440);return{dia,dow:(((dia+4)%7)+7)%7,min:z-dia*1440}}
+  agora(){return this.caiu||this.relogio()}
+  carga(m,t){const q=Date.now();if(m.an&&m.an.ate<=q)m.an=null;const an=m.an,man=m.man>q;
+    if(m.modo==='soma'){const w=m.base+m.subs.reduce((a,i)=>a+(this.med(i)?this.carga(this.med(i),t).w:0),0);return{w:w*(an?an.x:1),on:true,an}}
+    if(an)return{w:m.w*an.x,on:true,an};
+    const on=man||doDia(m,t.dia).some(([a,b])=>t.min>=a&&t.min<b);return{w:on?m.w:0,on,man}}
+  osc(m,w){return w?w*(1+.012*Math.sin((this.caiu?0:Date.now())/2300+m.id.length)):0}
+  kwh(m){if(m.modo==='sempre')return m.w*.72;if(m.modo==='soma')return m.base*.72+m.subs.reduce((a,i)=>a+(this.med(i)?this.kwh(this.med(i)):0),0);
+    return m.regras.reduce((a,r)=>a+(r.tipo==='fixo'?jan(r):r.n*(+r.min+ +r.max)/2)/60*r.dias.length*30/7,0)*m.w/1e3}
+  proximo(m,t){if(m.modo==='sempre')return'Sempre ligada';if(m.modo==='soma')return'Acompanha os submedidores';
+    for(let k=0;k<8;k++){const s=doDia(m,t.dia+k).find(([a])=>(k||a>t.min)&&!(k&&a===0));if(s){const d=(t.dow+k)%7;return`${k===0?'Hoje':k===1?'Amanhã':maiusc(DL[d])}, às ${hm(s[0])}`}}return'Nenhum'}
+  amostra(m,c,t){if(m.fora)return[{k:'Situação',v:'Sem envio. O LumiTrack vê uma falha de comunicação.'}];
+    const w=this.osc(m,c.w),U=m.volt*(c.an?.97:1),q=this.caiu?0:Date.now(),l=[['Potência',kw(w)],['Tensão',N(U+.4*Math.sin(q/1900),1)+' V'],['Corrente',N(w/(U*m.fp),2)+' A'],['Fator de potência',N(m.fp,2)],['Próximo acionamento',this.proximo(m,t)],['Consumo estimado',N(this.kwh(m))+' kWh por mês']];
+    if(c.an)l.push(['Anomalia termina em',falta(c.an.ate-Date.now())]);if(c.man)l.push(['Desliga em',falta(m.man-Date.now())]);return l.map(([k,v])=>({k,v}))}
+  avisa(x){clearTimeout(this.tt);this.setState({toast:x});this.tt=setTimeout(()=>this.setState({toast:''}),5000)}
+  abre(d,foco){this.volta=document.activeElement?.id;this.foco=foco||'dlg-t';this.setState({dlg:d})}
+  fecha(foco){this.foco=foco||this.volta||'nova-rede';if(!/^(nova-rede|rede-)/.test(this.foco)&&this.sumiu)this.foco='nova-rede';this.sumiu=false;this.setState({dlg:null})}
+  /* Dados de cada janela */
+  dRede(i){const r=i&&this.rede(i);return{tipo:'rede',id:i,f:{nome:r?.nome||'',p:r?.p||'mqtt',baud:String(r?.baud||9600)},erros:{}}}
+  usados(m,r){return this.S.medidores.filter(x=>x!==m&&(r.p==='rtu'?x.net===r.id:this.rede(x.net).p===r.p))}
+  dMed(i,net){const m=i&&this.med(i),r=this.rede(m?m.net:net),u=this.usados(m,r);let l=1;while(u.some(x=>+x.end===l))l++;
+    return{tipo:'med',id:i,net:r.id,f:{nome:m?.nome||'',end:m?.end??(r.p==='mqtt'?'':String(l)),volt:String(m?.volt??220),w:String(m?.w??1000),fp:String(m?.fp??.92),ruido:String(m?.ruido??2)},erros:{}}}
+  dProg(i){const m=this.med(i);return{tipo:'prog',id:i,f:{modo:m.modo,regras:(m.regras.length?m.regras:[v(todos,'18:00','22:00',2,5,12)]).map(r=>({...r,dias:[...r.dias]}))},erros:{}}}
+  dSoma(i){const m=this.med(i);return{tipo:'soma',id:i,f:{base:String(m.base),subs:[...m.subs]},erros:{}}}
+  vProg(x){const e={};if(x.modo!=='sempre')x.regras.forEach((r,i)=>{if(!r.dias.length)e['d'+i]='Escolha ao menos um dia.';if(!r.ini)e['ini'+i]='Informe o início.';if(!r.fim)e['fim'+i]='Informe o fim.';
+    if(r.tipo==='var'){if(!(Number.isInteger(+r.n)&&naFaixa(r.n,1,48)))e['n'+i]='De 1 a 48 acionamentos.';if(!naFaixa(r.min,1,1440))e['min'+i]='De 1 a 1.440 minutos.';if(!(naFaixa(r.max,1,1440)&&+r.max>=+r.min))e['max'+i]='Precisa ser igual ou maior que a mínima.';
+      else if(r.ini&&r.fim&&!e['n'+i]&&sobraDe(r))e['max'+i]=`Não cabe na janela. Faltam ${N(sobraDe(r))} min para ${r.n} × ${r.max} min.`}});return e}
+  salva(){const d=this.state.dlg,x=d.f,S=this.S,e={};let ok='',foco=null;const m=d.id&&this.med(d.id);
+    if(d.tipo==='rede'){const r=d.id&&this.rede(d.id),n=x.nome.trim();if(!n)e.nome='Informe o nome da rede.';else if(S.redes.some(y=>y!==r&&y.nome.toLowerCase()===n.toLowerCase()))e.nome='Já existe uma rede com este nome.';
+      else{const y={nome:n,p:x.p};if(x.p==='rtu'){y.baud=+x.baud;y.porta=(r&&r.porta)||this.livre()}if(r){Object.assign(r,y);ok='Rede salva.'}else{const id='r'+ ++this.seq;S.redes.push({id,...y});foco='med-novo-'+id;ok='Rede criada. Adicione o primeiro medidor.'}}}
+    if(d.tipo==='med'){const r=this.rede(d.net),mq=r.p==='mqtt',soma=m?.modo==='soma',end=x.end.trim();
+      if(!x.nome.trim())e.nome='Informe o nome do medidor.';
+      if(!end)e.end=mq?'Informe o tópico.':'Informe o endereço de unidade.';else if(!mq&&!(Number.isInteger(+end)&&naFaixa(end,1,247)))e.end='O endereço de unidade vai de 1 a 247.';else if(mq&&/[#+\s]/.test(end))e.end='O tópico não pode ter espaço, # ou +.';
+      else{const u=this.usados(m,r).find(y=>mq?y.end===end:+y.end===+end);if(u)e.end=`Já está em uso por "${u.nome}".`}
+      if(!naFaixa(x.volt,1,500))e.volt=faixa('A tensão',1,500);if(!soma&&!naFaixa(x.w,1,1e6))e.w=faixa('A potência',1,1e6);if(!naFaixa(x.fp,.01,1))e.fp=faixa('O fator de potência',.01,1);if(!naFaixa(x.ruido,0,100))e.ruido=faixa('A variação',0,100);
+      if(!Object.keys(e).length){const y={nome:x.nome.trim(),end:mq?end:String(+end),volt:+x.volt,fp:+x.fp,ruido:+x.ruido};if(!soma)y.w=+x.w;
+        if(m){Object.assign(m,y);ok='Medidor salvo.'}else{const id='m'+ ++this.seq;S.medidores.push(M(id,r.id,'','',0,0,0,y));this.aberto.add(id);this.volta='prog-'+id;this.foco='dlg-t';this.setState({dlg:this.dProg(id)});this.avisa('Medidor adicionado.');return}}}
+    if(d.tipo==='prog'){Object.assign(e,this.vProg(x));if(!Object.keys(e).length){m.modo=x.modo;m.regras=x.regras.map(r=>({...r,n:+r.n,min:+r.min,max:+r.max}));m.v=(m.v||0)+1;m.man=null;ok='Programação salva. Vale a partir do próximo acionamento.'}}
+    if(d.tipo==='soma'){if(!naFaixa(x.base,0,1e6))e.base=faixa('A carga de base',0,1e6);else{m.base=+x.base;m.subs=x.subs;ok='Soma salva.'}}
+    if(d.tipo==='acionar'){if(!naFaixa(x.min,1,240))e.min=faixa('O tempo',1,240);else{m.man=Date.now()+x.min*6e4;foco='desligar-'+m.id;ok=`${m.nome}: carga acionada.`}}
+    if(d.tipo==='anomalia'){if(!naFaixa(x.x,1.1,10))e.x=faixa('O multiplicador',1.1,10);if(!naFaixa(x.s,5,600))e.s=faixa('A duração',5,600);if(!Object.keys(e).length){m.an={x:+x.x,ate:Date.now()+x.s*1e3};foco='normal-'+m.id;ok=`${m.nome}: anomalia em curso.`}}
+    if(d.tipo==='rm-med'){S.medidores=S.medidores.filter(y=>y!==m);foco='nova-rede';ok='Medidor removido.'}
+    if(d.tipo==='rm-rede'){S.redes=S.redes.filter(r=>r.id!==d.id);S.medidores=S.medidores.filter(y=>y.net!==d.id);foco='nova-rede';ok='Rede removida.'}
+    if(Object.keys(e).length){this.foco='invalido';this.setState({dlg:{...d,erros:e}});return}
+    this.fecha(foco);this.avisa(ok)}
+  /* Janela aberta, pronta para o template */
+  vDlg(t){const d=this.state.dlg;if(!d)return null;const x=d.f,m=d.id&&this.med(d.id);
+    const muda=(k,val)=>{const e={...d.erros};delete e[k];this.setState({dlg:{...d,erros:e,f:{...x,[k]:val}}})};
+    const cp=(k,id,rot,val,o={},faz)=>({id,rot,val,tipo:o.t||'text',min:o.min,max:o.max,step:o.step,maxlength:o.ml,dica:o.d,did:'d-'+id,eid:'e-'+id,erro:d.erros[k],inval:d.erros[k]?'true':undefined,desc:[o.d&&'d-'+id,d.erros[k]&&'e-'+id].filter(Boolean).join(' ')||undefined,muda:ev=>(faz||(y=>muda(k,y)))(ev.target.value)});
+    const n={t:'number'},R={cls:'jan',okCls:'btn pri',campos:[],previa:{},fecha:()=>this.fecha(),envia:ev=>{ev.preventDefault();this.salva()},tecla:ev=>{if(ev.key==='Escape'){ev.stopPropagation();this.fecha()}}};
+    if(d.tipo==='rede'){const preso=!!d.id&&this.S.medidores.some(y=>y.net===d.id),o=(k,txt)=>({k,n:P[k].n,d:txt,on:x.p===k,preso,pega:()=>muda('p',k)});
+      Object.assign(R,{tit:d.id?'Editar rede':'Criar rede',ok:d.id?'Salvar rede':'Criar rede',campos:[cp('nome','r-nome','Nome da rede',x.nome,{ml:60})],preso,rtu:x.p==='rtu',baud:x.baud,mudaBaud:ev=>muda('baud',ev.target.value),endereco:this.ende({p:x.p,porta:(d.id&&this.rede(d.id).porta)||this.livre()}),
+        proto:[o('mqtt','O medidor publica as leituras em um tópico.'),o('tcp','O LumiTrack lê o medidor pela rede, pelo endereço de unidade.'),o('rtu','Vários medidores na mesma linha serial, lidos um de cada vez.')]})}
+    if(d.tipo==='med'){const r=this.rede(d.net),mq=r.p==='mqtt';Object.assign(R,{tit:m?'Editar medidor':'Adicionar medidor',ok:m?'Salvar medidor':'Adicionar medidor',sobre:`Rede ${r.nome}, ${P[r.p].n}`,
+      campos:[cp('nome','m-nome','Nome do medidor',x.nome,{ml:60}),cp('end','m-end',P[r.p].campo,x.end,mq?{d:'Exemplo: lumitrack/demo/residencial/sala. Use o mesmo tópico no LumiTrack.'}:{t:'number',min:1,max:247,d:`De 1 a 247, sem repetir ${r.p==='tcp'?'entre as redes Modbus TCP':'nesta linha serial'}.`})],
+      eletricos:[cp('volt','m-v','Tensão (V)',x.volt,n),...(m?.modo==='soma'?[]:[cp('w','m-w','Potência (W)',x.w,n)]),cp('fp','m-fp','Fator de potência',x.fp,{t:'number',step:'0.01'}),cp('ruido','m-r','Variação (%)',x.ruido,{t:'number',step:'0.5'})],
+      nota:m?'':'O medidor começa no ar e com a carga desligada. A programação de horários abre em seguida.'})}
+    if(d.tipo==='prog'){const troca=(i,y,ks=[])=>{const e={...d.erros};for(const k in e)if(k.endsWith(String(i)))delete e[k];this.setState({dlg:{...d,erros:e,f:{...x,regras:x.regras.map((r,j)=>j===i?{...r,...y}:r)}}})},o=(k,nn,dd)=>({k,n:nn,d:dd,on:x.modo===k,pega:()=>muda('modo',k)});
+      const ruim=Object.keys(this.vProg(x)).length,y={...m,...x,v:(m.v||0)+1};let k=0;if(!ruim)while(k<7&&!doDia(y,t.dia+k).length)k++;const s=ruim?[]:doDia(y,t.dia+k);
+      Object.assign(R,{cls:'jan larga',tit:'Programar '+m.nome,ok:'Salvar programação',modos:[o('regras','Em horários definidos','Uma ou mais regras, com dias, janela e duração.'),o('sempre','Sempre ligada','Consome o dia inteiro, como uma geladeira ou um servidor.')],
+        regras:x.modo==='sempre'?[]:x.regras.map((r,i)=>({tid:'rt'+i,tit:'Regra '+(i+1),podeRm:x.regras.length>1,rmRot:'Remover regra '+(i+1),rm:()=>{this.foco='mais-regra';this.setState({dlg:{...d,erros:{},f:{...x,regras:x.regras.filter((_,j)=>j!==i)}}})},
+          eDias:d.erros['d'+i],edid:'e-d'+i,dias:[1,2,3,4,5,6,0].map(q=>({id:`d${i}-${q}`,rot:DL[q],txt:D[q],on:r.dias.includes(q),pega:()=>troca(i,{dias:r.dias.includes(q)?r.dias.filter(z=>z!==q):[...r.dias,q]})})),
+          janela:[cp('ini'+i,'ini'+i,'Das',r.ini,{t:'time'},z=>troca(i,{ini:z})),cp('fim'+i,'fim'+i,'Até',r.fim,{t:'time'},z=>troca(i,{fim:z}))],idTipo:'tipo'+i,tipo:r.tipo,mudaTipo:ev=>troca(i,{tipo:ev.target.value}),
+          vira:r.ini&&r.fim&&mm(r.fim)<=mm(r.ini)?`Termina às ${r.fim} do dia seguinte.`:'',
+          duracao:r.tipo==='var'?[cp('n'+i,'n'+i,'Vezes por dia',String(r.n),{t:'number',min:1,max:48},z=>troca(i,{n:z})),cp('min'+i,'min'+i,'Duração mínima (min)',String(r.min),{t:'number',min:1},z=>troca(i,{min:z})),cp('max'+i,'max'+i,'Duração máxima (min)',String(r.max),{t:'number',min:1},z=>troca(i,{max:z}))]:null})),
+        podeMais:x.modo!=='sempre'&&x.regras.length<10,limite:x.modo!=='sempre'&&x.regras.length>=10,maisRegra:()=>{this.foco=`d${x.regras.length}-1`;this.setState({dlg:{...d,f:{...x,regras:[...x.regras,v([...todos],'08:00','12:00',1,10,30)]}}})},
+        previa:ruim?{tit:'Exemplo do dia',msg:'Corrija as regras para ver o exemplo.'}:{tit:'Exemplo de '+(k?DL[(t.dow+k)%7]:'hoje'),ok:true,rot:`Acionamentos: ${lista(s)}.`,segs:s.map(([a,b])=>seg(a,b,'ja')),kwh:N(this.kwh(y)),w:N(m.w)}})}
+    if(d.tipo==='soma')Object.assign(R,{tit:'Editar soma de '+m.nome,ok:'Salvar soma',txt:'Este medidor não tem programação própria. Ele soma os medidores escolhidos e uma carga de base.',campos:[cp('base','s-b','Carga de base (W)',x.base,{t:'number',min:0,d:'Consumo constante sem medidor próprio, como a geladeira.'})],
+      subs:this.S.medidores.filter(y=>y!==m&&y.modo!=='soma').map(y=>({txt:`${y.nome}, ${this.rede(y.net).nome}`,on:x.subs.includes(y.id),pega:()=>muda('subs',x.subs.includes(y.id)?x.subs.filter(z=>z!==y.id):[...x.subs,y.id])}))});
+    if(d.tipo==='acionar')Object.assign(R,{tit:'Acionar '+m.nome,ok:'Acionar carga',campos:[cp('min','a-m','Por quantos minutos',x.min,{t:'number',min:1,max:240,d:'Funciona fora da programação e desliga sozinho no fim do prazo.'})]});
+    if(d.tipo==='anomalia')Object.assign(R,{tit:'Provocar anomalia em '+m.nome,ok:'Provocar anomalia',lado:[cp('x','x-m','Multiplicador',x.x,{t:'number',min:1.1,max:10,step:'0.1'}),cp('s','x-s','Duração (s)',x.s,{t:'number',min:5,max:600})],nota:'A potência sobe na hora, mesmo com a carga desligada. Se passar do limite, o LumiTrack dispara o alerta do medidor.'});
+    if(d.tipo==='rm-med')Object.assign(R,{tit:`Remover ${m.nome}?`,ok:'Remover medidor',okCls:'btn per',txt:'O medidor para de enviar leituras, e a programação dele é apagada. As leituras já gravadas no LumiTrack continuam lá.'});
+    if(d.tipo==='rm-rede'){const r=this.rede(d.id),q=this.S.medidores.filter(y=>y.net===d.id).length;Object.assign(R,{tit:`Remover ${r.nome}?`,ok:'Remover rede',okCls:'btn per',txt:q?`${q===1?'O medidor desta rede e a programação dele serão apagados':`Os ${q} medidores desta rede e as programações deles serão apagados`}. As leituras já gravadas no LumiTrack continuam lá.`:'A rede não tem medidores.'})}
+    return R}
+  vMed(m,t){const c=this.carga(m,t),r=this.rede(m.net),soma=m.modo==='soma',ab=this.aberto.has(m.id),s=doDia(m,t.dia),re=()=>this.setState(z=>({t:z.t+1}));
+    const [eCls,eD,eTxt]=m.fora?['e-fora',IC.fora,'Fora do ar']:c.an?['e-an',IC.aviso,`Anomalia, ${N(c.an.x,1)}×`]:soma?['e-on',IC.raio,'Somando']:c.on?['e-on',IC.raio,c.man?'Ligada à mão':'Carga ligada']:['e-off',IC.ok,'Carga desligada'];
+    const b=(k,txt,faz,per)=>({id:k+'-'+m.id,txt,faz,cls:'btn'+(per?' per':'')}),simples=(tipo,f)=>()=>this.abre({tipo,id:m.id,f,erros:{}},tipo==='acionar'?'a-m':tipo==='anomalia'?'x-m':'dlg-cancela');
+    return{cls:'linha'+(m.fora?' fora':''),nome:m.nome,end:r.p==='mqtt'?m.end:'Unidade '+m.end,eCls,eD,eTxt,eFill:eD===IC.raio?'currentColor':'none',pot:m.fora?'sem leitura':kw(this.osc(m,c.w)),
+      soma:soma?`Soma de ${m.subs.filter(i=>this.med(i)).length} medidores mais ${N(m.base)} W`:'',comDia:!soma,nada:!s.length,agora:+(t.min/14.4).toFixed(3),
+      diaTxt:m.modo==='sempre'?'Ligada o dia todo.':s.length?`Acionamentos de hoje: ${lista(s)}.`:'Sem acionamentos hoje.',
+      segs:s.flatMap(([a,e])=>e<=t.min?[seg(a,e,'ja')]:a>=t.min?[seg(a,e,'vai')]:[seg(a,t.min,'ja'),seg(t.min,e,'vai')]),
+      idAb:'abrir-'+m.id,aberto:ab,abRot:'Detalhes de '+m.nome,abrir:()=>{ab?this.aberto.delete(m.id):this.aberto.add(m.id);re()},amostra:ab?this.amostra(m,c,t):[],
+      acoes:!ab?[]:[...(soma?[]:[c.man||m.man>Date.now()?b('desligar','Desligar carga',()=>{m.man=null;this.foco='acionar-'+m.id;this.avisa('Acionamento manual encerrado.')}):b('acionar','Acionar carga',simples('acionar',{min:'10'}))]),
+        c.an?b('normal','Encerrar anomalia',()=>{m.an=null;this.foco='anomalia-'+m.id;this.avisa('Anomalia encerrada.')},1):b('anomalia','Provocar anomalia',simples('anomalia',{x:'3',s:'30'})),
+        soma?b('prog','Editar soma',()=>this.abre(this.dSoma(m.id),'s-b')):b('prog','Programar horários',()=>this.abre(this.dProg(m.id))),
+        b('fora',m.fora?'Colocar no ar':'Tirar do ar',()=>{m.fora=!m.fora;this.avisa(m.fora?`${m.nome} está fora do ar.`:`${m.nome} voltou ao ar.`)}),
+        b('med-editar','Editar medidor',()=>this.abre(this.dMed(m.id),'m-nome')),b('med-remover','Remover',simples('rm-med',{}),1)]}}
+  renderVals(){const t=this.agora(),S=this.S,ms=S.medidores,no=ms.filter(m=>!m.fora),li=no.filter(m=>m.modo!=='soma'&&this.carga(m,t).on).length,caiu=!!this.caiu,tema=this.state.tema||this.props.tema||'claro';
+    return{raiz:this.raiz,tema,temaRot:`Tema atual: ${tema}. Clique para alternar.`,eClaro:tema==='claro',eEscuro:tema==='escuro',eSistema:tema==='sistema',mudaTema:()=>this.setState({tema:{claro:'escuro',escuro:'sistema',sistema:'claro'}[tema]}),caiu,inerte:this.state.dlg?'':undefined,
+      conexao:caiu?{cls:'conexao off',txt:'Desconectado'}:{cls:'conexao',txt:'Conectado'},caiuTxt:`Os dados abaixo são das ${hm(t.min)} e podem estar desatualizados. Tentando reconectar.`,
+      resumo:ms.length?`${no.length} de ${ms.length} medidores no ar, ${li} com carga`:'Simulador sem medidores',
+      sub:`${maiusc(DL[t.dow])}, ${hm(t.min)}, horário de Brasília. Os horários de cada carga são sorteados uma vez por dia.`,
+      temRedes:S.redes.length>0,semRedes:!S.redes.length,novaRede:()=>this.abre(this.dRede(),'r-nome'),toast:this.state.toast,
+      redes:S.redes.map(r=>{const a=ms.filter(m=>m.net===r.id);return{tid:'t-'+r.id,nome:r.nome,proto:P[r.p].n,end:this.ende(r),baud:r.p==='rtu'?N(r.baud)+' bps':'',noAr:`${a.filter(m=>!m.fora).length} de ${a.length} no ar`,vazia:!a.length,cheia:a.length>0,
+        idNovo:'med-novo-'+r.id,idEd:'rede-editar-'+r.id,idRm:'rede-remover-'+r.id,novo:()=>this.abre(this.dMed(null,r.id),'m-nome'),editar:()=>this.abre(this.dRede(r.id),'r-nome'),remover:()=>this.abre({tipo:'rm-rede',id:r.id,f:{},erros:{}},'dlg-cancela'),
+        meds:a.map(m=>this.vMed(m,t))}}),
+      dlg:this.vDlg(t)}}
+}
+
+</script>
+</body>
+</html>

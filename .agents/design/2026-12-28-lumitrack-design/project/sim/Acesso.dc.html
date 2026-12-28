@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop · Acesso ao painel</title>
+<script src="../support.js"></script>
+<link rel="stylesheet" href="../_assets/simulador.css">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="sim" data-tema="{{ tema }}">
+<header class="topo"><div class="wrap">
+<div class="marca"><img src="../_assets/lumitrack-logo.svg" alt="" width="30" height="34"><div><strong>Lumi<span class="track">Track</span></strong><span>Simulador IoT</span></div></div>
+<div class="topo-acoes">
+<button type="button" class="tema" id="tema" aria-label="{{ temaRot }}" onClick="{{ mudaTema }}"><sc-if value="{{ eClaro }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></sc-if><sc-if value="{{ eEscuro }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></sc-if><sc-if value="{{ eSistema }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg></sc-if></button>
+</div>
+</div></header>
+<main class="wrap" style="display:grid;justify-items:center;padding-block:clamp(32px,12vh,120px) 48px">
+<section class="rede" aria-labelledby="ac-t" style="width:min(460px,100%);margin:0"><i></i><i></i><i></i><i></i>
+<form novalidate="novalidate" onSubmit="{{ envia }}" style="display:grid;gap:20px;padding:clamp(20px,5vw,32px)">
+<div><h1 id="ac-t" style="font-size:34px">Entrar no painel</h1><p style="margin-top:8px;color:var(--muted)">Informe o token do simulador para gerenciar as redes e os medidores.</p></div>
+<sc-if value="{{ aviso }}"><p role="status" style="background:var(--tint);padding:12px 14px">{{ aviso }}</p></sc-if>
+<div class="campo"><label for="ac-k">Token do simulador</label><div style="position:relative"><input id="ac-k" type="{{ tipo }}" value="{{ val }}" autocomplete="current-password" spellcheck="false" disabled="{{ preso }}" aria-invalid="{{ inval }}" aria-describedby="ac-e ac-d" onChange="{{ muda }}" style="padding-right:52px"><button type="button" class="btn ico sut" aria-label="{{ verRot }}" disabled="{{ preso }}" onClick="{{ ver }}" style="position:absolute;right:0;top:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12"></path><circle cx="12" cy="12" r="3"></circle><sc-if value="{{ visivel }}"><path d="M4 4l16 16"></path></sc-if></svg></button></div>
+<sc-if value="{{ erro }}"><p class="erro" id="ac-e" role="alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"></path></svg><span>{{ erro }}</span></p></sc-if>
+<p class="dica" id="ac-d">É o valor de <code>SIMULATOR_API_TOKEN</code>, no arquivo <code>.env</code> do simulador.</p></div>
+<button type="submit" class="btn pri" disabled="{{ preso }}">Entrar</button>
+<p class="dica" style="margin:0">A sessão dura 12 horas neste navegador.</p>
+</form></section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema": {"editor": "enum", "options": ["claro", "escuro", "sistema"], "default": "claro"}, "cena": {"editor": "enum", "options": ["inicial", "erro", "bloqueado", "expirada"], "default": "inicial"}, "$preview": {"width": 1440, "height": 900}}'>
+const C={inicial:{},erro:{val:'token-de-exemplo',erro:'Token incorreto. Confira o valor no servidor e tente de novo.'},bloqueado:{preso:true,erro:'Muitas tentativas. Tente de novo em 15 minutos.'},expirada:{aviso:'Sua sessão terminou. O simulador continuou funcionando.'}};
+const ini=c=>({val:'',erro:'',aviso:'',preso:false,visivel:false,...C[c||'inicial']});
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={tema:null,...ini(p?.cena)}}
+  componentDidUpdate(a){a=a||{};if(a.cena!==this.props.cena)this.setState(ini(this.props.cena));if(a.tema!==this.props.tema)this.setState({tema:null})}
+  renderVals(){const s=this.state,tema=s.tema||this.props.tema||'claro';
+    return{tema,temaRot:`Tema atual: ${tema}. Clique para alternar.`,eClaro:tema==='claro',eEscuro:tema==='escuro',eSistema:tema==='sistema',mudaTema:()=>this.setState({tema:{claro:'escuro',escuro:'sistema',sistema:'claro'}[tema]}),
+      val:s.val,tipo:s.visivel?'text':'password',visivel:s.visivel,verRot:s.visivel?'Ocultar token':'Mostrar token',ver:()=>this.setState({visivel:!s.visivel}),muda:e=>this.setState({val:e.target.value,erro:''}),
+      aviso:s.aviso,erro:s.erro,preso:s.preso,inval:s.erro&&!s.preso?'true':'false',envia:e=>{e.preventDefault();this.setState({erro:s.val.trim()?C.erro.erro:'Informe o token.'})}}}
+}
+</script>
+</body>
+</html>

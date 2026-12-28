@@ -82,7 +82,10 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0029-mqtt-com-tls-fora-da-rede-interna.md` | MQTT: TLS obrigatório fora da rede da allowlist, opcional dentro dela, certificado sempre verificado | aceita |
 | `0030-recurso-de-outra-conta-responde-404.md` | Recurso de outra conta responde 404 com a mesma mensagem do inexistente, e a tentativa fica na auditoria | aceita |
 | `0031-renovacao-de-sessao-nao-grava-login.md` | A renovação de sessão não grava `LOGIN` na trilha de auditoria; reuso e token revogado seguem registrados | aceita |
-| `0032-copia-do-implementado-rege-telas-prontas.md` | O canvas capturado do app rege as telas já implementadas; o bundle de 2026-09-06 segue para o que falta, o A4 e os tokens | aceita |
+| `0032-copia-do-implementado-rege-telas-prontas.md` | O canvas capturado do app rege as telas já implementadas; o bundle de 2026-09-06 segue para o que falta, o A4 e os tokens | substituída em parte pela 0035 |
+| `0033-modbus-tcp-rtu-no-simulador.md` | Modbus TCP e RTU embutidos no simulador, com a linha serial levada por TCP até o backend | aceita |
+| `0034-simulador-grava-configuracao-em-arquivo.md` | O simulador grava a configuração num arquivo em volume e a lê ao iniciar | aceita |
+| `0035-canvas-de-2026-12-28-e-o-alvo-das-telas.md` | A cópia de 2026-12-28 do canvas é o alvo das telas, dos e-mails e do relatório PDF | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 

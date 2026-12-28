@@ -1,7 +1,7 @@
 # ADR-0032 — A cópia capturada do app rege as telas já implementadas
 
 - **Data:** 2026-12-27
-- **Status:** aceita
+- **Status:** substituída em parte pela ADR-0035
 - **Branch/Issue relacionada:** `staging`
 
 ## Contexto
