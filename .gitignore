@@ -49,3 +49,5 @@ npm-debug.log*
 
 # Log de implementação (uso interno, não versionado)
 .agents/docs/IMPLEMENTATION_LOG.md
+# Configuração gravada pelo simulador em desenvolvimento
+iot-simulator/server/data/

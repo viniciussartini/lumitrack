@@ -27,7 +27,7 @@ Cada mensagem leva `voltage`, `current`, `powerW`, `powerFactor` e o horário do
 
 | Método e rota | Token | Descrição |
 | --- | --- | --- |
-| `GET /health` | não | Verificação de funcionamento |
+| `GET /health` | não | Verificação de funcionamento. `persistence` diz se a configuração está sendo gravada (`ok`, `failing` ou `disabled`) |
 | `GET /api/broker/info` | sim | Host e porta do broker |
 | `POST /api/status/ticket` | sim | Emite um ticket de uso único, válido por 30 segundos |
 | `GET /api/status/stream?ticket=` | ticket | SSE com o estado completo a cada mudança |
@@ -51,7 +51,7 @@ Erros saem como `{ status: "error", message, issues? }`, com `401`, `404`, `422`
 
 ## Modelo de simulação
 
-Tudo fica em memória: reiniciar apaga redes e dispositivos. Cada dispositivo tem tensão nominal (padrão 220 V), potência (1000 W), fator de potência (0,95), ruído (1%) e um perfil. O perfil é só um rótulo: não muda a forma do sinal.
+Cada dispositivo tem tensão nominal (padrão 220 V), potência (1000 W), fator de potência (0,95), ruído (1%) e um perfil. O perfil é só um rótulo: não muda a forma do sinal.
 
 A cada segundo, o sinal de um dispositivo ligado é calculado assim:
 
@@ -79,8 +79,14 @@ O que o painel mostra vem todo do SSE de status; o que ele altera vai por REST. 
 | `api/` | Rotas, middlewares e validação |
 | `broker/` | Broker MQTT e autenticação |
 | `mqtt/` | Cliente que publica as amostras |
-| `simulation/` | Estado, motor, gerador de sinal e medidores de demonstração |
+| `simulation/` | Estado, gravação da configuração, motor, gerador de sinal e medidores de demonstração |
 | `config/` | Variáveis de ambiente |
-| `shared/` | Log, limite de requisições e erros |
+| `shared/` | Log, limite de requisições, gravação atômica e erros |
 
-A ordem de subida é broker, cliente publicador, motor e API; o desligamento faz o caminho inverso.
+A ordem de subida é leitura da configuração, broker, cliente publicador, motor e API.
+
+## Configuração gravada
+
+Com `SIMULATOR_STATE_FILE`, cada mudança em rede ou dispositivo grava o arquivo inteiro ([ADR-0034](../../.agents/docs/adr/0034-simulador-grava-configuracao-em-arquivo.md)). As amostras não gravam nada. A gravação usa um arquivo temporário e troca de nome, então uma queda no meio deixa a versão anterior ou a nova, completa.
+
+Na subida, um arquivo válido é restaurado com os mesmos identificadores, e voltam a publicar os dispositivos que estavam no ar. Um arquivo inválido é renomeado para `state.invalid-<data>.json`, e o simulador segue como se não houvesse arquivo. Falha de gravação é registrada no log, informada no `/health` e tentada de novo a cada 30 segundos.

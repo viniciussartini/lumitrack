@@ -5,8 +5,9 @@
 # Variáveis deste arquivo (${...}) vêm de deploy/.env (copiar de deploy/.env.example).
 # Os serviços de aplicação (backend, simulator) usam seus próprios .env
 # (backend/.env, iot-simulator/server/.env — copiados dos respectivos
-# .env.example) via env_file, sem variáveis inline aqui. Única exceção:
-# DEMO_BOOTSTRAP_ENABLED no simulador, fixada para não depender do servidor.
+# .env.example) via env_file, sem variáveis inline aqui. Exceções:
+# DEMO_BOOTSTRAP_ENABLED e SIMULATOR_STATE_FILE no simulador, fixadas para não
+# depender do servidor.
 
 services:
   postgres:
@@ -101,11 +102,15 @@ services:
     restart: unless-stopped
     env_file:
       - iot-simulator/server/.env
-    # A rede e os medidores vivem só em memória: sem criá-los na subida, um
-    # reinício para a ingestão sem nenhum erro. `environment` vence o
-    # `env_file`, então vale mesmo onde o arquivo ainda diz `false`.
+    # A configuração fica no volume `simulator_data` (ADR-0034). O bootstrap age
+    # só sem arquivo gravado, no primeiro boot ou depois de perder o volume.
+    # `environment` vence o `env_file`, então vale mesmo onde o arquivo ainda
+    # diz outra coisa.
     environment:
       DEMO_BOOTSTRAP_ENABLED: "true"
+      SIMULATOR_STATE_FILE: /app/data/state.json
+    volumes:
+      - simulator_data:/app/data
     # Roda sempre como `node` e escuta só em portas acima de 1024 (1883 e
     # 4100): não precisa de nenhuma capability nem de ganhar privilégio.
     security_opt:
@@ -181,3 +186,4 @@ volumes:
   caddy_data:
   caddy_config:
   kuma_data:
+  simulator_data:

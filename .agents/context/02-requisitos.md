@@ -45,7 +45,7 @@
 - RF11 `[implementado]`: o sistema deve expor as leituras e disparos de alerta em tempo real via SSE, por usuário autenticado.
 - RF37 `[implementado]`: o sistema deve ingerir e persistir o conjunto ampliado de grandezas elétricas por fase — tensão por fase e fase-neutro média, desequilíbrio, corrente por fase e de neutro, potência ativa total e por fase, reativa, aparente, frequência, fator de potência por fase, e THD de tensão e de corrente por fase.
 - RF47 `[implementado; Modbus e programação planejados — Fase 31]`: o simulador IoT deve permitir que o administrador da aplicação gerencie redes e medidores de demonstração, com acesso restrito (não público). Cada rede usa um protocolo: MQTT, Modbus TCP (RF52) ou Modbus RTU (RF53).
-- RF50 `[planejado — Fase 31]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
+- RF50 `[implementado; programações planejadas — Fase 31]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
   - Dado um simulador com configuração salva, quando o contêiner reinicia, então as mesmas redes e medidores voltam, com os mesmos identificadores, e retomam o envio sem ação manual.
   - Dado que não existe configuração salva, quando o simulador sobe com a demonstração habilitada, então ele cria os 11 medidores de demonstração (FNC015).
   - Dado um arquivo de configuração ilegível, quando o simulador sobe, então ele preserva o arquivo com outro nome, registra o erro no log e cria a configuração de demonstração.
@@ -159,7 +159,7 @@
 - RNF08 `[implementado]`: instalação de dependências sempre via `npm ci` (build reprodutível a partir do lockfile).
 - RNF09 `[implementado]`: TypeScript em modo `strict`, sem uso de `any` (ver `06-code-quality-standards.md`).
 - RNF12 `[planejado — Fase 31]`: após o reset da VPS, os 11 medidores de demonstração devem ter leitura nova no LumiTrack em até 3 minutos, contados do início do Docker, sem comando manual. Verificação: reiniciar a VPS e conferir a hora da última leitura de cada medidor. O valor de 3 minutos é uma sugestão e ainda não foi medido na VPS.
-- RNF15 `[planejado — Fase 31]`: uma queda durante a gravação não pode corromper a configuração salva. Ao reiniciar, vale a versão anterior ou a nova, completa.
+- RNF15 `[implementado]`: uma queda durante a gravação não pode corromper a configuração salva. Ao reiniciar, vale a versão anterior ou a nova, completa.
 
 ### Apresentação
 
@@ -466,7 +466,7 @@ O sistema opera com qualquer medidor, inclusive os que não medem todas as grand
 1. Para verificação de ultrapassagem de demanda contratada, a demanda atual considerada é o agregado de 15 minutos (RN19) — `[implementado]` (`DemandAlertScheduler`, sobre `MeterDemandRollup`).
 2. O usuário pode configurar alerta de meta, que aparece na página de alertas junto dos demais — `[implementado]` (bloco "Alertas de meta" em `GoalAlertsSection`).
 
-**FNC014 — Retomada após o reset da VPS** `[planejado — Fase 31]`
+**FNC014 — Retomada após o reset da VPS** `[implementado; sorteio do dia e Modbus planejados — Fase 31]`
 
 1. O Docker inicia os contêineres.
 2. O simulador lê a configuração salva (RF50) e abre o broker MQTT e as portas Modbus.

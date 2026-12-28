@@ -62,10 +62,31 @@ function mergeDefined<T extends object>(
     return result
 }
 
+/** O que de um dispositivo sobrevive a um reinício. */
+export type RestoredDevice = Pick<
+    VirtualDevice,
+    "id" | "name" | "topic" | "poweredOn" | "params" | "anomaly"
+>
+
+/** Uma rede lida do arquivo de configuração. */
+export interface RestoredNetwork {
+    id: string
+    name: string
+    devices: RestoredDevice[]
+}
+
+// Contadores e última amostra são do processo em execução, e não da configuração.
+function withoutReadings(): Pick<
+    VirtualDevice,
+    "lastSample" | "lastPublishedAt" | "publishCount" | "connected"
+> {
+    return { lastSample: null, lastPublishedAt: null, publishCount: 0, connected: false }
+}
+
 /**
- * Estado em memória do simulador. Reiniciar o servidor zera tudo —
- * aceitável (ferramenta de dev, sem estado que precise sobreviver a um
- * restart). Emite `"changed"` a cada mutação, para os consumidores SSE.
+ * Estado do simulador durante a execução. Emite `"changed"` a cada mutação,
+ * para os consumidores SSE e para a gravação da configuração
+ * (`statePersistence.ts`).
  */
 export class SimulationStore extends EventEmitter {
     private readonly networks = new Map<string, VirtualNetwork>()
@@ -106,6 +127,28 @@ export class SimulationStore extends EventEmitter {
             this.sampleNotifyScheduled = false
             this.emitChanged({ reason: "device-sample" })
         })
+    }
+
+    /**
+     * Recoloca redes e dispositivos com os identificadores que tinham. Não
+     * emite `"changed"` e não liga nenhum `DeviceRunner`.
+     *
+     * @param networks Redes lidas do arquivo de configuração.
+     */
+    restore(networks: readonly RestoredNetwork[]): void {
+        for (const { id, name, devices } of networks) {
+            const network: VirtualNetwork = { id, name, devices: new Map() }
+            this.networks.set(id, network)
+
+            for (const device of devices) {
+                network.devices.set(device.id, {
+                    ...device,
+                    networkId: id,
+                    ...withoutReadings(),
+                })
+                this.deviceIndex.set(device.id, id)
+            }
+        }
     }
 
     /**
@@ -185,10 +228,7 @@ export class SimulationStore extends EventEmitter {
             poweredOn: false,
             params: mergeDefined(DEFAULT_DEVICE_PARAMS, input.params),
             anomaly: { ...DEFAULT_ANOMALY_STATE },
-            lastSample: null,
-            lastPublishedAt: null,
-            publishCount: 0,
-            connected: false,
+            ...withoutReadings(),
         }
 
         network.devices.set(device.id, device)

@@ -38,7 +38,7 @@ O painel abre em `http://localhost:5180`.
 
 O caminho mais curto usa os medidores de demonstração:
 
-1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração.
+1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir sem configuração gravada, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração.
 2. No `.env` do [backend](../backend/README.md#como-rodar), defina `IOT_ALLOWED_HOSTS=localhost`. Se trocou as credenciais do broker, repita-as em `SIMULATOR_BROKER_USERNAME` e `SIMULATOR_BROKER_PASSWORD` antes de rodar o `db:seed:demo`.
 3. Suba o simulador e o backend, em qualquer ordem. Enquanto o broker não responde, o backend tenta de novo cada medidor, com espera de até 30 segundos.
 
@@ -52,7 +52,8 @@ Para um medidor próprio, crie a rede e o dispositivo no painel do simulador e c
 | --- | --- | --- |
 | `SIMULATOR_API_TOKEN` | obrigatória | Protege a API de controle. Ao menos 16 caracteres |
 | `BROKER_USERNAME`, `BROKER_PASSWORD` | obrigatórias | Credenciais que o broker exige de todo cliente |
-| `DEMO_BOOTSTRAP_ENABLED` | `false` | Cria os medidores de demonstração ao subir |
+| `DEMO_BOOTSTRAP_ENABLED` | `false` | Cria os medidores de demonstração quando não há configuração gravada |
+| `SIMULATOR_STATE_FILE` | vazio | Arquivo onde redes e dispositivos são gravados. Vazio, ficam só em memória |
 | `API_PORT`, `BROKER_PORT` | `4100`, `1883` | Portas |
 | `API_HOST`, `BROKER_HOST` | `127.0.0.1` | Endereços em que escutam |
 | `CORS_ORIGIN` | `http://localhost:5180` | Origem do painel |

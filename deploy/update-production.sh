@@ -244,9 +244,9 @@ fi
 # compose já sabe o que precisa recriar sem depender da heurística de
 # `grep` acima cobrir cada arquivo relevante.
 echo "==> Sincronizando serviços com a configuração e as imagens atuais..."
-# A conferência dos medidores depende de o contêiner do simulador ter sido
-# recriado, não de qual arquivo mudou: uma alteração só no docker-compose.yml
-# (limites, opções de segurança) também o recria e apaga o estado em memória.
+# A espera pelo simulador depende de o contêiner ter sido recriado, não de qual
+# arquivo mudou: uma alteração só no docker-compose.yml (limites, opções de
+# segurança) também o recria.
 SIMULATOR_BEFORE="$(docker compose "${COMPOSE_ENV[@]}" ps -q simulator || true)"
 docker compose "${COMPOSE_ENV[@]}" up -d
 
@@ -268,12 +268,6 @@ if [ "$rebuild_simulator" = true ] || [ "$SIMULATOR_BEFORE" != "$SIMULATOR_AFTER
     echo "==> Aguardando a API do simulador responder..."
     wait_for "API do simulador" docker compose "${COMPOSE_ENV[@]}" exec -T simulator \
         node -e "require('http').get('http://localhost:4100/health',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
-
-    # O simulador cria os medidores virtuais ao subir; o script completa o que
-    # faltar sem duplicar o que existe, e interrompe o deploy se algum tópico
-    # tiver dois medidores.
-    echo "==> Conferindo os 11 medidores virtuais..."
-    ./deploy/seed-simulator-devices.sh
 fi
 
 echo "==> Aguardando /health do backend..."

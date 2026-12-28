@@ -24,11 +24,17 @@ export const envSchema = z.object({
     // mesmo motivo do token acima.
     BROKER_USERNAME: z.string().min(1, { message: "BROKER_USERNAME é obrigatório" }),
     BROKER_PASSWORD: z.string().min(1, { message: "BROKER_PASSWORD é obrigatório" }),
-    // Cria no boot a rede "Demo" com os devices que casam com os tópicos
-    // do seed de demonstração do backend (ver simulation/demoBootstrap.ts).
-    // Ligado nos ambientes publicados: o store é em memória, e sem isso um
-    // reinício (ou o despertar do host que hiberna, ADR-0010) deixaria o
-    // painel sem dado ao vivo. Default `false`: em desenvolvimento o operador cria as
+    // Onde a configuração é gravada. Sem a variável, o simulador guarda tudo só
+    // em memória. Em branco conta como ausente.
+    SIMULATOR_STATE_FILE: z.preprocess(
+        (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+        z.string().optional(),
+    ),
+    // Cria no boot, quando não há configuração gravada, a rede "Demo" com os
+    // devices que casam com os tópicos do seed de demonstração do backend
+    // (ver simulation/demoBootstrap.ts). Ligado nos ambientes publicados: sem
+    // isso o primeiro boot, ou um host sem disco persistente (ADR-0010), sobe
+    // sem dado ao vivo. Default `false`: em desenvolvimento o operador cria as
     // redes pela UI, e ninguém ganha devices fantasma sem pedir.
     // `z.stringbool()` (não `z.coerce.boolean()`) pelo mesmo motivo do
     // backend: coerce faz `Boolean("false") === true`, impossibilitando

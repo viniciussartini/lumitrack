@@ -36,6 +36,10 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/server/package.json ./server/package.json
 
+# Pasta da configuração gravada. Um volume novo herda o dono dela: sem isto ele
+# nasce do root, e o usuário `node` não consegue gravar.
+RUN mkdir /app/data && chown node:node /app/data
+
 USER node
 
 EXPOSE 1883 4100

@@ -9,6 +9,7 @@ import { createApiRateLimiter } from "@/shared/rateLimiter.js"
 import { requireApiToken } from "@/api/middlewares/apiToken.js"
 import type { SimulationStore } from "@/simulation/store.js"
 import type { SimulationEngine } from "@/simulation/simulationEngine.js"
+import type { PersistenceStatus } from "@/simulation/statePersistence.js"
 import { networksRoutes } from "@/api/routes/networks.routes.js"
 import { devicesRoutes } from "@/api/routes/devices.routes.js"
 import { statusRoutes } from "@/api/routes/status.routes.js"
@@ -17,12 +18,14 @@ export interface AppDependencies {
     store: SimulationStore
     engine: SimulationEngine
     apiToken?: string
+    persistenceStatus?: () => PersistenceStatus
 }
 
 export function createApp({
     store,
     engine,
     apiToken = env.SIMULATOR_API_TOKEN,
+    persistenceStatus = () => "disabled",
 }: AppDependencies): express.Express {
     const app = express()
 
@@ -42,8 +45,10 @@ export function createApp({
     app.use(createApiRateLimiter())
     app.use(express.json())
 
+    // Falha de gravação não muda o 200: o simulador segue enviando leituras, e
+    // um código de erro o marcaria como fora do ar.
     app.get("/health", (_req, res) => {
-        res.json({ status: "ok" })
+        res.json({ status: "ok", persistence: persistenceStatus() })
     })
 
     // Só /health dispensa credencial. O stream de status usa ticket de uso

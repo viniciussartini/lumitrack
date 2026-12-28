@@ -26,7 +26,23 @@ describe("createApp", () => {
     it("GET /health retorna status ok", async () => {
         const res = await request(createTestApp()).get("/health")
         expect(res.status).toBe(200)
-        expect(res.body).toEqual({ status: "ok" })
+        expect(res.body).toEqual({ status: "ok", persistence: "disabled" })
+    })
+
+    it("GET /health informa a falha de gravação sem mudar o código 200", async () => {
+        const store = new SimulationStore()
+        const engine = new SimulationEngine(store, createFakePublisher())
+        const app = createApp({
+            store,
+            engine,
+            apiToken: API_TOKEN,
+            persistenceStatus: () => "failing",
+        })
+
+        const res = await request(app).get("/health")
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({ status: "ok", persistence: "failing" })
     })
 
     it("GET /api/broker/info retorna host/port do broker configurado", async () => {
