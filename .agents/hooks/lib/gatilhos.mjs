@@ -23,10 +23,11 @@ export const GATILHOS = [
   ['scaffold-projeto', /\b(scaffold|inicia(r)? o projeto|inicializar o projeto|estrutura inicial|montar o reposit|come(ç|c)ar o projeto|definir? (a )?(stack|arquitetura)|entrevista (de|da) (stack|arquitetura))/, 'skill'],
   ['criar-issues', /\b(cria(r)? (as |a )?issues?|abre(r)? (as |a )?issues?|issue (para|de)|transforma(r)? os achados|(é|e)pico|epic\b)/, 'skill'],
   ['planejar-roadmap', /\b(roadmap|planeja(r)? a implementa|planejamento do mvp|o que construir primeiro|prioriza\w* (as )?features|replaneja)/, 'skill'],
+  ['documentacao-projeto', /\b(documenta(r)? (isso|tudo|o (projeto|sistema|m(ó|o)dulo)|a (api|aplica(ç|c)(ã|a)o|arquitetura)|o que foi)|documenta(ç|c)(ã|a)o (do|da|de) (projeto|sistema|api|aplica|usu(á|a)rio|deploy)|(escreve|escrever|cria|criar|gera|gerar|atualiza|atualizar) (o |a |os |um |uma )?(readme|documenta(ç|c)(ã|a)o|manual|runbook|guia de (deploy|contribui(ç|c)(ã|a)o|administra(ç|c)(ã|a)o)|termo de entrega|requisitos|casos de uso)|levanta(r)? (os )?requisitos|valida(r)? (a |essa |esta |minha |uma )?ideia)/, 'skill'],
   ['correcao-bugs', /\b(bug\b|erro\b|exce(ç|c)(ã|a)o|stack trace|n(ã|a)o funciona|comportamento errado|corrigi|fix\b)/, 'skill'],
   ['refatoracao', /\b(refator|limpar o c(ó|o)digo|reduzir complexidade|code smell|extrair (m(é|e)todo|fun(ç|c)(ã|a)o))/, 'skill'],
   ['nova-feature', /\b(nova feature|implementa(r)? (a |o )?(feature|m(ó|o)dulo|tela|endpoint)|adicionar funcionalidade|construir (o|a) (endpoint|tela))/, 'skill'],
-  ['preparar-pr', /\b(prepara(r)? o (pr\b|texto do pr)|texto do (pr\b|pull request)|descri(ç|c)(ã|a)o do pr\b|resumir a branch|o que mudou nesta branch)/, 'skill'],
+  ['preparar-pr', /\b(prepara(r)? o (pr\b|texto do pr)|atualiza(r)? o (pr\b|pull request)|texto do (pr\b|pull request)|descri(ç|c)(ã|a)o do pr\b|resumir a branch|o que mudou nesta branch)/, 'skill'],
 ];
 
 /**

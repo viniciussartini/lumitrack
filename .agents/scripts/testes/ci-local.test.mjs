@@ -7,9 +7,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   validarConfig, planejar, executar, relatorioMarkdown, resumoTerminal, comandoParaPlataforma,
   exigeCi, classificar, lerArgumentos, lerConfig,
+  descobrirVisibilidade, exigeCompletaRemota,
 } from '../ci-local.mjs';
 import { referencias, aplicar, executar as fixar } from '../fixar-actions.mjs';
 
@@ -107,7 +110,54 @@ test('exigeCi pula PR só de documentação e conta como código o Markdown do k
   assert.equal(exigeCi(['docs\\guia.md'], null), false, 'separador do Windows');
   assert.equal(exigeCi([], null), true, 'lista vazia roda por segurança');
   assert.equal(exigeCi(['notas.txt'], { documentacao: ['**/*.txt'] }), false);
-  assert.equal(classificar(['README.md'], { codeql: ['java-kotlin'] }), 'codigo=false\ncodeql=["java-kotlin"]\n');
+  assert.equal(classificar(['README.md'], { codeql: ['java-kotlin'] }), 'codigo=false\ncompleta=false\ncodeql=["java-kotlin"]\n');
+});
+
+test('visibilidade: valor fixado vence, auto consulta o GitHub e a falha assume privado', () => {
+  const nunca = () => { throw new Error('não deveria consultar'); };
+  assert.equal(descobrirVisibilidade('.', { visibilidade: 'publico' }, nunca).valor, 'publico');
+  assert.equal(descobrirVisibilidade('.', { visibilidade: 'privado' }, nunca).valor, 'privado');
+  assert.equal(descobrirVisibilidade('.', { visibilidade: 'auto' }, () => 'PUBLIC').valor, 'publico');
+  assert.equal(descobrirVisibilidade('.', null, () => 'PRIVATE').valor, 'privado');
+  assert.equal(descobrirVisibilidade('.', null, () => 'INTERNAL').valor, 'privado');
+  assert.deepEqual([descobrirVisibilidade('.', null, nunca).valor, descobrirVisibilidade('.', null, () => '').valor], ['privado', 'privado']);
+  assert.match(validarConfig({ visibilidade: 'público' })[0], /visibilidade/);
+  assert.deepEqual(validarConfig({ visibilidade: 'auto' }), []);
+});
+
+test('exigeCompletaRemota: público roda sempre; privado só em PR para main, PR de bot e à mão', () => {
+  const pr = (base, extra) => ({ privado: true, evento: 'pull_request', base, ...extra });
+  assert.equal(exigeCompletaRemota(pr('staging'), null), false);
+  assert.equal(exigeCompletaRemota(pr('main'), null), true);
+  assert.equal(exigeCompletaRemota(pr('staging', { bot: true }), null), true);
+  assert.equal(exigeCompletaRemota({ privado: true, evento: 'push' }, null), false);
+  assert.equal(exigeCompletaRemota({ privado: true, evento: 'workflow_dispatch' }, null), true);
+  assert.equal(exigeCompletaRemota(pr('staging'), { visibilidade: 'publico' }), true);
+  assert.equal(exigeCompletaRemota(pr('staging', { privado: false }), { visibilidade: 'privado' }), true, 'um PR não desliga o CI de repositório público');
+  assert.equal(exigeCompletaRemota({ privado: false, evento: 'push' }, null), true);
+  assert.equal(classificar(['src/a.ts'], null, pr('staging')), 'codigo=true\ncompleta=false\ncodeql=[]\n');
+  assert.equal(classificar(['README.md'], null, pr('main')), 'codigo=false\ncompleta=false\ncodeql=[]\n');
+});
+
+test('--para-pr dispensa o CI em repositório público e grava o motivo; em privado, roda e recusa na falha', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-parapr-'));
+  const raizKit = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  fs.cpSync(path.join(raizKit, '.agents', 'scripts', 'ci-local.mjs'), path.join(dir, '.agents', 'scripts', 'ci-local.mjs'));
+  fs.mkdirSync(path.join(dir, '.agents', 'config'));
+  const rodar = (visibilidade) => {
+    fs.writeFileSync(path.join(dir, '.agents', 'config', 'ci-local.json'), JSON.stringify({
+      visibilidade, etapas: { completa: ['lint'] }, modulos: [{ nome: 'm', diretorio: '.', comandos: { lint: 'node -e "process.exit(1)"' } }],
+    }));
+    const r = spawnSync(process.execPath, ['.agents/scripts/ci-local.mjs', 'completa', '--para-pr', '--relatorio', 'r.md'], { cwd: dir, encoding: 'utf8' });
+    return { ...r, relatorio: fs.readFileSync(path.join(dir, 'r.md'), 'utf8') };
+  };
+  const publico = rodar('publico');
+  assert.equal(publico.status, 0);
+  assert.match(publico.stdout, /CI local dispensado/);
+  assert.match(publico.relatorio, /CI local dispensado/);
+  const privado = rodar('privado');
+  assert.equal(privado.status, 1);
+  assert.match(privado.relatorio, /1 falha/);
 });
 
 test('lerArgumentos entende as opções e recusa as desconhecidas', () => {

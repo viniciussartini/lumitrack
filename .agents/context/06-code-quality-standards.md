@@ -124,7 +124,7 @@ Requisitos que todo perfil de linguagem cumpre — as ferramentas e os comandos 
 - **Lint com limites de complexidade** (ciclomática, profundidade, tamanho de função) e **formatação automática** verificada — estilo não é discutido em revisão.
 - **Documentação de contrato e bloqueio de comentário de rastreabilidade** (seção "Comentários", acima).
 - **Regra de arquitetura executável:** teste ou checagem que **falha se o domínio depender de framework ou infraestrutura** e se um módulo atravessar a fronteira de outro (`03`).
-- **Pre-commit** com lint, formatação e tipagem/compilação dos arquivos alterados.
+- **Pre-commit** com lint, formatação e tipagem/compilação só dos arquivos alterados, para continuar rápido. A suíte e o build ficam para a verificação antes do PR (`08`, "CI local").
 - **CI falha** se tipagem/compilação, lint, formatação, regra de arquitetura ou testes falharem — o gate é o build, não a disciplina.
 - **Versão da linguagem e do runtime declarada no repositório** e com suporte de segurança. Prazos de fim de vida e a verificação no CI estão no `11`.
 

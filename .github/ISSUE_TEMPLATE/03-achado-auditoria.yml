@@ -30,7 +30,7 @@ body:
     id: priority-size
     attributes:
       label: "Priority · Size"
-      description: "Priority: P0 (crítica — bloqueia o release) · P1 (alta — próximo ciclo) · P2 (média — programável) · P3 (baixa — oportunidade). Size: XS · S · M · L · XL."
+      description: "Priority: P0 (crítica: bloqueia o release) · P1 (alta: próximo ciclo) · P2 (média: programável) · P3 (baixa: oportunidade). Size: XS · S · M · L · XL."
       placeholder: "**Priority:** P1 · **Size:** M"
     validations:
       required: true

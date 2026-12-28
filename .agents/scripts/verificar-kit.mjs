@@ -11,7 +11,7 @@
  * 3. Registros de hooks das quatro ferramentas presentes, chamando `node` e
  *    apontando para scripts que existem.
  * 4. `AGENTS.md` existe e o `CLAUDE.md` o importa.
- * 4b. Camada de git: `.githooks/` com os três hooks chamando o kit; `KIT_AGENTE` definido na
+ * 4b. Camada de git: `.githooks/` com os hooks chamando o kit; `KIT_AGENTE` definido na
  *     configuração do Claude Code e do Codex; se o projeto usa Husky, os hooks dele chamam o kit.
  * 4c. CI: `.github/workflows/ci.yml` chama `ci-local.mjs completa`, e o `ci-local.json`, se existe, é válido.
  * 5. Nos arquivos do kit (não nos do projeto, nem no histórico), nenhum caminho da estrutura
@@ -39,7 +39,7 @@ const REGISTROS = {
 };
 
 /** Hooks de git do kit e a chamada que cada um precisa conter. */
-const GITHOOKS = ['prepare-commit-msg', 'pre-applypatch', 'pre-push', 'reference-transaction'];
+const GITHOOKS = ['pre-commit', 'prepare-commit-msg', 'pre-applypatch', 'pre-push', 'reference-transaction'];
 const MARCA_GITHOOK = 'bloquear-agente.mjs';
 
 /** Caminhos da estrutura da v23 que não podem mais aparecer. */
@@ -60,7 +60,7 @@ const CAMINHOS_DE_USO = [
   /^\.agents\/log\/entries\/(?!README\.md$)/,
   /^\.claude\/CLAUDE\.md$/,
   /^\.agents\/config\/(?:github-project|ci-local)\.json$/,
-  /^\.agents\/migracao-v23(?:\/|$)/,
+  /^\.agents\/(?:migracao-v23|atualizacao-kit)(?:\/|$)/,
   /^\.(?:claude|cursor|codex)\/(?:mcp\.json|settings\.local\.json|cli\.json)$/,
 ];
 
@@ -78,7 +78,7 @@ function arquivosDeTexto() {
     for (const d of fs.readdirSync(path.join(RAIZ, rel || '.'), { withFileTypes: true })) {
       if (['.git', 'node_modules'].includes(d.name)) continue;
       const filho = rel ? `${rel}/${d.name}` : d.name;
-      if (filho === '.agents/migracao-v23') continue;
+      if (['.agents/migracao-v23', '.agents/atualizacao-kit'].includes(filho)) continue;
       if (d.isDirectory()) visitar(filho);
       else if (/\.(md|mdc|json|ya?ml|toml|mjs)$/.test(d.name) || filho.startsWith('.githooks/')) lista.push(filho);
     }
@@ -176,7 +176,9 @@ function verificarCamadaGit() {
   if (!fs.existsSync(atributos) || !/^\.githooks\/\*\s.*\beol=lf\b/m.test(fs.readFileSync(atributos, 'utf8'))) {
     erro('.gitattributes sem ".githooks/* text eol=lf" — no Windows, os hooks de git quebram com CRLF');
   }
-  if (!fs.existsSync(path.join(RAIZ, '.agents', 'githooks', MARCA_GITHOOK))) erro(`ausente: .agents/githooks/${MARCA_GITHOOK}`);
+  for (const script of [MARCA_GITHOOK, 'verificar-segredos.mjs']) {
+    if (!fs.existsSync(path.join(RAIZ, '.agents', 'githooks', script))) erro(`ausente: .agents/githooks/${script}`);
+  }
   const marcas = { '.claude/settings.json': /"KIT_AGENTE"\s*:\s*"claude"/, '.codex/config.toml': /KIT_AGENTE\s*=\s*"codex"/ };
   for (const [rel, re] of Object.entries(marcas)) {
     const abs = path.join(RAIZ, rel);
@@ -232,14 +234,16 @@ function verificarCaminhos() {
       if (/^<details>/.test(linha)) noHistorico = true;
       if (/^<\/details>/.test(linha)) noHistorico = false;
       if (noHistorico) return;
+      // A skill de documentação também atende projetos na v23 e cita os dois caminhos.
+      const citaV23 = rel.startsWith('.agents/skills/documentacao-projeto/');
       for (const re of CAMINHOS_ANTIGOS) {
-        if (re.test(linha)) erro(`${rel}:${i + 1}: caminho da estrutura antiga: ${linha.trim().slice(0, 120)}`);
+        if (!citaV23 && re.test(linha)) erro(`${rel}:${i + 1}: caminho da estrutura antiga: ${linha.trim().slice(0, 120)}`);
       }
       if (!/\.(md|ya?ml)$/.test(rel)) return;
       for (const m of linha.matchAll(/`(\.(?:agents|claude|codex|cursor|github)\/[^`\s]+)`/g)) {
         const alvo = m[1].replace(/[#:].*$/, '').replace(/[.,;)]+$/, '');
         if (/[{<*]/.test(alvo) || CAMINHOS_DE_USO.some((re) => re.test(alvo))) continue;
-        if (fs.existsSync(path.join(RAIZ, alvo))) continue;
+        if (fs.existsSync(path.join(RAIZ, alvo)) || (citaV23 && alvo.startsWith('.claude/'))) continue;
         const prefixo = /^(\.agents\/context\/)(\d\d)$/.exec(alvo);
         if (prefixo && fs.readdirSync(path.join(RAIZ, prefixo[1])).some((f) => f.startsWith(prefixo[2]))) continue;
         erro(`${rel}:${i + 1}: caminho citado não existe: ${alvo}`);
