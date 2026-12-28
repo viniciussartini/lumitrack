@@ -76,7 +76,7 @@ const SHA_ZERO = /^0+$/;
 export function atualizacoesDeBranch(entrada) {
   return String(entrada || '').split(/\r?\n/).map((l) => l.trim().split(/\s+/)).filter((p) => p.length === 3)
     .map(([, novo, referencia]) => ({ novo, referencia }))
-    .filter(({ novo, referencia }) => !SHA_ZERO.test(novo) && (referencia === 'HEAD' || referencia.startsWith('refs/heads/')));
+    .filter(({ novo, referencia }) => !SHA_ZERO.test(novo) && !novo.startsWith('ref:') && (referencia === 'HEAD' || referencia.startsWith('refs/heads/')));
 }
 
 /**
