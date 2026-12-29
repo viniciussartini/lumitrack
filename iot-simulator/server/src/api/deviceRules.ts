@@ -47,3 +47,21 @@ export function assertValidAggregate(
         throw new UnprocessableError("Só entram na soma medidores existentes que não somam outros.")
     }
 }
+
+/**
+ * Dois medidores no mesmo tópico misturariam as leituras.
+ *
+ * @param store Store da simulação.
+ * @param topic Tópico pedido.
+ * @param deviceId Medidor em edição, que pode manter o próprio tópico.
+ * @throws UnprocessableError quando outro medidor usa o tópico.
+ */
+export function assertFreeTopic(store: SimulationStore, topic: string, deviceId?: string): void {
+    const user = store
+        .listNetworks()
+        .flatMap((network) => [...network.devices.values()])
+        .find((device) => device.topic === topic && device.id !== deviceId)
+    if (user) {
+        throw new UnprocessableError(`O tópico já está em uso por "${user.name}".`)
+    }
+}

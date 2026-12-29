@@ -2,7 +2,7 @@ import { Router } from "express"
 import { NotFoundError } from "@/shared/errors.js"
 import type { SimulationStore } from "@/simulation/store.js"
 import type { SimulationEngine } from "@/simulation/simulationEngine.js"
-import { assertOwnLoad, assertValidAggregate } from "@/api/deviceRules.js"
+import { assertFreeTopic, assertOwnLoad, assertValidAggregate } from "@/api/deviceRules.js"
 import {
     aggregateSchema,
     anomalySchema,
@@ -55,6 +55,7 @@ export function devicesRoutes(store: SimulationStore, engine: SimulationEngine):
 
     router.patch("/:id", (req, res) => {
         const patch = updateDeviceSchema.parse(req.body)
+        if (patch.topic !== undefined) assertFreeTopic(store, patch.topic, req.params.id)
         const device = store.updateDevice(req.params.id!, patch)
         if (!device) throw new NotFoundError("Dispositivo não encontrado")
 

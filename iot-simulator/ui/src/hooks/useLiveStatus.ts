@@ -9,6 +9,8 @@ const SILENCE_LIMIT_MS = 12_000
 export interface LiveStatus {
     networks: NetworkSnapshot[]
     connected: boolean
+    /** Ainda sem o primeiro estado e sem falha que o explique. */
+    connecting: boolean
     /** Instante do último estado recebido, ou `null` antes do primeiro. */
     receivedAt: number | null
 }
@@ -81,6 +83,7 @@ function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () =
 export function useLiveStatus(): LiveStatus {
     const [networks, setNetworks] = useState<NetworkSnapshot[]>([])
     const [connected, setConnected] = useState(false)
+    const [dropped, setDropped] = useState(false)
     const [receivedAt, setReceivedAt] = useState<number | null>(null)
 
     useEffect(
@@ -91,10 +94,15 @@ export function useLiveStatus(): LiveStatus {
                     setNetworks(snapshot)
                     setReceivedAt(Date.now())
                 },
-                onDisconnect: () => setConnected(false),
+                onDisconnect: () => {
+                    setConnected(false)
+                    setDropped(true)
+                },
             }),
         [],
     )
 
-    return { networks, connected, receivedAt }
+    const connecting = receivedAt === null && !dropped
+
+    return { networks, connected, connecting, receivedAt }
 }

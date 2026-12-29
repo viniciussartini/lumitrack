@@ -118,6 +118,7 @@ describe("medidor de soma", () => {
 
         await sum(general.id, [general.id]).expect(422)
         await sum(general.id, ["nao-existe"]).expect(422)
+        await sum(general.id, [meter.id, meter.id]).expect(422)
 
         await sum(general.id, [meter.id]).expect(200)
         // O medidor já entra na soma do geral, então não pode virar um total.

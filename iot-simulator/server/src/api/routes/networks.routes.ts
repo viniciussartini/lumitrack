@@ -2,6 +2,7 @@ import { Router } from "express"
 import { NotFoundError } from "@/shared/errors.js"
 import type { SimulationStore } from "@/simulation/store.js"
 import type { SimulationEngine } from "@/simulation/simulationEngine.js"
+import { assertFreeTopic } from "@/api/deviceRules.js"
 import { createDeviceSchema, createNetworkSchema } from "@/api/schemas.js"
 
 export function networksRoutes(store: SimulationStore, engine: SimulationEngine): Router {
@@ -48,6 +49,7 @@ export function networksRoutes(store: SimulationStore, engine: SimulationEngine)
 
     router.post("/:id/devices", (req, res) => {
         const input = createDeviceSchema.parse(req.body)
+        assertFreeTopic(store, input.topic)
         const device = store.createDevice(req.params.id!, input)
         if (!device) throw new NotFoundError("Rede não encontrada")
 

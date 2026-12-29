@@ -7,7 +7,14 @@ export const SIMULATOR_REFUSED_MESSAGE =
 
 type Resolve = (host: string) => Promise<string[]>
 
-const normalizeName = (host: string): string => host.trim().toLowerCase().replace(/\.+$/, "")
+// Laço em vez de `/\.+$/`: a expressão custa o quadrado do tamanho, e o host
+// vem do usuário.
+function normalizeName(host: string): string {
+    const name = host.trim().toLowerCase()
+    let end = name.length
+    while (name[end - 1] === ".") end -= 1
+    return name.slice(0, end)
+}
 
 // Mesmo endereço escrito de formas diferentes, inclusive IPv4 mapeado em IPv6.
 const normalizeAddress = (address: string): string => ipaddr.process(address).toString()
@@ -26,6 +33,22 @@ async function addressesOf(host: string, resolve: Resolve): Promise<string[]> {
     } catch {
         return []
     }
+}
+
+/**
+ * @param host - Host cujos endereços já foram resolvidos.
+ * @param addresses - Os endereços validados para ele.
+ * @param resolve - Resolução dos demais nomes.
+ * @returns Uma resolução que não consulta o DNS de novo para `host`, escrito
+ * de qualquer forma, para a decisão valer sobre o que será conectado.
+ */
+export function reusingAddresses(
+    host: string,
+    addresses: string[],
+    resolve: Resolve = resolveHostAddresses,
+): Resolve {
+    const known = normalizeName(host)
+    return async (name) => (normalizeName(name) === known ? addresses : resolve(name))
 }
 
 /**

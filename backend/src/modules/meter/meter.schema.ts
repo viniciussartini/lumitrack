@@ -141,6 +141,9 @@ const targetFields = {
     deviceId: z.string().uuid().optional(),
 }
 
+// Tamanho máximo de um nome de host no DNS.
+const hostSchema = z.string().max(253, { message: "host deve ter até 253 caracteres" })
+
 // ─── Criação: union discriminada por protocolo, com os campos de alvo ────────
 export const createMeterSchema = z.discriminatedUnion("protocol", [
     z.object({
@@ -148,7 +151,7 @@ export const createMeterSchema = z.discriminatedUnion("protocol", [
         ...targetFields,
         extra: mqttExtraSchema,
         protocol: z.literal("MQTT"),
-        host: z.string().min(1, { message: "host é obrigatório para MQTT" }),
+        host: hostSchema.min(1, { message: "host é obrigatório para MQTT" }),
         port: z.number().int().min(1).max(65535, { message: "port é obrigatório para MQTT" }),
         topic: z.string().min(1, { message: "topic é obrigatório para MQTT" }),
         address: z.undefined().optional(),
@@ -158,7 +161,7 @@ export const createMeterSchema = z.discriminatedUnion("protocol", [
         ...targetFields,
         extra: modbusTcpExtraSchema,
         protocol: z.literal("MODBUS_TCP"),
-        host: z.string().min(1, { message: "host é obrigatório para MODBUS_TCP" }),
+        host: hostSchema.min(1, { message: "host é obrigatório para MODBUS_TCP" }),
         port: z.number().int().min(1).max(65535, { message: "port é obrigatório para MODBUS_TCP" }),
         address: registerAddress("address", "MODBUS_TCP"),
         topic: z.undefined().optional(),
@@ -178,7 +181,7 @@ export const createMeterSchema = z.discriminatedUnion("protocol", [
         ...targetFields,
         extra: ethernetIpExtraSchema,
         protocol: z.literal("ETHERNET_IP"),
-        host: z.string().min(1, { message: "host é obrigatório para ETHERNET_IP" }),
+        host: hostSchema.min(1, { message: "host é obrigatório para ETHERNET_IP" }),
         port: z.number().int().min(1).max(65535).optional(),
         address: z
             .string()
@@ -200,7 +203,7 @@ export const createMeterSchema = z.discriminatedUnion("protocol", [
         ...targetFields,
         extra: profinetExtraSchema,
         protocol: z.literal("PROFINET"),
-        host: z.string().min(1, { message: "host é obrigatório para PROFINET" }),
+        host: hostSchema.min(1, { message: "host é obrigatório para PROFINET" }),
         port: z.number().int().min(1).max(65535).optional(),
         address: dbAddress("address", "PROFINET"),
         topic: z.undefined().optional(),
@@ -235,7 +238,7 @@ export const updateMeterSchema = z.discriminatedUnion("protocol", [
         ...nameField,
         extra: mqttExtraSchema,
         protocol: z.literal("MQTT"),
-        host: z.string().min(1),
+        host: hostSchema.min(1),
         port: z.number().int().min(1).max(65535),
         topic: z.string().min(1),
         address: z.undefined().optional(),
@@ -244,7 +247,7 @@ export const updateMeterSchema = z.discriminatedUnion("protocol", [
         ...nameField,
         extra: modbusTcpExtraSchema,
         protocol: z.literal("MODBUS_TCP"),
-        host: z.string().min(1),
+        host: hostSchema.min(1),
         port: z.number().int().min(1).max(65535),
         address: registerAddress("address", "MODBUS_TCP"),
         topic: z.undefined().optional(),
@@ -262,7 +265,7 @@ export const updateMeterSchema = z.discriminatedUnion("protocol", [
         ...nameField,
         extra: ethernetIpExtraSchema,
         protocol: z.literal("ETHERNET_IP"),
-        host: z.string().min(1),
+        host: hostSchema.min(1),
         port: z.number().int().min(1).max(65535).optional(),
         address: z.string().min(1),
         topic: z.undefined().optional(),
@@ -280,7 +283,7 @@ export const updateMeterSchema = z.discriminatedUnion("protocol", [
         ...nameField,
         extra: profinetExtraSchema,
         protocol: z.literal("PROFINET"),
-        host: z.string().min(1),
+        host: hostSchema.min(1),
         port: z.number().int().min(1).max(65535).optional(),
         address: dbAddress("address", "PROFINET"),
         topic: z.undefined().optional(),

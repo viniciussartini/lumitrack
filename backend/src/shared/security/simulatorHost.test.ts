@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { env } from "@/config/env.js"
-import { mayUseSimulator, pointsToSimulator } from "@/shared/security/simulatorHost.js"
+import {
+    mayUseSimulator,
+    pointsToSimulator,
+    reusingAddresses,
+} from "@/shared/security/simulatorHost.js"
 
 const DNS: Record<string, string[]> = {
     "simulador.test": ["172.20.0.5"],
@@ -47,5 +51,29 @@ describe("mayUseSimulator", () => {
         expect(mayUseSimulator(false)).toBe(false)
         env.SIMULATOR_ALLOW_REGULAR_ACCOUNTS = true
         expect(mayUseSimulator(false)).toBe(true)
+    })
+})
+
+describe("nome com muitos pontos", () => {
+    it("é normalizado sem travar o processo", async () => {
+        const host = `${".".repeat(100_000)}a`
+        const start = performance.now()
+        await pointsToSimulator(host, resolve)
+        expect(performance.now() - start).toBeLessThan(500)
+    })
+})
+
+describe("reusingAddresses", () => {
+    it.each(["outro.test", "Outro.TEST."])(
+        "devolve os endereços já validados para %s, sem resolver de novo",
+        async (name) => {
+            const reused = reusingAddresses("Outro.Test.", ["10.0.0.1"], resolve)
+            await expect(reused(name)).resolves.toEqual(["10.0.0.1"])
+        },
+    )
+
+    it("resolve os demais nomes", async () => {
+        const reused = reusingAddresses("outro.test", ["10.0.0.1"], resolve)
+        await expect(reused("simulador.test")).resolves.toEqual(["172.20.0.5"])
     })
 })

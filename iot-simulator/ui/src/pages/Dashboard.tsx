@@ -40,7 +40,7 @@ interface DashboardProps {
 
 export function Dashboard({ sessionEndsAt, onLogout }: DashboardProps) {
     const { data: broker } = useBrokerInfo()
-    const { networks, connected, receivedAt } = useLiveStatus()
+    const { networks, connected, connecting, receivedAt } = useLiveStatus()
     const theme = useTheme()
     const { message, notify } = useToast()
     const [dialog, setDialog] = useState<DialogRequest | null>(null)
@@ -70,10 +70,14 @@ export function Dashboard({ sessionEndsAt, onLogout }: DashboardProps) {
                     <a className="pular" href="#conteudo">
                         Ir para as redes
                     </a>
-                    <Header connected={connected} theme={theme} />
-                    {!connected && <StaleWarning receivedAt={receivedAt} />}
+                    <Header connected={connecting ? undefined : connected} theme={theme} />
+                    {!connected && !connecting && <StaleWarning receivedAt={receivedAt} />}
                     <main id="conteudo" className="wrap" tabIndex={-1}>
-                        <Overview hasNetworks={networks.length > 0} />
+                        {connecting ? (
+                            <p role="status">Carregando as redes…</p>
+                        ) : (
+                            <Overview hasNetworks={networks.length > 0} />
+                        )}
                         {networks.map((network) => (
                             <NetworkSection key={network.id} network={network} />
                         ))}

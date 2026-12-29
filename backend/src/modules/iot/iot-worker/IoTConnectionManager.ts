@@ -31,13 +31,13 @@ import {
     checkOutboundHost,
     createValidatedLookup,
     needsDnsValidation,
-    resolveHostAddresses,
     resolveValidatedAddresses,
     type ValidatedDestinationOptions,
 } from "@/shared/security/outboundHost.js"
 import {
     mayUseSimulator,
     pointsToSimulator,
+    reusingAddresses,
     SIMULATOR_REFUSED_MESSAGE,
 } from "@/shared/security/simulatorHost.js"
 import { env } from "@/config/env.js"
@@ -90,8 +90,7 @@ function simulatorRefusal(demoAccount: boolean): ValidatedDestinationOptions {
     if (mayUseSimulator(demoAccount)) return {}
     return {
         refusal: async (host, addresses) => {
-            const resolve = async (name: string): Promise<string[]> =>
-                name === host ? addresses : resolveHostAddresses(name)
+            const resolve = reusingAddresses(host, addresses)
             return (await pointsToSimulator(host, resolve)) ? SIMULATOR_REFUSED_MESSAGE : undefined
         },
     }

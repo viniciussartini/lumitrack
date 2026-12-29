@@ -439,7 +439,7 @@ Menu à esquerda com as configurações disponíveis e, à direita, a página da
 - O simulador não gera leituras retroativas.
 - Feriados não são considerados na programação.
 
-**Hoje:** o painel cria redes MQTT, adiciona medidores (nome, tópico e parâmetros), liga e desliga cada um, mostra há quanto tempo ele publica e dispara anomalias. Só o tema claro existe, e o painel não é publicado na VPS.
+**Hoje:** o painel cria redes MQTT, adiciona medidores (nome, tópico e parâmetros), liga e desliga cada um, mostra há quanto tempo ele publica e dispara anomalias. O painel também programa os horários de cada carga e a soma do medidor geral, tem tema claro, escuro e do sistema, e é publicado na VPS com acesso só por túnel SSH.
 
 **FNC010 — Grandezas fornecidas pelo medidor** `[implementado]`
 
@@ -469,7 +469,7 @@ O sistema opera com qualquer medidor, inclusive os que não medem todas as grand
 1. Para verificação de ultrapassagem de demanda contratada, a demanda atual considerada é o agregado de 15 minutos (RN19) — `[implementado]` (`DemandAlertScheduler`, sobre `MeterDemandRollup`).
 2. O usuário pode configurar alerta de meta, que aparece na página de alertas junto dos demais — `[implementado]` (bloco "Alertas de meta" em `GoalAlertsSection`).
 
-**FNC014 — Retomada após o reset da VPS** `[implementado; sorteio do dia e Modbus planejados — Fase 31]`
+**FNC014 — Retomada após o reset da VPS** `[implementado; Modbus planejado — Fase 31]`
 
 1. O Docker inicia os contêineres.
 2. O simulador lê a configuração salva (RF50) e abre o broker MQTT e as portas Modbus.

@@ -131,9 +131,10 @@ async function setAside(filePath: string, now: number, cause: unknown): Promise<
         return { status: "unreadable" }
     }
 
+    // Só o sufixo: o caminho vem do ambiente, que também guarda os segredos.
     logger.error(
-        { err: cause, preservedPath },
-        "[Configuração] Arquivo inválido, preservado com outro nome.",
+        { err: cause, suffix: `.invalid-${stamp}` },
+        "[Configuração] Arquivo inválido, preservado ao lado com o sufixo.",
     )
     return { status: "absent" }
 }

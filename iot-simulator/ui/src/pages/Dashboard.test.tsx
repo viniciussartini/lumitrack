@@ -24,6 +24,7 @@ function live(patch: Partial<LiveStatus> = {}, devices = [device()]) {
     vi.mocked(useLiveStatus).mockReturnValue({
         networks: [{ id: "n1", name: "Casa", devices }],
         connected: true,
+        connecting: false,
         receivedAt: NOW,
         ...patch,
     })
@@ -154,4 +155,31 @@ describe("acessibilidade", () => {
             expect(await violations(container.querySelector(".veu")!)).toEqual([])
         },
     )
+})
+
+describe("estado do servidor", () => {
+    it("mostra o carregamento antes da primeira leitura, sem aviso de queda", () => {
+        live({ networks: [], connected: false, connecting: true, receivedAt: null })
+        renderPanel()
+
+        expect(screen.getByText("Carregando as redes…")).toBeDefined()
+        expect(screen.queryByRole("alert")).toBeNull()
+        expect(screen.queryByText("Nenhuma rede criada")).toBeNull()
+    })
+
+    it("fecha a janela e libera o painel quando o medidor dela é removido", async () => {
+        const { user, rerender, container } = renderPanel()
+        await openDetails(user)
+        await user.click(screen.getByRole("button", { name: "Acionar carga" }))
+
+        live({}, [])
+        rerender(
+            <QueryClientProvider client={new QueryClient()}>
+                <Dashboard sessionEndsAt={NOW + 3_600_000} onLogout={async () => {}} />
+            </QueryClientProvider>,
+        )
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        expect(container.querySelector("[inert]")).toBeNull()
+    })
 })

@@ -99,3 +99,18 @@
 - **Decisão:** nenhuma.
 - **Verificação:** verificador de documentos, checagem de exposição, formatação e comentários.
 - **Pendências:** corrigidas: nenhuma além das listadas. Sugeridas: revisar os documentos de API e de arquitetura dos pacotes, que o verificador de documentos não cobre.
+
+## 2026-12-29 — Correções da revisão do PR
+
+- **Tipo:** fix
+- **Branch:** `epic/680-simulador-consumo-realista`
+- **O que mudou:**
+  - O nome do host é normalizado sem expressão de custo quadrático, e o cadastro de medidor limita o host a 253 caracteres.
+  - A recusa do simulador reaproveita os endereços validados mesmo quando o host tem maiúscula ou ponto final.
+  - A API do simulador recusa tópico repetido, com espaço, `#` ou `+`, e medidor repetido na soma.
+  - O painel fecha a janela cujo medidor ou rede foi removido e mostra o carregamento antes da primeira leitura.
+  - O registro de arquivo de configuração inválido informa só o sufixo do arquivo preservado.
+  - O guia de segurança da VPS recupera as 139 linhas apagadas por engano. O FNC009, o FNC014 e o design system foram atualizados.
+- **Decisão:** nenhuma. O carregamento é uma linha de texto, porque o design não tem essa tela.
+- **Verificação:** testes novos antes de cada correção; testes de `shared/security`, `meter` e `iot` no backend; testes dos dois pacotes do simulador; tipos, lint, regra de arquitetura e formatação.
+- **Pendências:** corrigidas: as listadas. Sugeridas: nenhuma.
