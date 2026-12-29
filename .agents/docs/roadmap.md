@@ -2694,6 +2694,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 - **Priority:** P2 · **Size:** XL
 - **Branch:** `epic/680-simulador-consumo-realista`, a partir de `staging`. Todas as sub-issues são implementadas nela, com um único PR para a `staging`. Épico #680.
+- **Estado:** itens 2 a 7 implementados em 2026-12-29, aguardando a `staging` e a `main`. A #681 fica aberta até o reset real da VPS (critério 6), depois da promoção.
 
 ### 2. Configuração gravada em arquivo
 
@@ -4152,3 +4153,19 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - Os épicos B e C só viram issues quando chegar a vez deles, depois das Fases 34, 35 e 36.
 
 **Próximo:** #681 (configuração do simulador gravada em arquivo). A promoção da `staging` à `main` continua pendente.
+
+### Replanejamento de 2026-12-29 (épico A da Fase 31 implementado, aguardando a `main`)
+
+**O que mudou:**
+
+- As seis sub-issues do #680 (#681 a #686) estão feitas na branch `epic/680-simulador-consumo-realista`. Fora delas, a regra de que sub-issue de épico não tem branch própria entrou no `08` e nas skills.
+- O gate da Fase 31 continua aberto: falta a leitura Modbus (épico B), os textos, e-mails e PDF (épico C) e a conferência na VPS.
+
+**Para o deploy:**
+
+- Antes do código, a migração aditiva do alerta só acima da faixa (#683) e, depois dele, o script `mark-alerts-only-above` uma vez.
+- O consumo das contas de demonstração cai, porque as cargas passam a ter horários.
+- Depois da promoção: conferir de fora que as portas 4100 e 1883 não respondem; reiniciar a VPS e anotar a hora da última leitura dos 11 medidores (critério 6 da #681, RNF12).
+- Na promoção seguinte, apagar o `deploy/seed-simulator-devices.sh`.
+
+**Próximo:** PR do épico para a `staging`, promoção à `main` e, depois, a Fase 34 (#508).

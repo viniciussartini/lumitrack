@@ -1,4 +1,4 @@
-<!-- doc: fontes=frontend/package.json,frontend/vite.config.ts,frontend/playwright.config.ts,frontend/src/routes/AppRouter.tsx verificado=2026-12-26 hash=ddb4984bcc56 -->
+<!-- doc: fontes=frontend/package.json,frontend/vite.config.ts,frontend/playwright.config.ts,frontend/src/routes/AppRouter.tsx verificado=2026-12-29 hash=08170cdb5e8d -->
 
 # LumiTrack: frontend
 

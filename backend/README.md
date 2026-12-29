@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-26 hash=acdf706172c8 -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-29 hash=8e95b17b80de -->
 
 # LumiTrack: backend
 

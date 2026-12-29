@@ -86,3 +86,16 @@
 - **Decisão:** sessões só em memória, então reiniciar o simulador pede o token de novo. O cookie segue o padrão do projeto, o que deixa o Safari de fora do acesso pelo túnel.
 - **Verificação:** testes, lint, tipagem e regra de arquitetura dos dois pacotes; build do painel; imagem construída e rodando em contêiner, com o fluxo de acesso no Chromium e no Firefox em 320, 390 e 1440 px; login e stream também pelo proxy de desenvolvimento. Falta conferir na VPS que as portas não respondem de fora.
 - **Pendências:** corrigidas: o erro de leitura do corpo de um pedido registraria no log o texto recebido, que no login é o token. Sugeridas: nenhuma.
+
+## 2026-12-29 — Revisão dos READMEs
+
+- **Tipo:** docs
+- **Branch:** `epic/680-simulador-consumo-realista`
+- **O que mudou:**
+  - O README do simulador troca a linha do erro 401, que mandava igualar dois arquivos de ambiente, pelos erros atuais do acesso, e cita a soma no medidor geral.
+  - `backend/docs/configuracao.md` ganha `SIMULATOR_HOSTS`, `SIMULATOR_ALLOW_REGULAR_ACCOUNTS` e `INGESTION_STALE_AFTER_SECONDS`, que faltavam na lista que o README do backend chama de completa.
+  - `backend/docs/api.md` passa a citar `GET /health/ingestion`. A marca de verificação dele não foi renovada, porque só essa linha foi conferida.
+  - Os READMEs do backend e do frontend conferem com o código. Só a marca de verificação foi renovada.
+- **Decisão:** nenhuma.
+- **Verificação:** verificador de documentos, checagem de exposição, formatação e comentários.
+- **Pendências:** corrigidas: nenhuma além das listadas. Sugeridas: revisar os documentos de API e de arquitetura dos pacotes, que o verificador de documentos não cobre.

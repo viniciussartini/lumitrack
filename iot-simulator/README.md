@@ -1,4 +1,4 @@
-<!-- doc: fontes=iot-simulator/package.json,iot-simulator/server/src/config/env.ts,iot-simulator/server/src/api/app.ts,iot-simulator/server/src/simulation/demoBootstrap.ts,iot-simulator/ui/vite.config.ts verificado=2026-12-26 hash=b31fa53fb91c -->
+<!-- doc: fontes=iot-simulator/package.json,iot-simulator/server/src/config/env.ts,iot-simulator/server/src/api/app.ts,iot-simulator/server/src/simulation/demoBootstrap.ts,iot-simulator/ui/vite.config.ts verificado=2026-12-29 hash=a8417bb728ee -->
 
 # LumiTrack: simulador de IoT
 
@@ -31,7 +31,7 @@ Em `server/.env`, troque `SIMULATOR_API_TOKEN` por um valor próprio de ao menos
 npm run dev
 ```
 
-O painel abre em `http://localhost:5180` e pede esse token. A sessão dura 12 horas e termina quando o servidor reinicia, inclusive a cada mudança de código no `npm run dev`.
+O painel abre em `http://localhost:5180` e pede esse token. A sessão dura 12 horas e termina quando o servidor reinicia. Com o `npm run dev`, isso acontece a cada mudança no código do `server/`.
 
 Na VPS, o próprio servidor entrega o painel na porta 4100, acessível só por túnel SSH ([DEPLOY.md](../.agents/docs/DEPLOY.md), passo 10.1).
 
@@ -39,7 +39,7 @@ Na VPS, o próprio servidor entrega o painel na porta 4100, acessível só por t
 
 O caminho mais curto usa os medidores de demonstração:
 
-1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir sem configuração gravada, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração. Cada carga segue uma programação de horários, então é normal um medidor informar zero.
+1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir sem configuração gravada, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração. Cada carga segue uma programação de horários, então é normal um medidor informar zero. O medidor geral de cada imóvel soma os demais a uma carga de base.
 2. No `.env` do [backend](../backend/README.md#como-rodar), defina `IOT_ALLOWED_HOSTS=localhost`. Se trocou as credenciais do broker, repita-as em `SIMULATOR_BROKER_USERNAME` e `SIMULATOR_BROKER_PASSWORD` antes de rodar o `db:seed:demo`.
 3. Suba o simulador e o backend, em qualquer ordem. Enquanto o broker não responde, o backend tenta de novo cada medidor, com espera de até 30 segundos.
 
@@ -84,7 +84,9 @@ Os testes não precisam de `.env`. Os mesmos comandos rodam no [CI](../.github/w
 | Sintoma | Causa provável | O que fazer |
 | --- | --- | --- |
 | O servidor não sobe, com "Variáveis de ambiente inválidas" | Falta o token ou a credencial do broker, ou o token é curto | Preencher o `server/.env` |
-| O painel responde 401 | Os dois tokens estão diferentes | Igualar os dois `.env` |
+| A tela de acesso mostra "Token incorreto" | O valor digitado é diferente de `SIMULATOR_API_TOKEN` | Conferir o `server/.env`. Depois de trocar o token, reiniciar o simulador |
+| A tela de acesso mostra "Muitas tentativas" | Cinco tokens errados a partir do mesmo endereço | Aguardar 15 minutos |
+| A API responde 403, "Endereço não permitido" ou "Origem não permitida" | O painel foi aberto por um endereço que o servidor não aceita | Em desenvolvimento, abrir `http://localhost:5180`, e não `127.0.0.1:5180`. Pelo túnel, `http://localhost:4100` |
 | O painel aparece desconectado | O servidor não está rodando | Abrir `http://localhost:4100/health` |
 | Medidor ligado e nada no LumiTrack | O backend ainda está esperando para tentar de novo | Aguardar até 30 segundos e procurar `Conectado` no log do backend |
 | Backend registra "Conexão de saída recusada (SSRF)" | `IOT_ALLOWED_HOSTS` não cobre o host do medidor | Usar `localhost` no medidor e na variável |

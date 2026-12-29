@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts verificado=2026-12-26 hash=55ae7e708e7f -->
+<!-- doc: fontes=backend/src/config/env.ts verificado=2026-12-29 hash=d1efe4d9d9c1 -->
 
 # Configuração do backend
 
@@ -32,6 +32,8 @@ Cada categoria de dado tem sua chave, para o vazamento de uma não expor as outr
 | `SMTP_PORT` | `587` | Porta do servidor de e-mail |
 | `SMTP_SECURE` | `false` | `true` abre a conexão já em TLS (porta 465). Com `false`, usa STARTTLS se o servidor oferecer (porta 587) |
 | `IOT_ALLOWED_HOSTS` | vazio | Hosts ou faixas, separados por vírgula, que os medidores podem usar na rede local. Sem isso, só endereços públicos são aceitos. Um nome listado aqui é confiado; os demais são resolvidos e conferidos a cada conexão |
+| `SIMULATOR_HOSTS` | `localhost,simulator` | Nomes e IPs do simulador de IoT, separados por vírgula. Só conta de demonstração liga medidor a eles, ou a outro nome que aponte para os mesmos endereços. Em branco, vale o padrão |
+| `INGESTION_STALE_AFTER_SECONDS` | `300` | Tempo sem gravar leitura, em segundos, a partir do qual `/health/ingestion` responde 503, se houver medidor monitorado. Mínimo de `120` |
 
 O exemplo (`.env.example`) usa `http://localhost:5173` em `CORS_ORIGIN` e `FRONTEND_URL`, a porta do frontend em desenvolvimento.
 
@@ -54,6 +56,7 @@ Os três prazos aceitam um número inteiro seguido de `s`, `m`, `h` ou `d` (`30m
 | --- | --- | --- |
 | `REGISTRATION_ENABLED` | `false` | `true` abre o cadastro de usuários |
 | `DEMO_LOGIN_ENABLED` | `false` | `true` habilita a entrada pelas contas de demonstração |
+| `SIMULATOR_ALLOW_REGULAR_ACCOUNTS` | `false` | `true` deixa uma conta comum ligar medidor ao simulador, para desenvolver. Recusado em produção |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX` | `900000`, `1000` | Limite geral por IP |
 | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` | `900000`, `10` | Limite por IP e e-mail nas rotas de autenticação e no cadastro |
 | `AUTH_IP_RATE_LIMIT_MAX` | `30` | Teto por IP nas mesmas rotas, na mesma janela, somando todos os e-mails |
