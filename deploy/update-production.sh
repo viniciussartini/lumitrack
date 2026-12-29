@@ -178,6 +178,12 @@ if echo "$CHANGED_FILES" | grep -q '^deploy/Caddyfile$' || [ "$rebuild_frontend"
     rebuild_caddy=true
 fi
 
+# Antes de qualquer build ou migração: se o contato de privacidade não serve
+# para publicar, a versão que está no ar continua inteira.
+if [ "$rebuild_frontend" = true ]; then
+    bash "$REPO_DIR/deploy/check-privacy-contact.sh" "$REPO_DIR/frontend"
+fi
+
 if [ "$rebuild_backend" = true ]; then
     echo "==> Backend mudou — rebuildando a imagem..."
     docker compose "${COMPOSE_ENV[@]}" build backend

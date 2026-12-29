@@ -40,8 +40,8 @@ mínimo:
   [`DEPLOY.md`](DEPLOY.md)); localmente, o placeholder de
   `frontend/.env.example` — publicado no rodapé da Landing, no shell
   autenticado (página "Sobre o projeto") e no card "Privacidade & dados" do
-  Perfil. **Nada no repositório impede** um build de produção com o
-  placeholder: confira o endereço depois de publicar.
+  Perfil. O `update-production.sh` recusa o build com o placeholder, mas não
+  sabe se a caixa recebe: envie um e-mail de teste depois de publicar.
 - **Também referenciado em:** `frontend/src/legal/privacy-policy.md` (§ 1,
   § 6 e § 9), via placeholder `{{PRIVACY_CONTACT_EMAIL}}` substituído em
   tempo de build por `PrivacyPolicyPage.tsx`.
