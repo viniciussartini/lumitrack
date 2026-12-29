@@ -163,6 +163,16 @@ describe("relatório de alertas", () => {
         expect(file.match(/Chuveiro ligado/g)).toHaveLength(1)
     })
 
+    it("informa no arquivo que o alerta vigia só acima da faixa", async () => {
+        const { token, propertyId } = await withEpisode()
+        await prismaHttpTest.alert.updateMany({ data: { onlyAbove: true } })
+
+        const created = await emit(token, freePeriod("ALERTS", propertyId, "CSV"))
+
+        const file = (await download(token, created.body.data.id)).body.toString("utf8")
+        expect(file).toContain("Chuveiro ligado;5,50 kW + 2,0% (só acima)")
+    })
+
     it("período sem episódios gera o arquivo com a nota, sem erro", async () => {
         const { token, propertyId } = await setupProperty()
 

@@ -72,6 +72,7 @@ const mockAlert: AlertWithStatus = {
     name: "Geladeira fora da faixa",
     referencePowerKw: 10,
     tolerancePercent: 2,
+    onlyAbove: false,
     enabled: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -204,6 +205,7 @@ describe("AlertsPage — criar alerta", () => {
                 meterId: "meter-1",
                 referencePowerKw: 12,
                 tolerancePercent: 5,
+                onlyAbove: false,
                 enabled: true,
             }),
         )
@@ -211,6 +213,69 @@ describe("AlertsPage — criar alerta", () => {
         await waitFor(() =>
             expect(screen.queryByRole("heading", { name: "Criar alerta" })).not.toBeInTheDocument(),
         )
+    })
+})
+
+describe("AlertsPage — lado vigiado", () => {
+    async function openCreateDialog() {
+        const user = userEvent.setup()
+        renderPage()
+        await screen.findByText("Nenhum alerta configurado")
+        await user.click(screen.getByTestId("alerts-page-create-button"))
+        await screen.findByRole("heading", { name: "Criar alerta" })
+        return user
+    }
+
+    beforeEach(() => {
+        vi.mocked(alertService.list).mockResolvedValue(paginated([]))
+    })
+
+    it("começa nos dois lados e mostra os limites conforme a escolha", async () => {
+        const user = await openCreateDialog()
+        expect(screen.getByTestId("alert-form-side-both")).toBeChecked()
+        expect(screen.getByTestId("alert-form-limits")).toHaveTextContent(
+            "Informe a referência e a tolerância para ver os limites.",
+        )
+
+        await user.type(screen.getByTestId("alert-form-referencePowerKw"), "10")
+        expect(screen.getByTestId("alert-form-limits")).toHaveTextContent(
+            "O alerta dispara abaixo de 9 kW ou acima de 11 kW.",
+        )
+
+        await user.click(screen.getByTestId("alert-form-side-above"))
+        expect(screen.getByTestId("alert-form-limits")).toHaveTextContent(
+            "O alerta dispara acima de 11 kW.",
+        )
+    })
+
+    it("cria o alerta só acima quando essa opção é marcada", async () => {
+        vi.mocked(alertService.create).mockResolvedValue({ ...mockAlert, onlyAbove: true })
+        const user = await openCreateDialog()
+
+        await user.type(screen.getByTestId("alert-form-name"), "Chuveiro")
+        await user.selectOptions(screen.getByTestId("alert-form-meterId"), "meter-1")
+        await user.type(screen.getByTestId("alert-form-referencePowerKw"), "5.5")
+        await user.click(screen.getByTestId("alert-form-side-above"))
+        await user.click(screen.getByTestId("alert-form-submit"))
+
+        await waitFor(() =>
+            expect(alertService.create).toHaveBeenCalledWith(
+                expect.objectContaining({ onlyAbove: true }),
+            ),
+        )
+    })
+
+    it.each([
+        [false, "Acima ou abaixo", "±2%"],
+        [true, "Só acima", "+2%"],
+    ])("mostra na lista o lado vigiado (só acima: %s)", async (onlyAbove, side, tolerance) => {
+        vi.mocked(alertService.list).mockResolvedValue(paginated([{ ...mockAlert, onlyAbove }]))
+        renderPage()
+
+        const row = await screen.findByTestId(`alert-row-${mockAlert.id}`)
+
+        expect(row).toHaveTextContent(side)
+        expect(row).toHaveTextContent(tolerance)
     })
 })
 
@@ -254,6 +319,7 @@ describe("AlertsPage — editar alerta", () => {
                 name: "Novo nome",
                 referencePowerKw: mockAlert.referencePowerKw,
                 tolerancePercent: mockAlert.tolerancePercent,
+                onlyAbove: mockAlert.onlyAbove,
                 enabled: mockAlert.enabled,
             }),
         )

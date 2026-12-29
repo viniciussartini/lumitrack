@@ -154,6 +154,7 @@ export const ALERT_1: AlertWithStatus = {
     name: "Geladeira fora da faixa",
     referencePowerKw: 10,
     tolerancePercent: 2,
+    onlyAbove: false,
     enabled: true,
     createdAt: TIMESTAMP,
     updatedAt: TIMESTAMP,

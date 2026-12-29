@@ -20,6 +20,7 @@ const makeAlert = (overrides: Partial<AlertWithStatus> = {}): AlertWithStatus =>
     name: "Geladeira fora da faixa",
     referencePowerKw: 10,
     tolerancePercent: 2,
+    onlyAbove: false,
     enabled: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

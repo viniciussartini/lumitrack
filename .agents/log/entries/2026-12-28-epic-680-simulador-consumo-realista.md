@@ -32,3 +32,15 @@
 - **Decisão:** nenhuma nova; segue a RN42.
 - **Verificação:** testes de regra, de rota, de repositório, de configuração e de conexão; lint, tipagem e regra de arquitetura do backend; testes da raiz.
 - **Pendências:** corrigidas, nenhuma. A porta serial virtual do simulador entra na regra com o item 11 da Fase 31. Quem usa conta comum com o simulador local precisa definir a liberação no arquivo de variáveis do backend.
+
+## 2026-12-28 — Alerta só acima da faixa
+
+- **Tipo:** feature
+- **Branch:** `epic/680-simulador-consumo-realista` (#683)
+- **O que mudou:**
+  - Alerta de potência ganha a opção `onlyAbove` (migração aditiva, `false` por padrão). Ligada, só o limite superior abre o episódio. Trocar a opção com episódio aberto encerra e grava o episódio e recomeça a contagem.
+  - A opção aparece no formulário, com os limites resultantes, na lista, no relatório de alertas e na exportação de dados do titular. O texto de abertura da página segue o design.
+  - O seed cria os alertas de demonstração como só acima, e `prisma/seed-demo/mark-alerts-only-above.ts` corrige os que já existem.
+- **Decisão:** nenhuma nova. O script fica em `prisma/`, e não em `scripts/`, porque a imagem de produção não copia essa pasta.
+- **Verificação:** testes das áreas de alerta, relatório, exportação e seed no backend; suíte do frontend e e2e de alertas; lint, tipagem, build e regra de arquitetura; formulário conferido por captura em tela larga e estreita.
+- **Pendências:** corrigidas, nenhuma. Antes do merge em `staging`, aplicar a migração à mão no banco do staging. Na promoção, rodar o script de `DEPLOY.md` na VPS.

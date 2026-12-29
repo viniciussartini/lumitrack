@@ -399,6 +399,7 @@ export class ReportService {
                 alertName: event.alert.name,
                 referencePowerKw: event.alert.referencePowerKw,
                 tolerancePercent: event.alert.tolerancePercent,
+                onlyAbove: event.alert.onlyAbove,
                 startedAt: event.startedAt,
                 endedAt: event.endedAt,
                 durationSeconds: event.durationSeconds,

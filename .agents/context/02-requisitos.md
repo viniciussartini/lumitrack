@@ -121,7 +121,7 @@
 - RF16 `[implementado]`: o sistema deve persistir cada episódio de disparo encerrado (início, fim, duração, potência mín./máx./média, nº de amostras) e notificar o usuário.
 - RF23 `[implementado]`: o sistema deve permitir que um usuário consulte suas notificações e as remova, individualmente ou todas de uma vez.
 - RF43 `[implementado]`: o sistema deve permitir configurar alerta de meta, disparado ao atingir um percentual definido da meta, visível junto dos demais alertas. O percentual é da meta e vale para o mês corrente (contra a meta do mês) e para o acumulado do ano (contra a meta anual); cada período avisa no máximo uma vez, pelo sino de notificações, e a página de Alertas mostra o estado de cada meta. Avaliador em `modules/goal/GoalAlertScheduler.ts`, estado em `goal-alert.service.ts`.
-- RF59 `[planejado — Fase 31]`: o sistema deve permitir que o usuário escolha se um alerta de potência dispara nos dois lados da faixa ou só acima dela.
+- RF59 `[implementado]`: o sistema deve permitir que o usuário escolha se um alerta de potência dispara nos dois lados da faixa ou só acima dela.
   - Alerta já existente continua disparando nos dois lados.
   - Dado um alerta "só acima" num medidor em 0 W, então nenhum episódio é aberto.
   - Os alertas das contas de demonstração usam "só acima".
@@ -290,7 +290,7 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
 - RN29 `[implementado]`: uma amostra só entra no pipeline se for válida — tensão, corrente e potência não negativas e fator de potência dentro de [0,1]. Amostra inválida é descartada com log, sem derrubar a conexão.
 - RN30 `[implementado]`: o intervalo entre amostras é limitado a 5 segundos no cálculo de energia — um medidor que ficou offline não pode gerar um salto de consumo proporcional ao tempo parado.
 - RN31 `[implementado]`: a agregação por minuto usa **média ponderada pelo tempo de vigência** de cada amostra, não média aritmética.
-- RN32 `[implementado; opção "só acima" planejada — Fase 31]`: **histerese assimétrica do alerta** — abre após 3 amostras consecutivas fora da faixa, fecha após 5 consecutivas dentro dela. A assimetria é proposital: é mais barato permanecer "em alerta" um pouco além do que alternar entre disparado e normal a cada amostra.
+- RN32 `[implementado]`: **histerese assimétrica do alerta** — abre após 3 amostras consecutivas fora da faixa, fecha após 5 consecutivas dentro dela. A assimetria é proposital: é mais barato permanecer "em alerta" um pouco além do que alternar entre disparado e normal a cada amostra.
 
   ```text
   minW = referênciaKW × 1000 × (1 − tolerância%)
@@ -299,7 +299,7 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
   fora = potênciaW > maxW                           (só acima)
   ```
 
-  O alerta pode vigiar os dois lados da faixa, que é o padrão, ou só o excesso (RF59).
+  O alerta pode vigiar os dois lados da faixa, que é o padrão, ou só o excesso (RF59). Trocar o lado com um episódio em curso encerra e grava o episódio. Validado em `alert/alert-evaluator.ts` (`AlertEvaluator`).
 
 - RN33 `[implementado]`: alerta desabilitado ou excluído durante um episódio em curso **encerra e persiste** o episódio no estado em que estava — não o descarta.
 - RN34 `[implementado]`: o sistema aceita medidores que não medem todas as grandezas; grandeza ausente é exibida como "-", nunca como zero — zero é uma medição, ausência não é. *(ADR-0022, confirmada contra o datasheet real do medidor-alvo CCK 7200D: quase todas as grandezas de FNC010 são medidas nativamente, sem cálculo no pipeline. Duas exceções: desequilíbrio de tensão é calculado a partir das três tensões de fase medidas — fórmula fechada, não estimativa; corrente de neutro não é medida nem derivável com confiança e fica **sempre** "-" via esta regra, para qualquer medidor da mesma classe.)*

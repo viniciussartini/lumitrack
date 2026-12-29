@@ -9,7 +9,7 @@ type PrismaAlertTriggerEvent = NonNullable<
 export type AlertTriggerEventResponse = PrismaAlertTriggerEvent
 
 export type AlertTriggerEventWithAlert = PrismaAlertTriggerEvent & {
-    alert: { name: string; referencePowerKw: number; tolerancePercent: number }
+    alert: { name: string; referencePowerKw: number; tolerancePercent: number; onlyAbove: boolean }
 }
 
 export type CreateAlertTriggerEventInput = {
@@ -87,7 +87,14 @@ export class AlertTriggerEventRepository {
         return this.prisma.alertTriggerEvent.findMany({
             where: { alert: { meterId }, startedAt: { gte: from, lt: to } },
             include: {
-                alert: { select: { name: true, referencePowerKw: true, tolerancePercent: true } },
+                alert: {
+                    select: {
+                        name: true,
+                        referencePowerKw: true,
+                        tolerancePercent: true,
+                        onlyAbove: true,
+                    },
+                },
             },
             orderBy: [{ startedAt: "asc" }, { id: "asc" }],
             take: limit,

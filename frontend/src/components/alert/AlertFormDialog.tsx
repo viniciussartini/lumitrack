@@ -37,6 +37,7 @@ export const AlertFormDialog = ({ isOpen, onClose, meters, mode }: AlertFormDial
                 meterId: data.meterId,
                 referencePowerKw: data.referencePowerKw,
                 tolerancePercent: data.tolerancePercent,
+                onlyAbove: data.side === "above",
                 enabled: data.enabled,
             }
 
@@ -55,6 +56,7 @@ export const AlertFormDialog = ({ isOpen, onClose, meters, mode }: AlertFormDial
             name: data.name,
             referencePowerKw: data.referencePowerKw,
             tolerancePercent: data.tolerancePercent,
+            onlyAbove: data.side === "above",
             enabled: data.enabled,
         }
 

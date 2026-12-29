@@ -27,7 +27,12 @@ const userService = new UserService(userRepository)
 const meterTargetRepos = { meterRepository }
 
 async function setupMeterAndAlert(
-    overrides: { referencePowerKw?: number; tolerancePercent?: number; enabled?: boolean } = {},
+    overrides: {
+        referencePowerKw?: number
+        tolerancePercent?: number
+        enabled?: boolean
+        onlyAbove?: boolean
+    } = {},
 ) {
     const user = await userService.createUser({
         email: "joao@example.com",
@@ -63,6 +68,7 @@ async function setupMeterAndAlert(
             referencePowerKw: overrides.referencePowerKw ?? 10,
             tolerancePercent: overrides.tolerancePercent ?? 2,
             enabled: overrides.enabled ?? true,
+            onlyAbove: overrides.onlyAbove ?? false,
         },
     })
     return { user, property, meter, alert }
@@ -251,6 +257,84 @@ describe("AlertEvaluator", () => {
             expect(evaluator.isFiring(alert.id)).toBe(false)
 
             for (let i = 0; i < 3; i++) await evaluator.evaluate(meter.id, 15000, new Date())
+            expect(evaluator.isFiring(alert.id)).toBe(true)
+        })
+    })
+
+    describe("alerta só acima da faixa", () => {
+        async function start(onlyAbove: boolean) {
+            const setup = await setupMeterAndAlert({ onlyAbove })
+            const built = buildEvaluator()
+            await built.evaluator.loadCache()
+            const feed = async (powerW: number, times: number) => {
+                for (let i = 0; i < times; i++) {
+                    await built.evaluator.evaluate(setup.meter.id, powerW, new Date())
+                }
+            }
+            return { ...setup, ...built, feed }
+        }
+
+        it("não abre episódio com o medidor em 0 W", async () => {
+            const { alert, evaluator, feed } = await start(true)
+
+            await feed(0, 10)
+
+            expect(evaluator.isFiring(alert.id)).toBe(false)
+        })
+
+        it("abre episódio com a potência acima do limite", async () => {
+            const { alert, evaluator, feed } = await start(true)
+
+            await feed(10201, 3)
+
+            expect(evaluator.isFiring(alert.id)).toBe(true)
+        })
+
+        it("fecha o episódio quando a potência cai para qualquer valor abaixo do limite", async () => {
+            const { alert, evaluator, feed } = await start(true)
+            await feed(15000, 3)
+
+            await feed(0, 5)
+
+            expect(evaluator.isFiring(alert.id)).toBe(false)
+            expect(await prismaTest.alertTriggerEvent.count()).toBe(1)
+        })
+
+        it.each([false, true])(
+            "encerra e grava o episódio quando o lado vigiado muda (só acima antes: %s)",
+            async (before) => {
+                const { alert, meter, evaluator, feed } = await start(before)
+                await feed(15000, 3)
+
+                await prismaTest.alert.update({
+                    where: { id: alert.id },
+                    data: { onlyAbove: !before },
+                })
+                await evaluator.invalidateMeter(meter.id)
+
+                expect(evaluator.isFiring(alert.id)).toBe(false)
+                expect(await prismaTest.alertTriggerEvent.count()).toBe(1)
+            },
+        )
+
+        it("recomeça a contagem quando o lado vigiado muda antes de abrir", async () => {
+            const { alert, meter, evaluator, feed } = await start(false)
+            await feed(15000, 2)
+
+            await prismaTest.alert.update({ where: { id: alert.id }, data: { onlyAbove: true } })
+            await evaluator.invalidateMeter(meter.id)
+            await feed(15000, 1)
+
+            expect(evaluator.isFiring(alert.id)).toBe(false)
+        })
+
+        it("mantém o episódio aberto quando só o nome do alerta muda", async () => {
+            const { alert, meter, evaluator, feed } = await start(true)
+            await feed(15000, 3)
+
+            await prismaTest.alert.update({ where: { id: alert.id }, data: { name: "Outro" } })
+            await evaluator.invalidateMeter(meter.id)
+
             expect(evaluator.isFiring(alert.id)).toBe(true)
         })
     })

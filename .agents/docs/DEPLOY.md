@@ -778,6 +778,15 @@ Vale para o Caminho B, a cada merge de `staging` em `main` (o equivalente do Cam
 5. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend prisma db seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
 6. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
 
+### Alertas de demonstração só acima da faixa
+
+Uma vez, na promoção que cria a coluna `onlyAbove` dos alertas: os alertas que já existem nas duas contas de demonstração continuam nos dois lados até este script rodar. Ele não apaga episódios e pode ser repetido. O backend guarda os alertas em memória, por isso o reinício.
+
+```bash
+docker compose --env-file deploy/.env exec --user root backend tsx prisma/seed-demo/mark-alerts-only-above.ts
+docker compose --env-file deploy/.env restart backend
+```
+
 ### Configuração do simulador
 
 Redes, medidores e parâmetros criados ou alterados no simulador ficam no volume `simulator_data` e sobrevivem a deploy e reinício. O volume não entra no backup do PostgreSQL: `docker compose down -v` o apaga, e o simulador volta aos 11 medidores padrão. Falha de gravação aparece no log e no campo `persistence` do `/health` do simulador, que continua respondendo 200.

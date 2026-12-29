@@ -500,3 +500,43 @@ describe("DELETE /api/alerts/:id", () => {
         expect(response.status).toBe(401)
     })
 })
+
+describe("lado vigiado do alerta", () => {
+    it("nasce nos dois lados quando não é informado e aparece na lista", async () => {
+        const { token, meterId } = await setupUserWithMeter()
+        await createAlert(token, meterId)
+
+        const response = await request(app)
+            .get("/api/alerts")
+            .set("Authorization", `Bearer ${token}`)
+
+        expect(response.body.data.items[0].onlyAbove).toBe(false)
+    })
+
+    it("guarda o só acima na criação e permite trocar na edição", async () => {
+        const { token, meterId } = await setupUserWithMeter()
+        const { id } = await createAlert(token, meterId, { ...validAlertBody, onlyAbove: true })
+        const read = () =>
+            request(app).get(`/api/alerts/${id}`).set("Authorization", `Bearer ${token}`)
+        expect((await read()).body.data.onlyAbove).toBe(true)
+
+        const response = await request(app)
+            .put(`/api/alerts/${id}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({ onlyAbove: false })
+
+        expect(response.status).toBe(200)
+        expect((await read()).body.data.onlyAbove).toBe(false)
+    })
+
+    it("recusa um valor que não seja booleano", async () => {
+        const { token, meterId } = await setupUserWithMeter()
+
+        const response = await request(app)
+            .post("/api/alerts")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ ...validAlertBody, meterId, onlyAbove: "sim" })
+
+        expect(response.status).toBe(422)
+    })
+})
