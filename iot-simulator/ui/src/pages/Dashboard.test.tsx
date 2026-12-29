@@ -33,7 +33,7 @@ function renderPanel() {
     const user = userEvent.setup()
     const view = render(
         <QueryClientProvider client={new QueryClient()}>
-            <Dashboard />
+            <Dashboard sessionEndsAt={NOW + 3_600_000} onLogout={async () => {}} />
         </QueryClientProvider>,
     )
     return { user, ...view }

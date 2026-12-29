@@ -71,3 +71,18 @@
 - **Decisão:** nenhuma nova. A folha de estilo do design substitui o Tailwind neste pacote. O próximo acionamento de um dia ainda não sorteado aparece pela janela da regra, sem horário exato.
 - **Verificação:** testes, lint, tipagem, build e regra de arquitetura dos dois pacotes do simulador; verificadores da raiz; painel rodando contra o servidor em 320, 390 e 1440 px, sem rolagem horizontal, com os fluxos de acionamento, inclusão, erro de programação e queda de conexão. O contraste é conferido pelos tokens, e não na tela renderizada.
 - **Pendências:** corrigidas: a queda de conexão que o painel não percebia e o foco que não voltava a quem abriu a janela. A sessão com prazo e o botão de encerrar, que aparecem no design, são da #686.
+
+## 2026-12-29 — Painel do simulador na VPS, por túnel SSH
+
+- **Tipo:** feature
+- **Branch:** `epic/680-simulador-consumo-realista` (#686)
+- **O que mudou:**
+  - A imagem do simulador leva o painel construído, e o servidor o entrega com uma política de conteúdo própria. O `docker-compose.yml` publica a porta 4100 só no `127.0.0.1`.
+  - Tela de acesso por token. A sessão é um cookie `__Host-` (`HttpOnly`, `Secure`, `SameSite=Strict`) de 12 horas, guardado em memória no servidor, que o rodapé do painel encerra. Cinco tokens errados bloqueiam o endereço por 15 minutos.
+  - Pedido com `Host` ou `Origin` fora do endereço do painel recebe 403. `CORS_ORIGIN` passa a ser a origem extra aceita, a do servidor de desenvolvimento.
+  - Saem o `VITE_SIMULATOR_API_TOKEN`, o ticket do stream e o `ui/.env.example`. O stream usa o cookie ou o `Authorization`.
+  - O `update-production.sh` passa a reconstruir o simulador quando só o painel muda.
+  - `DEPLOY.md`, runbook, documentação do simulador, `02-requisitos.md` e `10-design-system.md` atualizados.
+- **Decisão:** sessões só em memória, então reiniciar o simulador pede o token de novo. O cookie segue o padrão do projeto, o que deixa o Safari de fora do acesso pelo túnel.
+- **Verificação:** testes, lint, tipagem e regra de arquitetura dos dois pacotes; build do painel; imagem construída e rodando em contêiner, com o fluxo de acesso no Chromium e no Firefox em 320, 390 e 1440 px; login e stream também pelo proxy de desenvolvimento. Falta conferir na VPS que as portas não respondem de fora.
+- **Pendências:** corrigidas: o erro de leitura do corpo de um pedido registraria no log o texto recebido, que no login é o token. Sugeridas: nenhuma.

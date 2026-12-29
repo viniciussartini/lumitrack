@@ -113,3 +113,9 @@ export interface BrokerInfo {
     host: string
     port: number
 }
+
+/** Sessão do painel neste navegador. */
+export interface Session {
+    /** Instante em que vence, em milissegundos. */
+    expiresAt: number
+}

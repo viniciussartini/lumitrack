@@ -44,7 +44,7 @@
 - RF10 `[implementado]`: o sistema deve ingerir amostras elétricas (tensão, corrente, potência, fator de potência) do medidor e agregá-las em leituras por minuto, com médias ponderadas por tempo de vigência de cada amostra.
 - RF11 `[implementado]`: o sistema deve expor as leituras e disparos de alerta em tempo real via SSE, por usuário autenticado.
 - RF37 `[implementado]`: o sistema deve ingerir e persistir o conjunto ampliado de grandezas elétricas por fase — tensão por fase e fase-neutro média, desequilíbrio, corrente por fase e de neutro, potência ativa total e por fase, reativa, aparente, frequência, fator de potência por fase, e THD de tensão e de corrente por fase.
-- RF47 `[implementado; Modbus e programação planejados — Fase 31]`: o simulador IoT deve permitir que o administrador da aplicação gerencie redes e medidores de demonstração, com acesso restrito (não público). Cada rede usa um protocolo: MQTT, Modbus TCP (RF52) ou Modbus RTU (RF53).
+- RF47 `[implementado; Modbus planejado — Fase 31]`: o simulador IoT deve permitir que o administrador da aplicação gerencie redes e medidores de demonstração, com acesso restrito (não público). Cada rede usa um protocolo: MQTT, Modbus TCP (RF52) ou Modbus RTU (RF53).
 - RF50 `[implementado]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
   - Dado um simulador com configuração salva, quando o contêiner reinicia, então as mesmas redes e medidores voltam, com os mesmos identificadores, e retomam o envio sem ação manual.
   - Dado que não existe configuração salva, quando o simulador sobe com a demonstração habilitada, então ele cria os 11 medidores de demonstração (FNC015).
@@ -149,7 +149,7 @@
 - RNF03 `[implementado]`: sessão WEB expira em 1h (`JWT_WEB_EXPIRES_IN`, renovável via refresh token de 7 dias); token MOBILE expira em 90 dias (`MOBILE_TOKEN_EXPIRES_IN`), sem rotação.
 - RNF04 `[implementado]`: HSTS com 1 ano + subdomínios; CSP deny-all na API (JSON pura) e CSP própria no SPA (`frontend/index.html`, via `<meta>`); redirect HTTP→HTTPS sempre para um **host canônico fixo** (`PUBLIC_API_ORIGIN`), nunca o header `Host` do cliente — requisição com Host fora do canônico recebe 400; `CORS_ORIGIN` não pode ser `*` e `PUBLIC_API_ORIGIN` não pode ficar no default de localhost em produção (ambos guardados por schema, fail-fast no boot).
 - RNF05 `[implementado]`: cada controle crítico (A01, A04, A05, A07, A10 do OWASP Top 10:2025) deve ter teste automatizado que falha se o controle for removido.
-- RNF13 `[planejado — Fase 31]`: na VPS, o painel e a API do simulador só podem ser acessados pelo endereço local da máquina, por túnel SSH. O broker MQTT e o Modbus não têm porta publicada. O token da API não pode estar no JavaScript do painel nem em URL.
+- RNF13 `[implementado]`: na VPS, o painel e a API do simulador só podem ser acessados pelo endereço local da máquina, por túnel SSH. O broker MQTT e o Modbus não têm porta publicada. O token da API não pode estar no JavaScript do painel nem em URL. (`docker-compose.yml`, `iot-simulator/server/src/api/`: sessão por cookie, checagem de `Host`/`Origin` e bloqueio por tentativas.)
 
 ### Retenção e conformidade
 
@@ -414,6 +414,7 @@ Menu à esquerda com as configurações disponíveis e, à direita, a página da
 
 **Ator:** administrador, por túnel SSH.
 
+0. O administrador entra com o token do simulador. A sessão dura 12 horas e pode ser encerrada no rodapé do painel.
 1. O cabeçalho traz o logo e o nome do LumiTrack, o estado da conexão e a troca de tema.
 2. O painel lista as redes. Cada uma mostra o protocolo, o endereço para conexão e quantos medidores estão no ar. O total com carga aparece no topo do painel, e o estado de cada medidor, na linha dele.
 3. O administrador cria uma rede e escolhe o protocolo. Os campos seguintes dependem dele:

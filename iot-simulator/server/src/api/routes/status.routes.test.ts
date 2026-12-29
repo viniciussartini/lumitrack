@@ -4,6 +4,7 @@ import type { Server } from "http"
 import { SimulationStore } from "@/simulation/store.js"
 import { SimulationEngine } from "@/simulation/simulationEngine.js"
 import { createApp } from "@/api/app.js"
+import { createSessionStore } from "@/api/session/sessionStore.js"
 import type { InternalPublisher } from "@/mqtt/internalPublisher.js"
 import type { ElectricalSample } from "@/simulation/types.js"
 
@@ -13,14 +14,10 @@ import type { ElectricalSample } from "@/simulation/types.js"
 // novos.
 const API_TOKEN = "token-de-teste-para-o-stream"
 
-// O stream só abre com um ticket de uso único, emitido para quem tem o token.
-async function streamUrl(port: number): Promise<string> {
-    const res = await fetch(`http://localhost:${port}/api/status/ticket`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${API_TOKEN}` },
-    })
-    const { ticket } = (await res.json()) as { ticket: string }
-    return `http://localhost:${port}/api/status/stream?ticket=${ticket}`
+const AUTH = { headers: { Authorization: `Bearer ${API_TOKEN}` } }
+
+function streamUrl(port: number): string {
+    return `http://localhost:${port}/api/status/stream`
 }
 
 const FAKE_SAMPLE: ElectricalSample = {
@@ -80,14 +77,14 @@ describe("statusRoutes — GET /api/status/stream", () => {
             })
         })
 
-        const url = await streamUrl(port)
+        const url = streamUrl(port)
         const { contentType, firstChunk } = await new Promise<{
             contentType: string | undefined
             firstChunk: string
         }>((resolve, reject) => {
             let firstChunkReceived = false
 
-            const req = httpGet(url, (res) => {
+            const req = httpGet(url, AUTH, (res) => {
                 res.once("data", (chunk: Buffer) => {
                     firstChunkReceived = true
                     resolve({
@@ -132,10 +129,10 @@ describe("statusRoutes — GET /api/status/stream", () => {
             buffer: string[]
             destroy: () => void
         }> {
-            const url = await streamUrl(port)
+            const url = streamUrl(port)
             return new Promise((resolve, reject) => {
                 const buffer: string[] = []
-                const req = httpGet(url, (res) => {
+                const req = httpGet(url, AUTH, (res) => {
                     res.setEncoding("utf8")
                     res.once("data", (chunk: string) => {
                         buffer.push(chunk)
@@ -178,24 +175,26 @@ describe("statusRoutes — GET /api/status/stream", () => {
         expect(countSnapshotEvents(clientB.buffer)).toBe(1)
     })
 
-    it("não aceita o mesmo ticket duas vezes", async () => {
+    it.each(["encerrada pelo painel", "vencida"])("fecha o stream da sessão %s", async (how) => {
         const store = new SimulationStore()
         const engine = new SimulationEngine(store, createFakePublisher())
-        const app = createApp({ store, engine, apiToken: API_TOKEN })
+        const sessions = createSessionStore(how === "vencida" ? 100 : undefined)
+        const app = createApp({ store, engine, apiToken: API_TOKEN, sessions })
         const port = await new Promise<number>((resolve) => {
             server = app.listen(0, () => {
                 const address = server!.address()
                 resolve(typeof address === "object" && address !== null ? address.port : 0)
             })
         })
-        const url = await streamUrl(port)
+        const { id } = sessions.create()
+        const res = await fetch(streamUrl(port), {
+            headers: { Cookie: `__Host-sim_session=${id}` },
+        })
+        expect(res.status).toBe(200)
 
-        const controller = new AbortController()
-        const first = await fetch(url, { signal: controller.signal })
-        const second = await fetch(url)
-        controller.abort()
+        if (how !== "vencida") sessions.end(id)
 
-        expect(first.status).toBe(200)
-        expect(second.status).toBe(401)
+        // `text()` só resolve quando o servidor encerra a resposta.
+        await expect(res.text()).resolves.toContain("event: snapshot")
     })
 })

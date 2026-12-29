@@ -113,6 +113,14 @@ services:
     environment:
       DEMO_BOOTSTRAP_ENABLED: "true"
       SIMULATOR_STATE_FILE: /app/data/state.json
+      # O painel é aberto pelo túnel SSH. O padrão dessa variável é o servidor
+      # de desenvolvimento da interface, que não existe aqui.
+      CORS_ORIGIN: http://localhost:4100
+    ports:
+      # API e painel só no loopback do HOST, como o Uptime Kuma: o acesso é por
+      # túnel SSH, na mesma porta dos dois lados (ver DEPLOY.md). O broker MQTT
+      # não tem porta publicada.
+      - "127.0.0.1:4100:4100"
     volumes:
       - simulator_data:/app/data
     # Roda sempre como `node` e escuta só em portas acima de 1024 (1883 e
@@ -126,15 +134,13 @@ services:
     # Rede própria (a mesma `lumitrack_default` dos demais serviços, por
     # padrão do compose) — não mais `network_mode: "service:backend"` (ver
     # ADR-0017, que revisa a decisão de co-localização de rede da ADR-0008).
-    # Sem `network_mode` compartilhado, `backend` alcança a API (4100) e o
-    # broker MQTT (1883) do simulador via DNS interno do compose, no
-    # hostname do serviço: `simulator:4100`/`simulator:1883` — exige
+    # Sem `network_mode` compartilhado, `backend` alcança o broker MQTT do
+    # simulador via DNS interno do compose, em `simulator:1883` — exige
     # `BROKER_HOST=0.0.0.0`/`API_HOST=0.0.0.0` no `iot-simulator/server/.env`
-    # de produção (o container escuta em todas as interfaces DELE; o que
-    # continua fechado é a ausência de `ports:` aqui, que impede qualquer
-    # alcance do host ou da internet — só outros containers desta rede
-    # interna chegam nele). Sem `depends_on: backend`: as duas conexões são
-    # independentes agora, e reiniciar uma não derruba a rede da outra.
+    # de produção (o container escuta em todas as interfaces DELE). Fora da
+    # rede interna só existe a porta 4100 no loopback do host, e a API recusa
+    # pedido endereçado a outro nome que não o local. Sem `depends_on: backend`:
+    # reiniciar um não derruba a rede do outro.
 
   caddy:
     image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7

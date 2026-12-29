@@ -4,8 +4,18 @@ import { useTheme, type Theme } from "@/hooks/useTheme"
 const THEME_ICON: Record<Theme, IconName> = { claro: "sun", escuro: "moon", sistema: "system" }
 
 interface HeaderProps {
-    connected: boolean
+    /** Ausente antes do acesso, quando não há conexão a informar. */
+    connected?: boolean
     theme: ReturnType<typeof useTheme>
+}
+
+function Connection({ connected }: { connected: boolean }) {
+    return (
+        <span className={connected ? "conexao" : "conexao off"} role="status">
+            <i className="ponto" aria-hidden="true" />
+            <span>{connected ? "Conectado" : "Desconectado"}</span>
+        </span>
+    )
 }
 
 /** Marca, estado da conexão e troca de tema. */
@@ -23,10 +33,7 @@ export function Header({ connected, theme }: HeaderProps) {
                     </div>
                 </div>
                 <div className="topo-acoes">
-                    <span className={connected ? "conexao" : "conexao off"} role="status">
-                        <i className="ponto" aria-hidden="true" />
-                        <span>{connected ? "Conectado" : "Desconectado"}</span>
-                    </span>
+                    {connected !== undefined && <Connection connected={connected} />}
                     <button
                         type="button"
                         className="tema"

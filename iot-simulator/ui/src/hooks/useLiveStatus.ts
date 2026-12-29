@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { api } from "@/services/api"
+import { api, reportSessionLost } from "@/services/api"
 import type { NetworkSnapshot } from "@/types"
 
 const RECONNECT_DELAY_MS = 5_000
@@ -18,8 +18,8 @@ interface StatusHandlers {
     onDisconnect: () => void
 }
 
-// Cada ticket abre uma conexão só, então a reconexão automática do
-// EventSource não serve: a cada queda, fecha, pede outro ticket e reabre.
+// O EventSource não informa por que caiu, e sozinho ele insistiria mesmo sem
+// sessão. Por isso, a cada queda, fecha, confere a sessão e só então reabre.
 function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () => void {
     let source: EventSource | undefined
     let retry: ReturnType<typeof setTimeout> | undefined
@@ -40,9 +40,13 @@ function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () =
 
     async function open(): Promise<void> {
         try {
-            const { ticket } = await api.createStreamTicket()
+            const session = await api.getSession()
             if (closed) return
-            source = new EventSource(`/api/status/stream?ticket=${encodeURIComponent(ticket)}`)
+            if (!session) {
+                reportSessionLost()
+                return
+            }
+            source = new EventSource("/api/status/stream")
             expectSignal()
             source.addEventListener("ping", expectSignal)
             source.addEventListener("snapshot", (event) => {
@@ -70,8 +74,7 @@ function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () =
  * completo a cada mudança, então não há necessidade de merge/diff local,
  * nem de polling: `networks` sempre reflete o estado atual do simulador.
  *
- * Usa o EventSource nativo do browser, autenticado por um ticket de uso único
- * na URL, já que ele não envia cabeçalho.
+ * Usa o EventSource nativo do browser, autenticado pelo cookie de sessão.
  *
  * @returns O snapshot atual das redes/devices e se o stream SSE está conectado.
  */

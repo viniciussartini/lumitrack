@@ -66,9 +66,7 @@ describe("createApp", () => {
 
         it.each([
             ["get", "/api/broker/info"],
-            ["post", "/api/status/ticket"],
             ["get", "/api/status/stream"],
-            ["get", "/api/status/stream?ticket=inventado"],
         ] as const)("%s %s sem credencial retorna 401", async (method, path) => {
             const res = await request(createTestApp())[method](path)
             expect(res.status).toBe(401)

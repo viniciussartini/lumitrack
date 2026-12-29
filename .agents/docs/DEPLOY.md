@@ -272,9 +272,9 @@ Tudo numa única máquina, orquestrado via Docker Compose (`docker-compose.yml` 
 │     └── /*        → /srv (bind mount de frontend/dist, build local)│
 │                                                                    │
 │   backend:3333 (rede interna) ── /health monitorado pelo Kuma     │
-│   simulator:1883,4100 (rede interna, própria — ADR-0017)          │
-│     alcançável só por outros containers desta rede (backend);     │
-│     nenhum `ports:` publicado, sem alcance do host nem da internet │
+│   simulator:1883 (rede interna, própria, ADR-0017) ── backend     │
+│   simulator:4100 (painel e API, só 127.0.0.1 do host — túnel SSH) │
+│     MQTT sem porta publicada; nada alcançável pela internet       │
 │                                                                    │
 │   postgres:5432 (rede interna, sem porta publicada)                │
 │   uptime-kuma:3001 (só 127.0.0.1 do host — via túnel SSH)           │
@@ -423,8 +423,8 @@ sed -i "s|^BROKER_PASSWORD=.*|BROKER_PASSWORD=\"$(openssl rand -hex 32)\"|" iot-
 # acima) — escutar só em 127.0.0.1 (o default do .env.example, pensado para
 # rodar fora de container) o deixaria alcançável só por ele mesmo, e o
 # backend nunca conseguiria falar com ele. 0.0.0.0 = escuta em todas as
-# interfaces DO CONTAINER; ainda não alcançável de fora, porque o
-# docker-compose.yml não publica `ports:` para este serviço.
+# interfaces DO CONTAINER; de fora da VPS continua inalcançável, porque o
+# docker-compose.yml publica só a porta 4100, e só no 127.0.0.1 do host.
 sed -i "s|^BROKER_HOST=.*|BROKER_HOST=0.0.0.0|" iot-simulator/server/.env
 sed -i "s|^API_HOST=.*|API_HOST=0.0.0.0|" iot-simulator/server/.env
 ```
@@ -649,6 +649,24 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
 
 Consultar depois: `SELECT query, calls, mean_exec_time, total_exec_time FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;` — o método completo (massa sintética, `EXPLAIN`, contagem de query por requisição) está em `.agents/docs/{DATA}-baseline-desempenho.md`.
 
+### 10.1 Painel do simulador
+
+O próprio simulador entrega o painel, na porta 4100, publicada só no `127.0.0.1` da VPS. Abra o túnel a partir do **seu** computador:
+
+```bash
+ssh -f -N -L 4100:localhost:4100 <usuario>@<ip-da-vm>
+```
+
+Acesse `http://localhost:4100` e entre com o `SIMULATOR_API_TOKEN` do `iot-simulator/server/.env` da VPS. Para fechar o túnel: `pkill -f "ssh -f -N -L 4100"`.
+
+- **Use a mesma porta dos dois lados.** O simulador recusa pedido cujo endereço não seja `localhost:4100` ou `127.0.0.1:4100`. Se a 4100 já estiver ocupada no seu computador, por um simulador local por exemplo, pare o que a usa.
+- **A sessão dura 12 horas** e termina antes se você usar "Encerrar sessão" ou se o simulador reiniciar. O simulador continua enviando leituras nos três casos.
+- **Cinco tokens errados** bloqueiam novas tentativas por 15 minutos. Pelo túnel, todos os acessos contam como a mesma origem. Reiniciar o `simulator` zera o bloqueio.
+- **Use Chrome, Edge ou Firefox.** O cookie de sessão exige conexão segura, e o Safari não trata `http://localhost` como tal.
+- **Outros serviços em `localhost` recebem o cookie**, porque o navegador não separa cookie por porta. O simulador recusa pedidos vindos das páginas deles. Encerre a sessão se for rodar no seu computador algo em que não confia.
+
+A demonstração no Render não tem painel.
+
 ### 11. Verificação ponta a ponta
 
 - [ ] Login com conta de demonstração funciona (`POST /api/auth/demo-login`).
@@ -656,6 +674,8 @@ Consultar depois: `SELECT query, calls, mean_exec_time, total_exec_time FROM pg_
 - [ ] Provocar uma anomalia num device do simulador dispara alerta e notificação.
 - [ ] Nenhuma conexão de saída bloqueada pelo guard de SSRF.
 - [ ] `psql` a partir de fora da VM é recusado.
+- [ ] De fora da VM, sem túnel, as portas 4100 e 1883 não respondem (`nc -vz -w 5 <ip-da-vm> 4100` e o mesmo com 1883).
+- [ ] Pelo túnel, o painel do simulador abre, pede o token e mostra os medidores.
 - [ ] Certificado TLS válido, `http://` redireciona para `https://`.
 - [ ] `Host` forjado (`curl -H "Host: evil.example.com" https://<seu-dominio-real>/...`) não chega a processar nada. **Atenção ao status esperado:** atrás do Caddy, quem barra primeiro é o próprio Caddy, não o backend — a resposta observada é `200` com corpo **vazio** (nenhum header de aplicação, `content-length: 0`), porque o Caddyfile só tem uma rota, para o host configurado em `DOMAIN`; um `Host` diferente não bate com rota nenhuma e o Caddy nunca chega a repassar a requisição para o backend. A checagem própria do backend (`shared/security/httpsRedirect.ts`, que responderia 400) existe como segunda camada, mas nesta topologia o Caddy sempre intercepta antes — o importante é confirmar que **nenhum dado da aplicação é devolvido**, não o código de status exato.
 - [ ] **Documentos legais refletem os dois ambientes que existem de fato:** `frontend/src/legal/privacy-policy.md` § 4 distingue produção (Brasil, sem operador) de staging (Render+Neon, EUA, exposição limitada aos registros de acesso) — não declara mais "exclusivamente no Brasil" para o produto inteiro, porque o staging continua existindo. Mesma lógica em `.agents/docs/ROPA.md` (tabela de operadores rotulada por ambiente) e `.agents/context/09-conformidade-legal.md`. Se `CURRENT_CONSENT_VERSION` (`backend/src/shared/legal/consentVersion.ts`) mudar, precisa estar **em sincronia** com a versão declarada no cabeçalho da Política — se divergirem, o usuário aceita um texto e o sistema grava outro.
@@ -706,7 +726,8 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só pelo seed da demo (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
 | `SMTP_*` | `backend/.env` | Sandbox, salvo se contratar provedor | Sem provedor, "esqueci minha senha" não é funcional. Contratar um cria um **operador** (DPA no ROPA). |
 | `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | `iot-simulator/server/.env` | Valores novos gerados | Devem bater com `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD` do `db:seed:demo`. |
-| `BROKER_HOST`, `API_HOST` | `iot-simulator/server/.env` | `0.0.0.0` | O simulador tem rede própria (ADR-0017) — `127.0.0.1` (default do `.env.example`, pensado para rodar fora de container) escutaria só dentro do próprio container do simulador, inalcançável pelo `backend`. `0.0.0.0` escuta em todas as interfaces do container; ainda não alcançável de fora, pois nenhum `ports:` é publicado para este serviço. |
+| `BROKER_HOST`, `API_HOST` | `iot-simulator/server/.env` | `0.0.0.0` | O simulador tem rede própria (ADR-0017) — `127.0.0.1` (default do `.env.example`, pensado para rodar fora de container) escutaria só dentro do próprio container do simulador, inalcançável pelo `backend`. `0.0.0.0` escuta em todas as interfaces do container; de fora da VPS continua inalcançável, porque só a porta 4100 é publicada, e apenas no `127.0.0.1` do host. |
+| `CORS_ORIGIN` | `docker-compose.yml` | `http://localhost:4100` | Endereço do painel pelo túnel SSH (passo 10.1). O valor do `compose` vence o do `iot-simulator/server/.env`. |
 | `DEMO_BOOTSTRAP_ENABLED` | `docker-compose.yml` | `true` | Sem configuração gravada, o simulador cria os 11 medidores; sem isso, o primeiro boot sobe vazio. O valor do `compose` vence o do `iot-simulator/server/.env`. |
 | `SIMULATOR_STATE_FILE` | `docker-compose.yml` | `/app/data/state.json` | Onde o simulador grava redes, medidores e parâmetros, no volume `simulator_data`. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `deploy/.env` | Valores novos gerados | Usuário administrativo — só para migração (passo 7), nunca para `DATABASE_URL` do backend. |

@@ -18,7 +18,8 @@ COPY ui/package.json ui/package.json
 RUN npm ci
 
 COPY server ./server
-RUN npm run build -w server
+COPY ui ./ui
+RUN npm run build -w server && npm run build -w ui
 
 # ─────────────────────────────────────────────────────────────────────────────
 FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
@@ -35,6 +36,8 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/server/package.json ./server/package.json
+# O painel, que o próprio servidor entrega.
+COPY --from=builder /app/ui/dist ./ui/dist
 
 # Pasta da configuração gravada. Um volume novo herda o dono dela: sem isto ele
 # nasce do root, e o usuário `node` não consegue gravar.

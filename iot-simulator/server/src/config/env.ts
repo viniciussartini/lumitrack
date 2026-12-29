@@ -10,13 +10,15 @@ export const envSchema = z.object({
     BROKER_HOST: z.string().default("127.0.0.1"),
     API_PORT: z.coerce.number().default(4100),
     API_HOST: z.string().default("127.0.0.1"),
-    CORS_ORIGIN: z.string().default("http://localhost:5180"),
+    // Origem aceita além do próprio painel: o servidor de desenvolvimento da
+    // interface.
+    CORS_ORIGIN: z.url().default("http://localhost:5180"),
     LOG_LEVEL: z
         .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
         .default("info"),
-    // Sem default — falha ao subir se ausente (fail-closed). Exigido no
-    // header Authorization: Bearer das rotas de controle (/api/networks,
-    // /api/devices) — ver src/api/middlewares/apiToken.ts.
+    // Sem default — falha ao subir se ausente (fail-closed). Abre a sessão do
+    // painel (POST /api/session) e vale no header Authorization: Bearer das
+    // rotas de controle — ver src/api/session/tokenGuard.ts.
     SIMULATOR_API_TOKEN: z.string().min(16, {
         message: "SIMULATOR_API_TOKEN é obrigatório (mínimo 16 caracteres)",
     }),

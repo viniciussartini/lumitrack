@@ -935,3 +935,54 @@ legend {
 .topo .marca img {
     display: block;
 }
+
+/* Tela de acesso e rodapé da sessão */
+.acesso {
+    display: grid;
+    justify-items: center;
+    padding-block: clamp(32px, 12vh, 120px) 48px;
+}
+.acesso .rede {
+    width: min(460px, 100%);
+    margin: 0;
+}
+.acesso form {
+    display: grid;
+    gap: 20px;
+    padding: clamp(20px, 5vw, 32px);
+}
+.acesso h1 {
+    font-size: 34px;
+}
+.acesso h1 + p {
+    margin-top: 8px;
+    color: var(--muted);
+}
+.acesso .acesso-aviso {
+    background: var(--tint);
+    padding: 12px 14px;
+}
+.acesso .acesso-prazo {
+    margin: 0;
+}
+.segredo {
+    position: relative;
+}
+.campo .segredo input {
+    padding-right: 52px;
+}
+.segredo .btn {
+    position: absolute;
+    right: 0;
+    top: 0;
+}
+.sessao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    margin: 0;
+    border-top: 1px solid var(--divider);
+    padding-top: 16px;
+}

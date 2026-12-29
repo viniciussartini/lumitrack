@@ -4,28 +4,55 @@ import type {
     DeviceParams,
     NetworkSnapshot,
     Schedule,
+    Session,
     VirtualDevice,
 } from "@/types"
 
-// Cliente REST simples para a API de controle do simulador. Sem CSRF/cookies
-// (ferramenta local, único operador) — bem mais enxuto que frontend/src/services/api.ts.
-// Toda chamada leva o token; o stream de status, que não aceita cabeçalho,
-// usa o ticket emitido aqui.
+/** Recusa do simulador, com o código HTTP. */
+export class ApiError extends Error {
+    readonly status: number
 
+    /**
+     * @param message Motivo dado pelo simulador.
+     * @param status Código HTTP da resposta.
+     */
+    constructor(message: string, status: number) {
+        super(message)
+        this.status = status
+    }
+}
+
+const sessionListeners = new Set<() => void>()
+
+/**
+ * @param listener Chamado quando o simulador não reconhece mais a sessão.
+ * @returns Função que cancela a inscrição.
+ */
+export function onSessionLost(listener: () => void): () => void {
+    sessionListeners.add(listener)
+    return () => sessionListeners.delete(listener)
+}
+
+/** Avisa os inscritos de que a sessão deixou de valer. */
+export function reportSessionLost(): void {
+    for (const listener of sessionListeners) listener()
+}
+
+// Cliente REST da API de controle do simulador. A credencial é o cookie de
+// sessão, que o navegador anexa sozinho e o script não lê.
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const headers: Record<string, string> = {
         "Content-Type": "application/json",
         ...(init?.headers as Record<string, string> | undefined),
     }
-    if (import.meta.env.VITE_SIMULATOR_API_TOKEN) {
-        headers["Authorization"] = `Bearer ${import.meta.env.VITE_SIMULATOR_API_TOKEN}`
-    }
 
     const res = await fetch(`/api${path}`, { ...init, headers })
 
     if (!res.ok) {
+        // Nas rotas da própria sessão, o 401 é resposta, não sessão perdida.
+        if (res.status === 401 && path !== "/session") reportSessionLost()
         const body = await res.json().catch(() => null)
-        throw new Error(body?.message ?? `Falha na requisição (${res.status})`)
+        throw new ApiError(body?.message ?? `Falha na requisição (${res.status})`, res.status)
     }
 
     if (res.status === 204) return undefined as T
@@ -33,9 +60,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return res.json() as Promise<T>
 }
 
+/**
+ * @returns A sessão deste navegador, ou `null` sem uma.
+ */
+async function getSession(): Promise<Session | null> {
+    try {
+        return await request<Session>("/session")
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return null
+        throw error
+    }
+}
+
+/** Chamadas à API de controle do simulador. */
 export const api = {
+    getSession,
+    login: (token: string) =>
+        request<Session>("/session", { method: "POST", body: JSON.stringify({ token }) }),
+    logout: () => request<void>("/session", { method: "DELETE" }),
+
     getBrokerInfo: () => request<BrokerInfo>("/broker/info"),
-    createStreamTicket: () => request<{ ticket: string }>("/status/ticket", { method: "POST" }),
 
     listNetworks: () => request<NetworkSnapshot[]>("/networks"),
     createNetwork: (name: string) =>

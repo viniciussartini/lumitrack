@@ -149,11 +149,11 @@ if echo "$CHANGED_FILES" | grep -q '^backend/'; then
     rebuild_backend=true
 fi
 
-# Mesma lógica para o simulador — o Dockerfile faz `COPY server ./server`
-# a partir da raiz do workspace `iot-simulator/` (contexto do build),
-# usando o package-lock.json compartilhado ali.
+# Mesma lógica para o simulador — o Dockerfile copia `server` e `ui` a partir
+# da raiz do workspace `iot-simulator/` (contexto do build), usando o
+# package-lock.json compartilhado ali.
 rebuild_simulator=false
-if echo "$CHANGED_FILES" | grep -qE '^iot-simulator/(server/|package(-lock)?\.json$)'; then
+if echo "$CHANGED_FILES" | grep -qE '^iot-simulator/(server/|ui/|package(-lock)?\.json$)'; then
     rebuild_simulator=true
 fi
 

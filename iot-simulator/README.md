@@ -23,16 +23,17 @@ Você precisa de Node.js 24. Não há banco de dados.
 cd iot-simulator
 npm ci
 cp server/.env.example server/.env
-cp ui/.env.example ui/.env
 ```
 
-Em `server/.env`, troque `SIMULATOR_API_TOKEN` por um valor próprio de ao menos 16 caracteres e repita o mesmo valor em `VITE_SIMULATOR_API_TOKEN`, no `ui/.env`. Depois:
+Em `server/.env`, troque `SIMULATOR_API_TOKEN` por um valor próprio de ao menos 16 caracteres. Depois:
 
 ```bash
 npm run dev
 ```
 
-O painel abre em `http://localhost:5180`.
+O painel abre em `http://localhost:5180` e pede esse token. A sessão dura 12 horas e termina quando o servidor reinicia, inclusive a cada mudança de código no `npm run dev`.
+
+Na VPS, o próprio servidor entrega o painel na porta 4100, acessível só por túnel SSH ([DEPLOY.md](../.agents/docs/DEPLOY.md), passo 10.1).
 
 ## Ligar ao LumiTrack
 
@@ -50,17 +51,17 @@ Para um medidor próprio, crie a rede e o dispositivo no painel do simulador e c
 
 | Variável | Padrão | Para que serve |
 | --- | --- | --- |
-| `SIMULATOR_API_TOKEN` | obrigatória | Protege a API de controle. Ao menos 16 caracteres |
+| `SIMULATOR_API_TOKEN` | obrigatória | Abre o painel e protege a API de controle. Ao menos 16 caracteres |
 | `BROKER_USERNAME`, `BROKER_PASSWORD` | obrigatórias | Credenciais que o broker exige de todo cliente |
 | `DEMO_BOOTSTRAP_ENABLED` | `false` | Cria os medidores de demonstração quando não há configuração gravada |
 | `SIMULATOR_STATE_FILE` | vazio | Arquivo onde redes e dispositivos são gravados. Vazio, ficam só em memória |
 | `API_PORT`, `BROKER_PORT` | `4100`, `1883` | Portas |
 | `API_HOST`, `BROKER_HOST` | `127.0.0.1` | Endereços em que escutam |
-| `CORS_ORIGIN` | `http://localhost:5180` | Origem do painel |
+| `CORS_ORIGIN` | `http://localhost:5180` | Origem aceita além do próprio servidor: o painel em desenvolvimento |
 | `LOG_LEVEL` | `info` | Nível de log |
 | `NODE_ENV` | `development` | `development`, `production` ou `test` |
 
-`ui/.env`: `VITE_SIMULATOR_API_TOKEN`, igual ao `SIMULATOR_API_TOKEN`.
+O painel não tem variáveis. Se existir um `ui/.env` de uma versão anterior, apague-o.
 
 ## Comandos
 

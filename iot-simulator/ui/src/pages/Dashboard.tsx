@@ -3,6 +3,7 @@ import { PanelDialog } from "@/components/dialogs/PanelDialog"
 import { Header } from "@/components/Header"
 import { NetworkSection } from "@/components/network/NetworkSection"
 import { Overview } from "@/components/Overview"
+import { SessionFooter } from "@/components/SessionFooter"
 import { Icon } from "@/components/ui/icons"
 import { useBrokerInfo } from "@/hooks/useBrokerInfo"
 import { useLiveStatus } from "@/hooks/useLiveStatus"
@@ -31,7 +32,13 @@ function StaleWarning({ receivedAt }: { receivedAt: number | null }) {
     )
 }
 
-export function Dashboard() {
+interface DashboardProps {
+    /** Instante em que a sessão vence. */
+    sessionEndsAt: number
+    onLogout: () => Promise<void>
+}
+
+export function Dashboard({ sessionEndsAt, onLogout }: DashboardProps) {
     const { data: broker } = useBrokerInfo()
     const { networks, connected, receivedAt } = useLiveStatus()
     const theme = useTheme()
@@ -48,6 +55,14 @@ export function Dashboard() {
         notify,
     }
 
+    async function logout(): Promise<void> {
+        try {
+            await onLogout()
+        } catch {
+            notify("Não foi possível encerrar a sessão.")
+        }
+    }
+
     return (
         <PanelContext.Provider value={panel}>
             <div className="sim" data-tema={theme.theme}>
@@ -62,6 +77,7 @@ export function Dashboard() {
                         {networks.map((network) => (
                             <NetworkSection key={network.id} network={network} />
                         ))}
+                        <SessionFooter endsAt={sessionEndsAt} onLogout={() => void logout()} />
                     </main>
                 </div>
                 {dialog && (
