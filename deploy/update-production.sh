@@ -124,6 +124,9 @@ else
     # manual anterior, DEPLOY.md) — não força rebuild de tudo só porque o
     # arquivo de estado ainda não existe.
     LAST_DEPLOYED="$CURRENT_HEAD"
+    # Gravada já: se um passo adiante parar, a próxima execução ainda sabe de
+    # onde partir, em vez de tomar o HEAD novo como entregue.
+    echo "$LAST_DEPLOYED" >"$STATE_FILE"
     echo "==> Sem estado anterior ($STATE_FILE não existe) — usando HEAD atual ($LAST_DEPLOYED) como baseline."
 fi
 

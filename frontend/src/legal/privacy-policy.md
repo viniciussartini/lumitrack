@@ -38,6 +38,7 @@ canal de privacidade: **{{PRIVACY_CONTACT_EMAIL}}**.
 | Dispositivos e IoT | Nome, marca, modelo e potência de aparelhos; configuração técnica de conectividade (protocolo, host, porta, endereço) | Monitoramento de consumo em tempo real |
 | Sessão | Tokens de autenticação, data de login/logout | Manter sua sessão segura e permitir revogação de acesso |
 | Consentimento | Data do aceite e versão da Política aceita | Comprovar a base legal do tratamento (Art. 7º/8º da LGPD) |
+| Trilha de auditoria | Endereço IP, navegador (user-agent), data, hora e ação realizada, inclusive no acesso pela demonstração | Segurança e investigação de incidentes; apagada depois de 730 dias |
 
 Não coletamos dados sensíveis (saúde, biometria, origem racial, convicção
 religiosa ou política, etc.).
@@ -50,6 +51,7 @@ religiosa ou política, etc.).
   monitoramento de consumo de energia que você contratou.
 - **Cumprimento de obrigação legal/regulatória** (Art. 7º, II): quando
   aplicável, para fins fiscais ou de auditoria.
+- **Legítimo interesse** (Art. 7º, IX): a trilha de auditoria de segurança.
 
 ## 4. Com quem compartilhamos seus dados e onde eles são processados
 
@@ -57,8 +59,10 @@ religiosa ou política, etc.).
 > demonstração de portfólio: o **cadastro de novos usuários está
 > desabilitado** e as únicas contas existentes são fictícias, criadas com
 > dados sintéticos (CPF/CNPJ matematicamente válidos porém nunca emitidos,
-> e-mails em domínio inexistente). Nenhum dado pessoal de pessoa real é
-> coletado ou armazenado pela aplicação.
+> e-mails em domínio inexistente). Não há dado de cadastro de pessoa real.
+> Quem entra pela demonstração, porém, tem o endereço IP e o navegador
+> (user-agent) registrados com data e hora na trilha de auditoria de
+> segurança, apagada depois de 730 dias.
 
 A aplicação publicada em `lumitrack.app.br` roda no **Brasil (São Paulo)**, em
 um servidor dedicado próprio: aplicação, banco de dados e simulador ficam na

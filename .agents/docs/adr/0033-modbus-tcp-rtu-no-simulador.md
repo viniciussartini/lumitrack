@@ -3,7 +3,7 @@
 - **Data:** 2026-12-28
 - **Status:** aceita (2026-12-28). Revisar ao implementar os itens da Fase 31 que dependem dela
 - **Branch/Issue relacionada:** Fase 31 do roadmap (sem épico ainda); #315 (escala dos registradores)
-- **Relação com outras ADRs:** mantém a rede própria do simulador (ADR-0017) e usa a lista de grandezas da ADR-0022. A gravação da configuração fica na ADR-0034. A repetição da primeira conexão já existe no backend (#541).
+- **Relação com outras ADRs:** mantém a rede própria do simulador (ADR-0017) e usa a lista de grandezas da ADR-0022. A gravação da configuração fica na ADR-0034. A repetição da primeira conexão já existe no backend (#541). Pela ADR-0036, deixou de valer o que este texto prevê para o `Dockerfile` da raiz, o `deploy/demo-entrypoint.sh` e o Render.
 
 ## Contexto
 

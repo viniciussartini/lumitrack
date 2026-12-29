@@ -3,7 +3,7 @@
 - **Data:** 2026-12-29
 - **Status:** aceita
 - **Branch/Issue relacionada:** `chore/689-encerrar-render-neon` (issue #689)
-- **Relação com outras ADRs:** **substitui a ADR-0010** (demonstração em Render e Neon) e a **ADR-0013** (hibernação daquele ambiente), e **substitui em parte a ADR-0012**: a produção na VPS e o papel das branches `main` e `staging` continuam valendo; sai o ambiente de staging no Render e no Neon. A ADR-0014 continua vigente para a aplicação publicada.
+- **Relação com outras ADRs:** **substitui a ADR-0010** (demonstração em Render e Neon) e a **ADR-0013** (hibernação daquele ambiente), e **substitui em parte a ADR-0012**: a produção na VPS e o papel das branches `main` e `staging` continuam valendo; sai o ambiente de staging no Render e no Neon. A ADR-0014 continua vigente para a aplicação publicada. Também deixam de valer, na **ADR-0033**, o que ela prevê para o `Dockerfile` da raiz, o `deploy/demo-entrypoint.sh` e o Render, e, na **ADR-0027**, a retenção menor própria do ambiente encerrado.
 
 ## Contexto
 

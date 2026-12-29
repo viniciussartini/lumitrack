@@ -32,6 +32,8 @@ for (const [caso, arquivos] of [
     ["variável comentada", { ".env": [`# ${variavel}=${real}`] }],
     ["texto que não é e-mail", { ".env": [`${variavel}=privacidade`] }],
     ["valor do arquivo de exemplo", { ".env": [`${variavel}=privacidade@seu-dominio.com.br`] }],
+    ["exemplo com maiúsculas", { ".env": [`${variavel}=privacidade@Seu-Dominio.com.br`] }],
+    ["domínio de exemplo do deploy", { ".env": [`${variavel}=dpo@seu-dominio-real.exemplo`] }],
     ["domínio reservado", { ".env": [`${variavel}=dpo@example.com`] }],
     [
         "arquivo de produção sobrepondo com o fictício",

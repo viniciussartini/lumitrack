@@ -23,3 +23,16 @@
 - **Decisão:** nenhuma.
 - **Verificação:** `npm test` (29 casos, com os 12 novos falhando antes da correção) e `bash -n` no script de deploy.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma. Como o script se atualiza no meio da própria execução, a trava vale a partir da execução seguinte à que a trouxer.
+
+## 2026-12-29 — Correções da revisão do PR
+
+- **Tipo:** fix
+- **Branch:** `chore/689-encerrar-render-neon` (#689, #690)
+- **O que mudou:**
+  - A Política de Privacidade informa que IP e navegador ficam na trilha de auditoria por 730 dias, inclusive no acesso pela demonstração.
+  - O `update-production.sh` grava a linha de base na primeira execução, então uma parada não vira "já atualizado".
+  - A conferência do contato ignora maiúsculas e recusa também os domínios de exemplo do deploy.
+  - ROPA e RIPD registram a exclusão no Render e no Neon como pendente. Roadmap, ADRs 0027, 0033 e 0036, índice e exemplo de variáveis deixam de apontar para o que saiu.
+- **Decisão:** nenhuma.
+- **Verificação:** quatro testes novos falhando antes das correções; `npm test` e testes de `src/legal`.
+- **Pendências:** corrigidas, as listadas. Sugeridas, nenhuma. A correção do endereço no procedimento de direitos do titular ficou no commit do encerramento, sem commit próprio.

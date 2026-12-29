@@ -20,6 +20,13 @@ describe("privacy-policy.md — consistência sobre local de hospedagem", () => 
         expect(policy).toMatch(/lumitrack\.app\.br[\s\S]{0,80}Brasil/)
     })
 
+    it("informa o registro de IP e navegador do acesso à demonstração e por quanto tempo", () => {
+        expect(policy).toMatch(/endereço IP/i)
+        expect(policy).toMatch(/user-agent/)
+        expect(policy).toMatch(/730 dias/)
+        expect(policy).not.toMatch(/Nenhum dado pessoal de pessoa real/i)
+    })
+
     it("não cita provedor de hospedagem encerrado", () => {
         expect(policy).not.toMatch(/\bRender\b|onrender|\bNeon\b/)
     })

@@ -58,7 +58,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0005-industry-como-design-system.md` | Industry como design system do produto | aceita |
 | `0006-migracao-incremental-por-fase.md` | Migração para o Industry incremental, por fase do roadmap | aceita |
 | `0007-bandeira-tarifaria-fonte-oficial-aneel.md` | Bandeira tarifária sincronizada da fonte oficial da ANEEL | aceita |
-| `0008-hospedagem-brasil-oracle-always-free.md` | Hospedagem no Brasil, máquina única, sem operador estrangeiro (Caminho B). Continuam vigentes as restrições técnicas, a condição de validade (cadastro público fechado) e os gates de go-live | parcialmente substituída pela 0010 (provedor e conclusão de conformidade) |
+| `0008-hospedagem-brasil-oracle-always-free.md` | Hospedagem no Brasil, máquina única, sem operador estrangeiro (Caminho B). Continuam vigentes as restrições técnicas, a condição de validade (cadastro público fechado) e os gates de go-live | parcialmente substituída pela 0010 (provedor e conclusão de conformidade); a conclusão voltou a valer pela 0012, e a 0010 foi substituída pela 0036 |
 | `0009-observabilidade-uptime-kuma-autohospedado.md` | Uptime Kuma auto-hospedado (Caminho B) | aceita |
 | `0010-demo-publica-free-tier-render-neon.md` | Demo pública em Render + Neon, escopo restrito a demonstração (Caminho A) | substituída pela 0036 |
 | `0011-keep-alive-monitor-externo-uptimerobot.md` | Keep-alive da demo via UptimeRobot (monitor externo); o raciocínio sobre ping externo e transferência internacional segue como precedente | substituída pela 0013 |

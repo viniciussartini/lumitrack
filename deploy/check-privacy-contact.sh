@@ -22,9 +22,9 @@ for arquivo in .env .env.local .env.production .env.production.local; do
 done
 
 email='^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
-ficticio='@(.*\.)?(seu-dominio\.|example\.(com|net|org)$)|\.(example|test|invalid)$'
+ficticio='@(.*\.)?(seu-dominio[^.]*\.|example\.(com|net|org)$)|\.(example|exemplo|test|invalid)$'
 
-if [[ ! "$valor" =~ $email ]] || [[ "$valor" =~ $ficticio ]]; then
+if [[ ! "$valor" =~ $email ]] || [[ "${valor,,}" =~ $ficticio ]]; then
     echo "ERRO: $variavel está ausente, vazia ou com um endereço fictício em $frontend." >&2
     echo "Defina um endereço monitorado antes de publicar o frontend (ver DEPLOY.md)." >&2
     exit 1

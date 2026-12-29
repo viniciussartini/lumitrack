@@ -2858,11 +2858,11 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 - **Comportamento:** o administrador cria uma linha RTU no simulador, e o backend a enxerga como uma porta serial.
 - **Cobre:** RF53, RN42 (porta serial), RNF13. ADR-0033, seções 1, 2 e 6.
 - **Priority:** P2 · **Size:** M
-- **Áreas:** `iot-simulator/server`, `iot-simulator/ui`, `backend/Dockerfile`, `Dockerfile` da raiz, `deploy/demo-entrypoint.sh`, `docker-compose.yml`, CI.
+- **Áreas:** `iot-simulator/server`, `iot-simulator/ui`, `backend/Dockerfile`, `docker-compose.yml`, CI.
 - **Critérios de aceite:**
   1. Teste de integração no CI: três unidades numa linha, lidas pelo adaptador do backend através da porta serial virtual, sem valor trocado.
   2. Reiniciar o simulador não exige reiniciar o backend, e a leitura volta em poucos segundos.
-  3. O `SIGTERM` chega ao Node, que grava o minuto corrente antes de sair, na VPS e no Render.
+  3. O `SIGTERM` chega ao Node, que grava o minuto corrente antes de sair, na VPS.
   4. `docker compose run backend prisma migrate deploy` funciona e não abre a ponte.
   5. Conta comum não consegue cadastrar a porta serial do simulador, nem pelo atalho, nem pelo caminho em `/dev/pts`.
   6. A linha mantém a mesma porta TCP depois de um reinício, e o painel a mostra.
