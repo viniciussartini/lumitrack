@@ -614,3 +614,42 @@ describe("envSchema — TLS da conexão com o banco em produção", () => {
         expect(ssl).not.toHaveProperty("checkServerIdentity")
     })
 })
+
+describe("envSchema — simulador só para contas de demonstração", () => {
+    const production = {
+        ...baseValidEnv,
+        NODE_ENV: "production",
+        PUBLIC_API_ORIGIN: "https://api.lumitrack.com",
+        CORS_ORIGIN: "https://app.lumitrack.com",
+    }
+
+    it("aplica a regra sem configuração nenhuma, nos nomes padrão", () => {
+        const result = envSchema.safeParse(production)
+
+        expect(result.success).toBe(true)
+        if (result.success) {
+            expect(result.data.SIMULATOR_HOSTS).toBe("localhost,simulator")
+            expect(result.data.SIMULATOR_ALLOW_REGULAR_ACCOUNTS).toBe(false)
+        }
+    })
+
+    it("mantém a regra com a variável em branco", () => {
+        const result = envSchema.safeParse({ ...production, SIMULATOR_HOSTS: "  " })
+
+        expect(result.data?.SIMULATOR_HOSTS).toBe("localhost,simulator")
+    })
+
+    it("não sobe em produção com a conta comum liberada", () => {
+        const result = envSchema.safeParse({
+            ...production,
+            SIMULATOR_ALLOW_REGULAR_ACCOUNTS: "true",
+        })
+
+        expect(result.success).toBe(false)
+        if (!result.success) {
+            expect(result.error.issues.map((issue) => issue.path[0])).toContain(
+                "SIMULATOR_ALLOW_REGULAR_ACCOUNTS",
+            )
+        }
+    })
+})

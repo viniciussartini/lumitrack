@@ -185,6 +185,7 @@ Definidas em `render.yaml` (não precisa fazer nada):
 | `REGISTRATION_ENABLED` | `false` | **A premissa de conformidade inteira da ADR-0010/ADR-0014.** O default do código já é `false` (fail-closed) — esta linha fixa explicitamente, sem depender do default. |
 | `DEMO_LOGIN_ENABLED` | `true` | Mantém o botão de demonstração funcional com o cadastro fechado. |
 | `IOT_ALLOWED_HOSTS` | `localhost,127.0.0.1/32` | Simulador no mesmo container = loopback. **`localhost` precisa entrar como hostname, não só o CIDR:** dentro do container o nome resolve para IPv4 **e** IPv6, e um CIDR só de IPv4 deixa o `::1` de fora, fazendo a checagem de SSRF negar a conexão do medidor (mesmo achado documentado no Caminho B). Não afrouxa a proteção. |
+| `SIMULATOR_HOSTS` | `localhost,127.0.0.1` | Endereços do simulador. Só conta de demonstração liga medidor a eles. |
 | `DEMO_BOOTSTRAP_ENABLED` | `true` | Recria os devices do simulador a cada despertar — sem isso o painel acorda sem dado ao vivo. |
 | `API_HOST` / `BROKER_HOST` | `127.0.0.1` | A API de controle e o broker do simulador nunca saem do container. |
 
@@ -701,6 +702,7 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | `REGISTRATION_ENABLED` | `backend/.env` | `false` enquanto for demonstração | Default do código já é `false` (fail-closed, ADR-0014). Ao abrir para usuários reais — não planejado —, este caminho é o pré-requisito. |
 | `DEMO_LOGIN_ENABLED` | `backend/.env` | `true` | Mantém o botão de demo funcional com o cadastro fechado. |
 | `IOT_ALLOWED_HOSTS` | `backend/.env` | `simulator` | O simulador tem rede própria nesta topologia (ADR-0017), alcançável pelo hostname do serviço Docker. `simulator` casa por comparação textual de hostname, antes de qualquer resolução de DNS — não precisa da dobra IPv4/IPv6 que o antigo caso `localhost` exigia. |
+| `SIMULATOR_HOSTS` | `docker-compose.yml` | `simulator` | Endereços do simulador. Só conta de demonstração liga medidor a eles, e o backend não sobe em produção com `SIMULATOR_ALLOW_REGULAR_ACCOUNTS=true`. |
 | `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só pelo seed da demo (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
 | `SMTP_*` | `backend/.env` | Sandbox, salvo se contratar provedor | Sem provedor, "esqueci minha senha" não é funcional. Contratar um cria um **operador** (DPA no ROPA). |
 | `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | `iot-simulator/server/.env` | Valores novos gerados | Devem bater com `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD` do `db:seed:demo`. |

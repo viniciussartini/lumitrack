@@ -31,6 +31,7 @@ vi.mock("@/shared/security/outboundHost.js", async (importOriginal) => ({
 
 const meter = {
     meterId: "meter-retry",
+    demoAccount: true,
     protocol: "MQTT" as const,
     host: "broker.local",
     port: 1883,

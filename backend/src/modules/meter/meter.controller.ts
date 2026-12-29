@@ -42,8 +42,8 @@ export class MeterController {
      */
     async create(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { id: userId } = (req as AuthenticatedRequest).user
-            const meter = await this.meterService.create(userId, req.body)
+            const { id: userId, isDemo } = (req as AuthenticatedRequest).user
+            const meter = await this.meterService.create(userId, req.body, isDemo)
 
             withConnectionManager(async (manager) => {
                 const config = await this.meterService.getConnectionConfig(meter.id)
@@ -121,8 +121,8 @@ export class MeterController {
     async update(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { id } = req.params as { id: string }
-            const { id: userId } = (req as AuthenticatedRequest).user
-            const meter = await this.meterService.update(id, userId, req.body)
+            const { id: userId, isDemo } = (req as AuthenticatedRequest).user
+            const meter = await this.meterService.update(id, userId, req.body, isDemo)
 
             // Reinicia a conexão com os dados atualizados — se o protocolo ou
             // os parâmetros mudaram, a conexão antiga precisa cair e uma nova

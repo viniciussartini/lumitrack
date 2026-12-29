@@ -24,6 +24,11 @@ import { TARGET_NOT_FOUND_MESSAGE } from "@/shared/targetResolution.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { checkOutboundHost } from "@/shared/security/outboundHost.js"
+import {
+    mayUseSimulator,
+    pointsToSimulator,
+    SIMULATOR_REFUSED_MESSAGE,
+} from "@/shared/security/simulatorHost.js"
 import { env } from "@/config/env.js"
 
 /**
@@ -130,17 +135,28 @@ export class MeterService {
         }
     }
 
+    // Só conta de demonstração liga medidor ao simulador.
+    private async assertSimulatorAllowed(
+        host: string | null | undefined,
+        isDemo: boolean,
+    ): Promise<void> {
+        if (!host || mayUseSimulator(isDemo)) return
+        if (await pointsToSimulator(host)) throw new ValidationError(SIMULATOR_REFUSED_MESSAGE)
+    }
+
     /**
      * Cria um medidor, validando ownership do alvo, unicidade (um medidor
      * por alvo) e, quando aplicável, que o host/port de conexão é permitido.
      *
      * @param userId - Id do usuário autenticado (deve ser dono do alvo).
      * @param input - Corpo bruto da requisição, validado aqui.
+     * @param isDemo - Conta de demonstração, a única que usa o simulador.
      * @returns O medidor criado.
      */
-    async create(userId: string, input: unknown): Promise<MeterResponse> {
+    async create(userId: string, input: unknown, isDemo = false): Promise<MeterResponse> {
         const data = parseOrThrow(createMeterSchema, input)
 
+        await this.assertSimulatorAllowed(data.host, isDemo)
         await this.assertOutboundHostAllowed(data)
 
         const targetId = this.extractTargetId(data)
@@ -212,13 +228,21 @@ export class MeterService {
      * @param id - Id do medidor a atualizar.
      * @param userId - Id do usuário autenticado (deve ser dono do alvo do medidor).
      * @param input - Corpo bruto da requisição, validado aqui.
+     * @param isDemo - Conta de demonstração, a única que usa o simulador.
      * @returns O medidor atualizado.
      */
-    async update(id: string, userId: string, input: unknown): Promise<MeterResponse> {
+    async update(
+        id: string,
+        userId: string,
+        input: unknown,
+        isDemo = false,
+    ): Promise<MeterResponse> {
         await this.findById(id, userId)
 
         const data = parseOrThrow(updateMeterSchema, input)
 
+        // Todo protocolo de rede envia o host na edição, mesmo sem trocá-lo.
+        await this.assertSimulatorAllowed(data.host, isDemo)
         await this.assertOutboundHostAllowed(data)
 
         return this.meterRepository.update(id, data)

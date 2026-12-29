@@ -83,6 +83,10 @@ services:
     cpus: ${BACKEND_CPUS:-0}
     env_file:
       - backend/.env
+    # Só as contas de demonstração ligam medidor ao simulador, que nesta
+    # topologia atende pelo nome do serviço. `environment` vence o `env_file`.
+    environment:
+      SIMULATOR_HOSTS: simulator
     depends_on:
       postgres:
         condition: service_healthy

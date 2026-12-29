@@ -42,7 +42,7 @@ O caminho mais curto usa os medidores de demonstração:
 2. No `.env` do [backend](../backend/README.md#como-rodar), defina `IOT_ALLOWED_HOSTS=localhost`. Se trocou as credenciais do broker, repita-as em `SIMULATOR_BROKER_USERNAME` e `SIMULATOR_BROKER_PASSWORD` antes de rodar o `db:seed:demo`.
 3. Suba o simulador e o backend, em qualquer ordem. Enquanto o broker não responde, o backend tenta de novo cada medidor, com espera de até 30 segundos.
 
-Para um medidor próprio, crie a rede e o dispositivo no painel do simulador e cadastre no LumiTrack um medidor com protocolo MQTT, host `localhost`, porta `1883`, o mesmo tópico e as credenciais do broker. As contas de demonstração não permitem cadastrar: use uma conta comum.
+Para um medidor próprio, crie a rede e o dispositivo no painel do simulador e cadastre no LumiTrack um medidor com protocolo MQTT, host `localhost`, porta `1883`, o mesmo tópico e as credenciais do broker. As contas de demonstração não permitem cadastrar, e o simulador é reservado a elas: defina `SIMULATOR_ALLOW_REGULAR_ACCOUNTS=true` no `.env` do backend e use uma conta comum. A variável não funciona em produção.
 
 ## Configuração
 

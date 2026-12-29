@@ -14,7 +14,12 @@ export default defineConfig({
             // deny-by-default de loopback/RFC1918 quebraria esses testes, que não
             // são sobre SSRF. Os cenários que testam a recusa em si usam hosts
             // fora desta lista de propósito.
-            IOT_ALLOWED_HOSTS: "localhost,novo-host,h,127.0.0.1/32,::1/128",
+            IOT_ALLOWED_HOSTS: "localhost,novo-host,h,simulador.test,127.0.0.1/32,::1/128",
+
+            // Um nome que os demais testes não usam: quase todos cadastram
+            // medidor em "localhost" com conta comum.
+            SIMULATOR_HOSTS: "simulador.test",
+            SIMULATOR_ALLOW_REGULAR_ACCOUNTS: "false",
         },
 
         maxWorkers: 1, // Força testes a rodarem em série para evitar conflitos no banco de dados compartilhado. O cleanDatabase() apaga tudo antes de cada teste, mas se rodarem em paralelo, podem interferir um no outro.

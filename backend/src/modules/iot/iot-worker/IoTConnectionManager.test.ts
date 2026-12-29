@@ -22,6 +22,7 @@ describe("IoTConnectionManager — revalidação de SSRF em start()", () => {
         // recusado independente de allowlist.
         await manager.start({
             meterId: "meter-ssrf-test-metadata",
+            demoAccount: true,
             protocol: "MQTT",
             host: "169.254.169.254",
             port: 1883,
@@ -39,6 +40,7 @@ describe("IoTConnectionManager — revalidação de SSRF em start()", () => {
 
         await manager.start({
             meterId: "meter-ssrf-test-rfc1918",
+            demoAccount: true,
             protocol: "MODBUS_TCP",
             host: "10.20.30.40",
             port: 502,
@@ -103,6 +105,7 @@ describe("IoTConnectionManager — validação de config em start()", () => {
         await expect(
             manager.start({
                 meterId: "meter-config-invalid-modbus-tcp",
+                demoAccount: true,
                 protocol: "MODBUS_TCP",
                 host: "127.0.0.1",
                 port: 502,
@@ -122,6 +125,7 @@ describe("IoTConnectionManager — validação de config em start()", () => {
         await expect(
             manager.start({
                 meterId: "meter-config-invalid-mqtt",
+                demoAccount: true,
                 protocol: "MQTT",
                 host: "127.0.0.1",
                 port: 1883,
@@ -157,6 +161,7 @@ describe("IoTConnectionManager — reconexão do adaptador não escapa da valida
         try {
             await manager.start({
                 meterId,
+                demoAccount: true,
                 protocol: "MODBUS_TCP",
                 host: "medidor.exemplo.com",
                 port: 502,

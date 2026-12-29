@@ -31,8 +31,15 @@ import {
     checkOutboundHost,
     createValidatedLookup,
     needsDnsValidation,
+    resolveHostAddresses,
     resolveValidatedAddresses,
+    type ValidatedDestinationOptions,
 } from "@/shared/security/outboundHost.js"
+import {
+    mayUseSimulator,
+    pointsToSimulator,
+    SIMULATOR_REFUSED_MESSAGE,
+} from "@/shared/security/simulatorHost.js"
 import { env } from "@/config/env.js"
 import { connectionConfigSchema } from "@/modules/iot/iot-worker/connectionConfigSchema.js"
 import { scheduleReconnect } from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
@@ -57,6 +64,8 @@ export interface MeterConnectionConfig {
     topic: string | null
     address: string | null
     extra: Record<string, unknown> | null
+    // Ausente conta como conta comum: quem não informa o dono não usa o simulador.
+    demoAccount?: boolean
 }
 
 // Com exactOptionalPropertyTypes: true, não podemos espalhar um valor
@@ -75,15 +84,31 @@ function requiresTls(internal: boolean, requested: boolean | undefined): boolean
     return !internal || requested === true
 }
 
+// Vale também nas reconexões do adaptador: o nome de um medidor de conta comum
+// não pode passar a apontar para o simulador depois de validado.
+function simulatorRefusal(demoAccount: boolean): ValidatedDestinationOptions {
+    if (mayUseSimulator(demoAccount)) return {}
+    return {
+        refusal: async (host, addresses) => {
+            const resolve = async (name: string): Promise<string[]> =>
+                name === host ? addresses : resolveHostAddresses(name)
+            return (await pointsToSimulator(host, resolve)) ? SIMULATOR_REFUSED_MESSAGE : undefined
+        },
+    }
+}
+
 // Para os protocolos que só aceitam um endereço: resolve e valida a cada
 // conexão, inclusive nas reconexões do próprio adaptador.
 function withValidatedHost<T extends { host: string; resolveHost?: () => Promise<string> }>(
     config: T,
+    destination: ValidatedDestinationOptions,
 ): T {
     const { host } = config
     if (needsDnsValidation(host, env.IOT_ALLOWED_HOSTS)) {
         config.resolveHost = async () =>
-            (await resolveValidatedAddresses(host, env.IOT_ALLOWED_HOSTS))[0]
+            (
+                await resolveValidatedAddresses(host, env.IOT_ALLOWED_HOSTS, undefined, destination)
+            )[0]
     }
     return config
 }
@@ -92,9 +117,11 @@ function withValidatedHost<T extends { host: string; resolveHost?: () => Promise
 // reconexões.
 function withValidatedLookup<T extends { host: string; tls?: boolean; lookup?: LookupFunction }>(
     config: T,
+    destination: ValidatedDestinationOptions,
 ): T {
     if (needsDnsValidation(config.host, env.IOT_ALLOWED_HOSTS)) {
         config.lookup = createValidatedLookup(env.IOT_ALLOWED_HOSTS, undefined, {
+            ...destination,
             requireInternal: !config.tls,
         })
     }
@@ -109,6 +136,7 @@ function createConnection(config: MeterConnectionConfig, internal: boolean): ICo
     // nenhuma vez; um registro corrompido ou desatualizado agora falha com
     // erro claro em vez de coagir `null` para `string` silenciosamente.
     const parsed = connectionConfigSchema.parse(config)
+    const simulator = simulatorRefusal(config.demoAccount === true)
 
     switch (parsed.protocol) {
         case "MQTT": {
@@ -122,7 +150,7 @@ function createConnection(config: MeterConnectionConfig, internal: boolean): ICo
             withOptional(mqttConfig, "username", parsed.extra?.username)
             withOptional(mqttConfig, "password", parsed.extra?.password)
 
-            return new MqttConnection(withValidatedLookup(mqttConfig))
+            return new MqttConnection(withValidatedLookup(mqttConfig, simulator))
         }
 
         case "MODBUS_TCP": {
@@ -138,7 +166,7 @@ function createConnection(config: MeterConnectionConfig, internal: boolean): ICo
             withOptional(modbusTcpConfig, "pollingIntervalMs", parsed.extra.pollingIntervalMs)
             withOptional(modbusTcpConfig, "unitId", parsed.extra.unitId)
 
-            return new ModbusTcpConnection(withValidatedHost(modbusTcpConfig))
+            return new ModbusTcpConnection(withValidatedHost(modbusTcpConfig, simulator))
         }
 
         case "MODBUS_RTU": {
@@ -169,7 +197,7 @@ function createConnection(config: MeterConnectionConfig, internal: boolean): ICo
             withOptional(ethernetConfig, "port", parsed.port ?? undefined)
             withOptional(ethernetConfig, "pollingIntervalMs", parsed.extra.pollingIntervalMs)
 
-            return new EthernetIpConnection(withValidatedHost(ethernetConfig))
+            return new EthernetIpConnection(withValidatedHost(ethernetConfig, simulator))
         }
 
         case "PROFIBUS": {
@@ -197,7 +225,7 @@ function createConnection(config: MeterConnectionConfig, internal: boolean): ICo
             withOptional(profinetConfig, "rack", parsed.extra.rack)
             withOptional(profinetConfig, "slot", parsed.extra.slot)
 
-            return new ProfinetConnection(withValidatedHost(profinetConfig))
+            return new ProfinetConnection(withValidatedHost(profinetConfig, simulator))
         }
 
         case "RS232": {
@@ -343,6 +371,18 @@ export class IoTConnectionManager {
     ): Promise<IConnection | null> {
         const destination = await this.checkDestination(config)
         if (!destination) {
+            return null
+        }
+
+        if (
+            config.host !== null &&
+            !mayUseSimulator(config.demoAccount === true) &&
+            (await pointsToSimulator(config.host))
+        ) {
+            log.warn(
+                { meterId: config.meterId },
+                "Conexão ao simulador recusada: o medidor não é de conta de demonstração",
+            )
             return null
         }
 

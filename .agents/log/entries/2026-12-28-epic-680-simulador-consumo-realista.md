@@ -19,3 +19,16 @@
 - **O que mudou:** o `08`, as skills `criar-issues`, `preparar-pr`, `sincronizar-branch` e `onboarding` e o roadmap deixam de prever sub-branch ou PR por sub-issue. Os corpos das issues #680 a #686 foram ajustados.
 - **Decisão:** do usuário: toda sub-issue é implementada na branch do épico. É personalização do kit, a preservar na próxima atualização.
 - **Pendências:** nenhuma.
+
+## 2026-12-28 — Só conta de demonstração liga medidor ao simulador
+
+- **Tipo:** feature
+- **Branch:** `epic/680-simulador-consumo-realista` (#682)
+- **O que mudou:**
+  - O backend recusa, no cadastro e na edição, o medidor de conta comum cujo host é um endereço do simulador ou resolve para um deles. A mesma regra vale a cada conexão, inclusive na subida, sem nova tentativa.
+  - Variáveis novas: `SIMULATOR_HOSTS` (em branco vale `localhost,simulator`) e `SIMULATOR_ALLOW_REGULAR_ACCOUNTS`, recusada em produção.
+  - A configuração de conexão passa a informar se o dono do medidor é conta de demonstração.
+  - `docker-compose.yml`, `render.yaml`, exemplo de variáveis, documentação e `02-requisitos.md` atualizados.
+- **Decisão:** nenhuma nova; segue a RN42.
+- **Verificação:** testes de regra, de rota, de repositório, de configuração e de conexão; lint, tipagem e regra de arquitetura do backend; testes da raiz.
+- **Pendências:** corrigidas, nenhuma. A porta serial virtual do simulador entra na regra com o item 11 da Fase 31. Quem usa conta comum com o simulador local precisa definir a liberação no arquivo de variáveis do backend.

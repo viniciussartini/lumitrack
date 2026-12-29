@@ -5,6 +5,7 @@ import {
     encryptMeterCredential,
     decryptMeterCredential,
 } from "@/shared/crypto/meterCredentialEncryption.js"
+import { DEMO_ACCOUNT_EMAILS } from "@/shared/config/demoAccounts.js"
 import type { MeterConnectionConfig } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import {
     PROPERTY_WITHOUT_ADDRESS,
@@ -165,10 +166,29 @@ function decryptExtraForConnection(
     return { ...extra, password: decryptMeterCredential(extra.password) }
 }
 
-function toConnectionConfig(
-    raw: Pick<PrismaMeter, "id" | "protocol" | "host" | "port" | "topic" | "address" | "extra">,
-): MeterConnectionConfig {
+// Só o e-mail do dono, para saber se a conta é de demonstração. Ele não sai do
+// repository.
+const OWNER_EMAIL = { select: { user: { select: { email: true } } } } as const
+
+const CONNECTION_SELECT = {
+    id: true,
+    protocol: true,
+    host: true,
+    port: true,
+    topic: true,
+    address: true,
+    extra: true,
+    property: OWNER_EMAIL,
+    area: { select: { property: OWNER_EMAIL } },
+    device: { select: { area: { select: { property: OWNER_EMAIL } } } },
+} as const
+
+type ConnectionRow = Prisma.MeterGetPayload<{ select: typeof CONNECTION_SELECT }>
+
+function toConnectionConfig(raw: ConnectionRow): MeterConnectionConfig {
+    const owner = raw.property ?? raw.area?.property ?? raw.device?.area.property
     return {
+        demoAccount: owner !== undefined && DEMO_ACCOUNT_EMAILS.has(owner.user.email),
         meterId: raw.id,
         protocol: raw.protocol,
         host: raw.host,
@@ -527,7 +547,10 @@ export class MeterRepository {
      * @returns A configuração de conexão do medidor, ou `null` se não existir.
      */
     async findConnectionConfigById(id: string): Promise<MeterConnectionConfig | null> {
-        const raw = await this.prisma.meter.findUnique({ where: { id } })
+        const raw = await this.prisma.meter.findUnique({
+            where: { id },
+            select: CONNECTION_SELECT,
+        })
         return raw ? toConnectionConfig(raw) : null
     }
 
@@ -550,17 +573,7 @@ export class MeterRepository {
      * @returns Os medidores com credencial decifrável, mais os ids dos descartados.
      */
     async findAllConnectionConfigs(): Promise<ConnectionConfigsResult> {
-        const rows = await this.prisma.meter.findMany({
-            select: {
-                id: true,
-                protocol: true,
-                host: true,
-                port: true,
-                topic: true,
-                address: true,
-                extra: true,
-            },
-        })
+        const rows = await this.prisma.meter.findMany({ select: CONNECTION_SELECT })
         const configs: MeterConnectionConfig[] = []
         const skippedMeterIds: string[] = []
 

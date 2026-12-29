@@ -162,6 +162,8 @@ export async function checkOutboundHost(
 
 export interface ValidatedDestinationOptions {
     requireInternal?: boolean
+    /** Outro motivo para recusar um destino que resolve e passa pela proteção. */
+    refusal?: (host: string, addresses: string[]) => Promise<string | undefined>
 }
 
 /**
@@ -192,7 +194,7 @@ export async function resolveValidatedAddresses(
     host: string,
     allowlistRaw: string | undefined,
     resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
-    { requireInternal = false }: ValidatedDestinationOptions = {},
+    { requireInternal = false, refusal }: ValidatedDestinationOptions = {},
 ): Promise<[string, ...string[]]> {
     let addresses: string[] = []
     const result = await checkOutboundHost(host, null, allowlistRaw, async (name) => {
@@ -207,6 +209,8 @@ export async function resolveValidatedAddresses(
     if (requireInternal && !result.internal) {
         throw new Error(`Destino "${host}" saiu da rede permitida para conexão sem TLS`)
     }
+    const refused = await refusal?.(host, addresses)
+    if (refused) throw new Error(refused)
     return [first, ...others]
 }
 
