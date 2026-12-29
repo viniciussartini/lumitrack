@@ -15,6 +15,8 @@ async function createAlertsFor(userId: string, meters: readonly MeteredPoint[]):
             meterId: meter.meterId,
             referencePowerKw: meter.referencePowerKw,
             tolerancePercent: meter.tolerancePercent,
+            // Desligar um cômodo da demonstração não é anomalia.
+            onlyAbove: true,
         })
     }
 }

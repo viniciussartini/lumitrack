@@ -147,7 +147,7 @@ O corpo abre com a linha `**Priority:** · **Size:**`.
    - Para vincular issue já existente ao épico: `gh issue edit {N-do-épico} --add-sub-issue {M}`.
    - **Fallback (gh < 2.94.0):** crie as issues normalmente e edite o corpo do épico com checklist `- [ ] #M`; o GitHub renderiza o progresso, sem hierarquia nativa.
    - Herança: a sub-issue herda a **Priority** do épico, salvo justificativa; `tipo:`, `área:` e o Size são próprios de cada sub-issue (o tamanho do épico não se propaga).
-   - **[EQUIPE] Várias pessoas no épico:** cada sub-issue ganha a linha `**Base:** epic/{N}-{descricao}` no corpo. A pessoa cria a sub-branch a partir da branch do épico, com o nome normal da sub-issue (`feat/{M}-...`), nunca aninhada sob o nome do épico, que o Git não permite (`08`). A `preparar-pr` e a `sincronizar-branch` leem essa linha para saber a base.
+   - Sub-issue não tem branch nem PR próprios: todas são implementadas na branch do épico, e o épico tem um único PR (`08`). Não registre linha de base no corpo da sub-issue.
 
 3. **Crie a branch do épico** (ver `08-convencoes-git.md`):
    ```bash

@@ -68,7 +68,7 @@ Só o responsável pelo projeto acessa todos. A data da última troca de cada um
 | `POSTGRES_PASSWORD` | `deploy/.env` | 12 meses | Nada em execução; só a migração a usa |
 | `LUMITRACK_APP_PASSWORD` | `deploy/.env` e a `DATABASE_URL` em `backend/.env` | 12 meses | Reinício do backend |
 | `SMTP_PASS` | `backend/.env` e painel do provedor | 12 meses | Envio de e-mail até atualizar |
-| `SIMULATOR_API_TOKEN` | `.env` do servidor e do painel do simulador | 12 meses | O painel precisa ser reconstruído |
+| `SIMULATOR_API_TOKEN` | `.env` do simulador | 12 meses | As sessões abertas no painel |
 | `BROKER_USERNAME`, `BROKER_PASSWORD` | `.env` do simulador; cópia cifrada em cada medidor da demo | 12 meses | A ingestão para até o seed da demo rodar de novo |
 | Chave privada do backup (`age`) | Fora do servidor | Só em vazamento | Os dumps antigos continuam abríveis por ela |
 | Chaves SSH de acesso ao servidor | Máquina de quem administra | 12 meses ou ao trocar de máquina | Acesso até instalar a nova |
@@ -80,7 +80,7 @@ Enquanto o staging estiver no provedor externo, os mesmos segredos do backend e 
 
 Os comandos rodam na raiz do repositório no servidor. `dc` abrevia `docker compose --env-file deploy/.env`.
 
-- **`JWT_SECRET`, `SMTP_PASS`, `SIMULATOR_API_TOKEN`:** edite o `.env` e rode `dc up -d`, que recria o que mudou. O token do simulador também vai no `.env` do painel dele.
+- **`JWT_SECRET`, `SMTP_PASS`, `SIMULATOR_API_TOKEN`:** edite o `.env` e rode `dc up -d`, que recria o que mudou. Recriar o `simulator` encerra as sessões do painel, que passa a pedir o token novo.
 - **`LUMITRACK_APP_PASSWORD`:** troque em `deploy/.env` e na `DATABASE_URL`, rode `dc up -d postgres`, depois `dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/10-create-app-role.sql'` e por fim `dc up -d backend`.
 - **`POSTGRES_PASSWORD`:** `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, comando `\password`, e atualize `deploy/.env`. Editar só o arquivo não muda a senha de um volume que já existe.
 - **Broker:** troque no `.env` do simulador e em `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD`, rode `dc up -d simulator`, `dc exec --user root backend tsx prisma/seed-demo.ts` e `dc restart backend`.

@@ -185,6 +185,7 @@ Definidas em `render.yaml` (não precisa fazer nada):
 | `REGISTRATION_ENABLED` | `false` | **A premissa de conformidade inteira da ADR-0010/ADR-0014.** O default do código já é `false` (fail-closed) — esta linha fixa explicitamente, sem depender do default. |
 | `DEMO_LOGIN_ENABLED` | `true` | Mantém o botão de demonstração funcional com o cadastro fechado. |
 | `IOT_ALLOWED_HOSTS` | `localhost,127.0.0.1/32` | Simulador no mesmo container = loopback. **`localhost` precisa entrar como hostname, não só o CIDR:** dentro do container o nome resolve para IPv4 **e** IPv6, e um CIDR só de IPv4 deixa o `::1` de fora, fazendo a checagem de SSRF negar a conexão do medidor (mesmo achado documentado no Caminho B). Não afrouxa a proteção. |
+| `SIMULATOR_HOSTS` | `localhost,127.0.0.1` | Endereços do simulador. Só conta de demonstração liga medidor a eles. |
 | `DEMO_BOOTSTRAP_ENABLED` | `true` | Recria os devices do simulador a cada despertar — sem isso o painel acorda sem dado ao vivo. |
 | `API_HOST` / `BROKER_HOST` | `127.0.0.1` | A API de controle e o broker do simulador nunca saem do container. |
 
@@ -271,9 +272,9 @@ Tudo numa única máquina, orquestrado via Docker Compose (`docker-compose.yml` 
 │     └── /*        → /srv (bind mount de frontend/dist, build local)│
 │                                                                    │
 │   backend:3333 (rede interna) ── /health monitorado pelo Kuma     │
-│   simulator:1883,4100 (rede interna, própria — ADR-0017)          │
-│     alcançável só por outros containers desta rede (backend);     │
-│     nenhum `ports:` publicado, sem alcance do host nem da internet │
+│   simulator:1883 (rede interna, própria, ADR-0017) ── backend     │
+│   simulator:4100 (painel e API, só 127.0.0.1 do host — túnel SSH) │
+│     MQTT sem porta publicada; nada alcançável pela internet       │
 │                                                                    │
 │   postgres:5432 (rede interna, sem porta publicada)                │
 │   uptime-kuma:3001 (só 127.0.0.1 do host — via túnel SSH)           │
@@ -412,9 +413,8 @@ sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=\"$(openssl rand -hex 32)\"|" 
 sed -i "s|^LUMITRACK_APP_PASSWORD=.*|LUMITRACK_APP_PASSWORD=\"$(openssl rand -hex 32)\"|" deploy/.env
 
 # Credenciais que o simulador de medidores usa para publicar leitura no
-# broker MQTT interno, e o token que o script de seed usa para criar os
-# devices via API do simulador — as três precisam bater nos dois arquivos
-# (backend nunca usa estas; só simulador e o script do passo 7).
+# broker MQTT interno, e o token que protege a API de controle dele. O usuário
+# e a senha do broker também são usados no seed da demo (passo 7.4).
 sed -i "s|^SIMULATOR_API_TOKEN=.*|SIMULATOR_API_TOKEN=\"$(openssl rand -hex 32)\"|" iot-simulator/server/.env
 sed -i "s|^BROKER_USERNAME=.*|BROKER_USERNAME=\"$(openssl rand -hex 16)\"|" iot-simulator/server/.env
 sed -i "s|^BROKER_PASSWORD=.*|BROKER_PASSWORD=\"$(openssl rand -hex 32)\"|" iot-simulator/server/.env
@@ -423,8 +423,8 @@ sed -i "s|^BROKER_PASSWORD=.*|BROKER_PASSWORD=\"$(openssl rand -hex 32)\"|" iot-
 # acima) — escutar só em 127.0.0.1 (o default do .env.example, pensado para
 # rodar fora de container) o deixaria alcançável só por ele mesmo, e o
 # backend nunca conseguiria falar com ele. 0.0.0.0 = escuta em todas as
-# interfaces DO CONTAINER; ainda não alcançável de fora, porque o
-# docker-compose.yml não publica `ports:` para este serviço.
+# interfaces DO CONTAINER; de fora da VPS continua inalcançável, porque o
+# docker-compose.yml publica só a porta 4100, e só no 127.0.0.1 do host.
 sed -i "s|^BROKER_HOST=.*|BROKER_HOST=0.0.0.0|" iot-simulator/server/.env
 sed -i "s|^API_HOST=.*|API_HOST=0.0.0.0|" iot-simulator/server/.env
 ```
@@ -446,7 +446,7 @@ Cada linha deve mostrar uma string longa e aleatória — nunca vazia, nunca igu
 - **MQTT cifrado:** o que está em `IOT_ALLOWED_HOSTS` conecta sem TLS, que é o caso do simulador. Um medidor com broker fora dessa lista conecta por `mqtts://`, em geral na porta 8883, com certificado válido. Se o broker usar uma autoridade certificadora própria, aponte `NODE_EXTRA_CA_CERTS` para o certificado dela ([ADR-0029](adr/0029-mqtt-com-tls-fora-da-rede-interna.md)).
 - `DEMO_LOGIN_ENABLED=true` em `backend/.env` — liga a rota `POST /api/auth/demo-login` no backend (os botões "entrar com conta de demonstração"). Sem isso `true`, a rota responde 404/403 mesmo que o frontend mostre o botão.
 - `REGISTRATION_ENABLED=false` em `backend/.env` — mantém o cadastro de novos usuários fechado. É a premissa que sustenta toda a análise de conformidade LGPD deste ambiente de demonstração (`09-conformidade-legal.md`) — **não mude para `true`** sem reler aquele documento primeiro.
-- `DEMO_BOOTSTRAP_ENABLED` — não precisa ser definida: o `docker-compose.yml` a liga para o simulador, e o valor do `compose` vence o do `iot-simulator/server/.env`. Com ela o simulador cria os 11 medidores a cada subida, inclusive depois de um reinício da máquina.
+- `DEMO_BOOTSTRAP_ENABLED` — não precisa ser definida: o `docker-compose.yml` a liga para o simulador, e o valor do `compose` vence o do `iot-simulator/server/.env`. Com ela o simulador cria os 11 medidores quando não há configuração gravada. O caminho do arquivo gravado (`SIMULATOR_STATE_FILE`) também vem do `docker-compose.yml`.
 - **Frontend — `VITE_DEMO_MODE=true` em `frontend/.env`:** controla se os botões de login de demonstração **aparecem na tela**, e é uma variável diferente das de cima em um jeito importante: ela é lida em **tempo de build**, não em tempo de execução. O Vite (a ferramenta que empacota o frontend) troca `import.meta.env.VITE_DEMO_MODE` pelo valor literal `"true"` ou `"false"` dentro do JavaScript já compilado — depois de rodar `npm run build` (passo 7), mudar o `.env` **não tem efeito nenhum** até você buildar de novo. É por isso que este arquivo precisa existir e estar correto **antes** do build do passo 7, diferente dos `.env` do backend/simulador, que são lidos toda vez que o container inicia.
 - `VITE_PRIVACY_CONTACT_EMAIL` em `frontend/.env` — endereço mostrado na Política de Privacidade e no rodapé como canal de contato do titular de dados (LGPD Art. 18). Pode ser um placeholder enquanto o projeto for só portfólio (ex.: `privacidade@<seu-dominio-real>`) — troque por um e-mail de fato monitorado antes de qualquer uso com titular real.
 - `DOMAIN` (`deploy/.env`) e `CORS_ORIGIN`/`FRONTEND_URL`/`PUBLIC_API_ORIGIN` (`backend/.env`) — só precisam do valor **real** a partir do passo 8. Se você ainda não comprou o domínio, deixe qualquer placeholder plausível por enquanto (ex.: `https://lumitrack.com.br`) — os passos 1 a 7 não dependem disso. Ver o checklist completo de todas as variáveis mais abaixo, "Checklist de `.env` de produção".
@@ -517,7 +517,7 @@ docker compose exec backend node -e "require('http').get('http://localhost:3333/
 
 Por que **sem** o Caddy ainda: o Caddy, ao subir, tenta imediatamente obter um certificado TLS (Let's Encrypt) para o `DOMAIN` configurado — se o domínio ainda não existir ou não estiver apontando para esta VPS, essa tentativa falha repetidamente e, em excesso, pode esbarrar no limite de tentativas do Let's Encrypt (rate limit, que fica bloqueado por horas). Se você já tem domínio configurado, pode pular direto para o passo 8 depois desta etapa.
 
-> **Nota (ADR-0017):** `backend` e `simulator` têm rede própria cada um — reiniciar um não afeta o alcance de rede do outro. **O `simulator` não persiste nada entre reinícios** (a lista de medidores dele fica só em memória, de propósito), e por isso a recria sozinho a cada subida. Reiniciar só o `backend` (ex.: passo 7.6, para reler configuração) não exige tocar no `simulator`.
+> **Nota (ADR-0017):** `backend` e `simulator` têm rede própria cada um — reiniciar um não afeta o alcance de rede do outro. **O `simulator` grava a configuração dele no volume `simulator_data`** ([ADR-0034](adr/0034-simulador-grava-configuracao-em-arquivo.md)) e a restaura a cada subida. Reiniciar só o `backend` (ex.: passo 7.6, para reler configuração) não exige tocar no `simulator`.
 
 **7.4 — Popular o catálogo e os dados de demonstração.**
 
@@ -531,10 +531,10 @@ A imagem não tem `npm`, por isso os comandos chamam `prisma` e `tsx` direto. Ne
 **7.5 — Conferir os 11 medidores simulados.**
 
 ```bash
-./deploy/seed-simulator-devices.sh
+docker compose logs simulator | grep -E "Bootstrap|Configuração"
 ```
 
-O simulador já cria, ao subir, os 11 dispositivos que a topologia de demonstração espera (6 residenciais + 5 comerciais/industriais, de `iot-simulator/server/src/simulation/demoBootstrap.ts`), ligados e publicando a cada segundo. Este script fala com a API de controle dele (não com o banco), cria só o que faltar e liga o que estiver desligado. Pode ser rodado quantas vezes for preciso.
+Sem configuração gravada, o simulador cria ao subir os 11 dispositivos que a topologia de demonstração espera (6 residenciais + 5 comerciais/industriais, de `iot-simulator/server/src/simulation/demoBootstrap.ts`), ligados e publicando a cada segundo. O log mostra `[Bootstrap] Rede de demonstração criada com 11 device(s) ligado(s)` na primeira vez e `[Configuração] ... device(s) restaurado(s)` nas seguintes.
 
 **7.6 — Fazer o backend "descobrir" os medidores recém-cadastrados.**
 
@@ -649,6 +649,24 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
 
 Consultar depois: `SELECT query, calls, mean_exec_time, total_exec_time FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;` — o método completo (massa sintética, `EXPLAIN`, contagem de query por requisição) está em `.agents/docs/{DATA}-baseline-desempenho.md`.
 
+### 10.1 Painel do simulador
+
+O próprio simulador entrega o painel, na porta 4100, publicada só no `127.0.0.1` da VPS. Abra o túnel a partir do **seu** computador:
+
+```bash
+ssh -f -N -L 4100:localhost:4100 <usuario>@<ip-da-vm>
+```
+
+Acesse `http://localhost:4100` e entre com o `SIMULATOR_API_TOKEN` do `iot-simulator/server/.env` da VPS. Para fechar o túnel: `pkill -f "ssh -f -N -L 4100"`.
+
+- **Use a mesma porta dos dois lados.** O simulador recusa pedido cujo endereço não seja `localhost:4100` ou `127.0.0.1:4100`. Se a 4100 já estiver ocupada no seu computador, por um simulador local por exemplo, pare o que a usa.
+- **A sessão dura 12 horas** e termina antes se você usar "Encerrar sessão" ou se o simulador reiniciar. O simulador continua enviando leituras nos três casos.
+- **Cinco tokens errados** bloqueiam novas tentativas por 15 minutos. Pelo túnel, todos os acessos contam como a mesma origem. Reiniciar o `simulator` zera o bloqueio.
+- **Use Chrome, Edge ou Firefox.** O cookie de sessão exige conexão segura, e o Safari não trata `http://localhost` como tal.
+- **Outros serviços em `localhost` recebem o cookie**, porque o navegador não separa cookie por porta. O simulador recusa pedidos vindos das páginas deles. Encerre a sessão se for rodar no seu computador algo em que não confia.
+
+A demonstração no Render não tem painel.
+
 ### 11. Verificação ponta a ponta
 
 - [ ] Login com conta de demonstração funciona (`POST /api/auth/demo-login`).
@@ -656,6 +674,8 @@ Consultar depois: `SELECT query, calls, mean_exec_time, total_exec_time FROM pg_
 - [ ] Provocar uma anomalia num device do simulador dispara alerta e notificação.
 - [ ] Nenhuma conexão de saída bloqueada pelo guard de SSRF.
 - [ ] `psql` a partir de fora da VM é recusado.
+- [ ] De fora da VM, sem túnel, as portas 4100 e 1883 não respondem (`nc -vz -w 5 <ip-da-vm> 4100` e o mesmo com 1883).
+- [ ] Pelo túnel, o painel do simulador abre, pede o token e mostra os medidores.
 - [ ] Certificado TLS válido, `http://` redireciona para `https://`.
 - [ ] `Host` forjado (`curl -H "Host: evil.example.com" https://<seu-dominio-real>/...`) não chega a processar nada. **Atenção ao status esperado:** atrás do Caddy, quem barra primeiro é o próprio Caddy, não o backend — a resposta observada é `200` com corpo **vazio** (nenhum header de aplicação, `content-length: 0`), porque o Caddyfile só tem uma rota, para o host configurado em `DOMAIN`; um `Host` diferente não bate com rota nenhuma e o Caddy nunca chega a repassar a requisição para o backend. A checagem própria do backend (`shared/security/httpsRedirect.ts`, que responderia 400) existe como segunda camada, mas nesta topologia o Caddy sempre intercepta antes — o importante é confirmar que **nenhum dado da aplicação é devolvido**, não o código de status exato.
 - [ ] **Documentos legais refletem os dois ambientes que existem de fato:** `frontend/src/legal/privacy-policy.md` § 4 distingue produção (Brasil, sem operador) de staging (Render+Neon, EUA, exposição limitada aos registros de acesso) — não declara mais "exclusivamente no Brasil" para o produto inteiro, porque o staging continua existindo. Mesma lógica em `.agents/docs/ROPA.md` (tabela de operadores rotulada por ambiente) e `.agents/context/09-conformidade-legal.md`. Se `CURRENT_CONSENT_VERSION` (`backend/src/shared/legal/consentVersion.ts`) mudar, precisa estar **em sincronia** com a versão declarada no cabeçalho da Política — se divergirem, o usuário aceita um texto e o sistema grava outro.
@@ -702,11 +722,14 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | `REGISTRATION_ENABLED` | `backend/.env` | `false` enquanto for demonstração | Default do código já é `false` (fail-closed, ADR-0014). Ao abrir para usuários reais — não planejado —, este caminho é o pré-requisito. |
 | `DEMO_LOGIN_ENABLED` | `backend/.env` | `true` | Mantém o botão de demo funcional com o cadastro fechado. |
 | `IOT_ALLOWED_HOSTS` | `backend/.env` | `simulator` | O simulador tem rede própria nesta topologia (ADR-0017), alcançável pelo hostname do serviço Docker. `simulator` casa por comparação textual de hostname, antes de qualquer resolução de DNS — não precisa da dobra IPv4/IPv6 que o antigo caso `localhost` exigia. |
+| `SIMULATOR_HOSTS` | `docker-compose.yml` | `simulator` | Endereços do simulador. Só conta de demonstração liga medidor a eles, e o backend não sobe em produção com `SIMULATOR_ALLOW_REGULAR_ACCOUNTS=true`. |
 | `DEMO_METER_HOST` | `backend/.env` | `simulator` | Lido só pelo seed da demo (passo 7.4) — grava esse hostname no `host` dos 11 medidores de demonstração. Deve bater com `IOT_ALLOWED_HOSTS` acima. |
 | `SMTP_*` | `backend/.env` | Sandbox, salvo se contratar provedor | Sem provedor, "esqueci minha senha" não é funcional. Contratar um cria um **operador** (DPA no ROPA). |
 | `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | `iot-simulator/server/.env` | Valores novos gerados | Devem bater com `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD` do `db:seed:demo`. |
-| `BROKER_HOST`, `API_HOST` | `iot-simulator/server/.env` | `0.0.0.0` | O simulador tem rede própria (ADR-0017) — `127.0.0.1` (default do `.env.example`, pensado para rodar fora de container) escutaria só dentro do próprio container do simulador, inalcançável pelo `backend`. `0.0.0.0` escuta em todas as interfaces do container; ainda não alcançável de fora, pois nenhum `ports:` é publicado para este serviço. |
-| `DEMO_BOOTSTRAP_ENABLED` | `docker-compose.yml` | `true` | O simulador recria os 11 medidores a cada subida; sem isso, um reinício para a ingestão sem erro nenhum. O valor do `compose` vence o do `iot-simulator/server/.env`. |
+| `BROKER_HOST`, `API_HOST` | `iot-simulator/server/.env` | `0.0.0.0` | O simulador tem rede própria (ADR-0017) — `127.0.0.1` (default do `.env.example`, pensado para rodar fora de container) escutaria só dentro do próprio container do simulador, inalcançável pelo `backend`. `0.0.0.0` escuta em todas as interfaces do container; de fora da VPS continua inalcançável, porque só a porta 4100 é publicada, e apenas no `127.0.0.1` do host. |
+| `CORS_ORIGIN` | `docker-compose.yml` | `http://localhost:4100` | Endereço do painel pelo túnel SSH (passo 10.1). O valor do `compose` vence o do `iot-simulator/server/.env`. |
+| `DEMO_BOOTSTRAP_ENABLED` | `docker-compose.yml` | `true` | Sem configuração gravada, o simulador cria os 11 medidores; sem isso, o primeiro boot sobe vazio. O valor do `compose` vence o do `iot-simulator/server/.env`. |
+| `SIMULATOR_STATE_FILE` | `docker-compose.yml` | `/app/data/state.json` | Onde o simulador grava redes, medidores e parâmetros, no volume `simulator_data`. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `deploy/.env` | Valores novos gerados | Usuário administrativo — só para migração (passo 7), nunca para `DATABASE_URL` do backend. |
 | `LUMITRACK_APP_PASSWORD` | `deploy/.env` | Valor novo gerado, distinto de `POSTGRES_PASSWORD` | Senha do papel de runtime sem DDL. Deve bater com o `DATABASE_URL` acima. |
 | `DOMAIN` | `deploy/.env` | Domínio real | Repassado ao Caddy para o certificado Let's Encrypt. **Lido pelo próprio `docker compose` para substituir `${DOMAIN}` no `docker-compose.yml`** — por isso os comandos que sobem o Caddy no passo 8 precisam da flag `--env-file deploy/.env`, sem a qual o Caddy sobe sem domínio nenhum (ver explicação no passo 8). |
@@ -772,9 +795,26 @@ Vale para o Caminho B, a cada merge de `staging` em `main` (o equivalente do Cam
 1. **Mescle o PR de promoção com "Create a merge commit"**, nunca com squash: o squash recria a divergência entre `main` e `staging` na promoção seguinte. Se algum hotfix entrou direto em `main`, faça o back-merge de `main` em `staging` antes de promover.
 2. **Backup e migrações antes do código (opcional, mas recomendado quando o lote tem muitas migrações).** `sudo -u lumitrack ./deploy/backup-postgres.sh`, depois aplique as migrações pendentes com o usuário administrativo do banco (a mesma chamada do passo 7.1). Migração aditiva convive com o backend antigo; o `update-production.sh` repete a aplicação como no-op.
 3. **Uma vez, na primeira promoção com as imagens sem `npm`,** atualize a árvore antes, como o usuário de serviço: `sudo -u lumitrack git pull --ff-only origin main`. Antes do `pull`, confira se `deploy/.last-deployed-sha` existe. Se não existir, grave nele o commit que está no ar, com `sudo -u lumitrack sh -c 'git rev-parse HEAD > deploy/.last-deployed-sha'`; sem o arquivo, o script toma o commit já atualizado como entregue e termina sem publicar nada. O script atualiza o repositório no meio da própria execução e o bash segue com a versão antiga, que ainda chama `npm run` para migrar. Sem este passo, a primeira execução para na migração, com os contêineres antigos no ar, e rodar de novo conclui.
-4. **Rode o script de atualização**, como o usuário de serviço: `sudo -u lumitrack ./deploy/update-production.sh`. Ele exige a branch `main` e um fast-forward, reconstrói o que mudou, recria o Caddy quando o `Caddyfile` ou o frontend mudam (garantindo a leitura dos arquivos pelo Caddy) e recria os medidores do simulador sempre que o contêiner dele é recriado.
+4. **Rode o script de atualização**, como o usuário de serviço: `sudo -u lumitrack ./deploy/update-production.sh`. Ele exige a branch `main` e um fast-forward, reconstrói o que mudou, recria o Caddy quando o `Caddyfile` ou o frontend mudam (garantindo a leitura dos arquivos pelo Caddy) e espera o simulador responder quando o contêiner dele é recriado.
 5. **Catálogos novos não chegam sozinhos.** O script **não** roda o seed. Se a promoção trouxe tabelas de catálogo (tarifas do Grupo A e da Tarifa Branca, PLD, janela de ponta das distribuidoras), rode uma vez: `docker compose --env-file deploy/.env exec --user root backend prisma db seed`. É idempotente (`upsert`), **mas regrava a bandeira tarifária vigente como verde**; confira a bandeira depois, ou aguarde o ciclo seguinte da sincronização com a ANEEL. Sem o catálogo, as contas do Grupo A, da Tarifa Branca e a comparação ACR × ACL falham fechado.
 6. **Verifique:** `docker compose --env-file deploy/.env ps` com tudo saudável, `/health` em 200, login de demonstração, uma leitura recente no Painel e `docker compose logs backend --tail 15 | grep Conectado` com as 11 linhas dos medidores.
+
+### Alertas de demonstração só acima da faixa
+
+Uma vez, na promoção que cria a coluna `onlyAbove` dos alertas: os alertas que já existem nas duas contas de demonstração continuam nos dois lados até este script rodar. Ele não apaga episódios e pode ser repetido. O backend guarda os alertas em memória, por isso o reinício.
+
+```bash
+docker compose --env-file deploy/.env exec --user root backend tsx prisma/seed-demo/mark-alerts-only-above.ts
+docker compose --env-file deploy/.env restart backend
+```
+
+### Configuração do simulador
+
+Redes, medidores e parâmetros criados ou alterados no simulador ficam no volume `simulator_data` e sobrevivem a deploy e reinício. O volume não entra no backup do PostgreSQL: `docker compose down -v` o apaga, e o simulador volta aos 11 medidores padrão. Falha de gravação aparece no log e no campo `persistence` do `/health` do simulador, que continua respondendo 200.
+
+Com a programação de cargas, o arquivo passa ao formato 2. O simulador converte o anterior ao subir e dá aos medidores de demonstração a programação inicial, o que reduz bastante o consumo deles: cargas ligadas o dia inteiro passam a ter horários. Voltar a uma versão antiga do simulador não lê o formato 2: ela renomeia o arquivo e recria a demonstração.
+
+Na primeira promoção com o volume, o que existia só em memória se perde e a demonstração nasce do padrão. Depois dela, reinicie a máquina e anote a hora da última leitura dos 11 medidores (a consulta está em [SEGURANCA-VPS.md](SEGURANCA-VPS.md)): eles devem voltar em até 3 minutos, sem comando.
 
 ### Limites e privilégios dos contêineres
 
@@ -830,7 +870,7 @@ docker compose exec backend sh       # shell dentro do container, se precisar de
 
 - **Causa mais provável (topologia ADR-0017): `BROKER_HOST`/`API_HOST` do simulador ainda em `127.0.0.1`, ou `DEMO_METER_HOST`/`IOT_ALLOWED_HOSTS` ainda em `localhost`** — o simulador tem rede própria, e qualquer um desses quatro valores "de dev" faz o backend não alcançar o broker, mesmo com os dois containers "up".
 - **Diagnóstico:** veja os logs do backend logo após ele subir: `docker compose logs backend --since 5m | grep -iE "mqtt|conectad|falha"`. Se aparecer `"Falha ao conectar"` com `ECONNREFUSED` para os medidores, confira nesta ordem: `docker exec lumitrack-simulator-1 printenv BROKER_HOST API_HOST` (esperado `0.0.0.0` nos dois), depois `grep -E "^(DEMO_METER_HOST|IOT_ALLOWED_HOSTS)=" backend/.env` (esperado `simulator` nos dois).
-- **Correção:** ajuste o(s) valor(es) errado(s) e reinicie só o serviço afetado (`docker compose up -d --force-recreate backend` e/ou `simulator`, conforme o arquivo `.env` corrigido) (o `simulator` recria os medidores ao subir). Confirme com `docker compose logs backend --tail 15 | grep Conectado` — devem aparecer 11 linhas.
+- **Correção:** ajuste o(s) valor(es) errado(s) e reinicie só o serviço afetado (`docker compose up -d --force-recreate backend` e/ou `simulator`, conforme o arquivo `.env` corrigido) (o `simulator` restaura os medidores ao subir). Confirme com `docker compose logs backend --tail 15 | grep Conectado` — devem aparecer 11 linhas.
 
 **O Caddy sobe, mas o certificado nunca é emitido / o site responde sem HTTPS.**
 

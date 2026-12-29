@@ -13,7 +13,7 @@ interface AlertTableProps {
 /**
  * Tabela de alertas — inbox global em /alertas, conforme `isAlerts` de
  * `LumiTrack Home.dc.html`. Colunas: Nome | Alvo | Referência | Tolerância |
- * Status | Habilitado | Ações. Primeiro uso real da classe `.table` do
+ * Quando avisa | Status | Habilitado | Ações. Primeiro uso real da classe `.table` do
  * Industry (`industry.css`) — antes só existia no CSS, nunca em JSX.
  */
 export const AlertTable = ({ alerts, onEdit }: AlertTableProps) => (
@@ -30,7 +30,7 @@ export const AlertTable = ({ alerts, onEdit }: AlertTableProps) => (
         </div>
 
         <div className="overflow-x-auto">
-            <table className="table min-w-[760px]" data-testid="alert-table">
+            <table className="table min-w-[880px]" data-testid="alert-table">
                 <thead>
                     <tr>
                         <th scope="col">Nome</th>
@@ -41,6 +41,7 @@ export const AlertTable = ({ alerts, onEdit }: AlertTableProps) => (
                         <th scope="col" className="text-right">
                             Tolerância
                         </th>
+                        <th scope="col">Quando avisa</th>
                         <th scope="col">Status</th>
                         <th scope="col">Habilitado</th>
                         <th scope="col" className="text-right">
@@ -79,8 +80,9 @@ const Row = ({ alert, onEdit }: RowProps) => (
             {formatReferencePowerKw(alert.referencePowerKw)}
         </td>
         <td className={cn("text-right", "font-features-['tnum'_1]")}>
-            {formatTolerancePercent(alert.tolerancePercent)}
+            {formatTolerancePercent(alert.tolerancePercent, alert.onlyAbove)}
         </td>
+        <td>{alert.onlyAbove ? "Só acima" : "Acima ou abaixo"}</td>
         <td>
             <AlertStatusBadge alert={alert} />
         </td>

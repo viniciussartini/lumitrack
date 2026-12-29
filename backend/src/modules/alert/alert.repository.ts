@@ -107,6 +107,7 @@ export class AlertRepository {
                 name: data.name,
                 referencePowerKw: data.referencePowerKw,
                 tolerancePercent: data.tolerancePercent,
+                onlyAbove: data.onlyAbove ?? false,
                 enabled: data.enabled ?? true,
             },
         })

@@ -1,26 +1,16 @@
-import { Router, type RequestHandler, type Response } from "express"
-import { createStreamTickets, type StreamTickets } from "@/api/streamTickets.js"
-import { UnauthorizedError } from "@/shared/errors.js"
+import { Router, type Response } from "express"
+import type { SessionStore } from "@/api/session/sessionStore.js"
 import type { SimulationStore } from "@/simulation/store.js"
 
-const KEEP_ALIVE_INTERVAL_MS = 30_000
+// Um evento, e não um comentário, para o painel perceber a queda mesmo quando
+// um proxy no meio mantém a conexão aberta.
+const PING_INTERVAL_MS = 5_000
 
-function requireTicket(tickets: StreamTickets): RequestHandler {
-    return (req, _res, next) => {
-        const { ticket } = req.query
-        if (typeof ticket !== "string" || !tickets.consume(ticket)) {
-            next(new UnauthorizedError("Ticket de stream ausente, usado ou expirado"))
-            return
-        }
-        next()
-    }
-}
-
-// POST /api/status/ticket (token de API) emite o ticket que abre
 // GET /api/status/stream — SSE, replicando o padrão de
 // backend/src/modules/iot/iot-stream.routes.ts. Reenvia o snapshot completo a
-// cada mudança, não um diff.
-export function statusRoutes(store: SimulationStore, authenticate: RequestHandler): Router {
+// cada mudança, não um diff. Aberto por uma sessão do painel, fecha junto com
+// ela.
+export function statusRoutes(store: SimulationStore, sessions: SessionStore): Router {
     const router = Router()
 
     // Compartilhado entre TODAS as conexões (não um listener por cliente,
@@ -50,13 +40,7 @@ export function statusRoutes(store: SimulationStore, authenticate: RequestHandle
 
     store.on("changed", broadcastSnapshot)
 
-    const tickets = createStreamTickets()
-
-    router.post("/ticket", authenticate, (_req, res) => {
-        res.status(201).json({ ticket: tickets.issue() })
-    })
-
-    router.get("/stream", requireTicket(tickets), (req, res) => {
+    router.get("/stream", (_req, res) => {
         res.setHeader("Content-Type", "text/event-stream")
         res.setHeader("Cache-Control", "no-cache")
         res.setHeader("Connection", "keep-alive")
@@ -69,13 +53,26 @@ export function statusRoutes(store: SimulationStore, authenticate: RequestHandle
         res.write(`event: snapshot\ndata: ${JSON.stringify(store.snapshot())}\n\n`)
         clients.add(res)
 
-        const keepAlive = setInterval(() => {
-            res.write(": keep-alive\n\n")
-        }, KEEP_ALIVE_INTERVAL_MS)
+        const ping = setInterval(() => {
+            res.write("event: ping\ndata: {}\n\n")
+        }, PING_INTERVAL_MS)
 
-        req.on("close", () => {
+        function release(): void {
             clients.delete(res)
-            clearInterval(keepAlive)
+            clearInterval(ping)
+        }
+
+        const sessionId = res.locals.sessionId as string | undefined
+        const unwatch = sessionId
+            ? sessions.onEnd(sessionId, () => {
+                  release()
+                  res.end()
+              })
+            : undefined
+
+        res.on("close", () => {
+            release()
+            unwatch?.()
         })
     })
 

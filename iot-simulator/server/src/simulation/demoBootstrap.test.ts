@@ -8,6 +8,7 @@ import {
     bootstrapDemoDevices,
     startDemoDevices,
 } from "@/simulation/demoBootstrap.js"
+import { scheduleSchema } from "@/simulation/schedule/scheduleSchema.js"
 
 function createFakePublisher(): InternalPublisher & {
     publish: ReturnType<typeof vi.fn<(topic: string, payload: unknown) => void>>
@@ -45,6 +46,20 @@ describe("bootstrapDemoDevices", () => {
 
             expect(device, `device do tópico ${spec.topic} não foi criado`).toBeDefined()
             expect(device!.params).toEqual(spec.params)
+        }
+    })
+
+    it("entrega a demonstração com a programação inicial e os gerais somando", () => {
+        const store = new SimulationStore()
+        bootstrapDemoDevices(store)
+
+        const devices = store.snapshot()[0]!.devices
+        const generals = devices.filter((device) => device.aggregate !== null)
+
+        expect(generals.map(({ aggregate }) => aggregate!.baseLoadW)).toEqual([150, 600])
+        expect(generals.map(({ aggregate }) => aggregate!.sourceIds.length)).toEqual([5, 4])
+        for (const device of devices.filter((candidate) => !candidate.aggregate)) {
+            expect(scheduleSchema.parse(device.schedule).mode, device.topic).toBe("scheduled")
         }
     })
 

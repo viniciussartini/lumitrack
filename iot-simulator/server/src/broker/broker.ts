@@ -19,7 +19,7 @@ export interface BrokerCredentials {
     password: string
 }
 
-// Compara em tempo constante, mesmo padrão de api/middlewares/apiToken.ts.
+// Compara em tempo constante, mesmo padrão de api/session/tokenGuard.ts.
 function bufferEquals(a: Buffer, b: Buffer): boolean {
     return a.length === b.length && timingSafeEqual(a, b)
 }

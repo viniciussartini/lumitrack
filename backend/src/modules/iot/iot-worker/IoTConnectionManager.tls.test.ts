@@ -44,6 +44,7 @@ describe("IoTConnectionManager — cifra da conexão MQTT", () => {
 
             await manager.start({
                 meterId: "meter-tls",
+                demoAccount: true,
                 protocol: "MQTT",
                 host: "broker.example",
                 port: 8883,

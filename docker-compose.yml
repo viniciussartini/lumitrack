@@ -5,8 +5,9 @@
 # Variáveis deste arquivo (${...}) vêm de deploy/.env (copiar de deploy/.env.example).
 # Os serviços de aplicação (backend, simulator) usam seus próprios .env
 # (backend/.env, iot-simulator/server/.env — copiados dos respectivos
-# .env.example) via env_file, sem variáveis inline aqui. Única exceção:
-# DEMO_BOOTSTRAP_ENABLED no simulador, fixada para não depender do servidor.
+# .env.example) via env_file, sem variáveis inline aqui. Exceções:
+# DEMO_BOOTSTRAP_ENABLED e SIMULATOR_STATE_FILE no simulador, fixadas para não
+# depender do servidor.
 
 services:
   postgres:
@@ -82,6 +83,10 @@ services:
     cpus: ${BACKEND_CPUS:-0}
     env_file:
       - backend/.env
+    # Só as contas de demonstração ligam medidor ao simulador, que nesta
+    # topologia atende pelo nome do serviço. `environment` vence o `env_file`.
+    environment:
+      SIMULATOR_HOSTS: simulator
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,11 +106,23 @@ services:
     restart: unless-stopped
     env_file:
       - iot-simulator/server/.env
-    # A rede e os medidores vivem só em memória: sem criá-los na subida, um
-    # reinício para a ingestão sem nenhum erro. `environment` vence o
-    # `env_file`, então vale mesmo onde o arquivo ainda diz `false`.
+    # A configuração fica no volume `simulator_data` (ADR-0034). O bootstrap age
+    # só sem arquivo gravado, no primeiro boot ou depois de perder o volume.
+    # `environment` vence o `env_file`, então vale mesmo onde o arquivo ainda
+    # diz outra coisa.
     environment:
       DEMO_BOOTSTRAP_ENABLED: "true"
+      SIMULATOR_STATE_FILE: /app/data/state.json
+      # O painel é aberto pelo túnel SSH. O padrão dessa variável é o servidor
+      # de desenvolvimento da interface, que não existe aqui.
+      CORS_ORIGIN: http://localhost:4100
+    ports:
+      # API e painel só no loopback do HOST, como o Uptime Kuma: o acesso é por
+      # túnel SSH, na mesma porta dos dois lados (ver DEPLOY.md). O broker MQTT
+      # não tem porta publicada.
+      - "127.0.0.1:4100:4100"
+    volumes:
+      - simulator_data:/app/data
     # Roda sempre como `node` e escuta só em portas acima de 1024 (1883 e
     # 4100): não precisa de nenhuma capability nem de ganhar privilégio.
     security_opt:
@@ -117,15 +134,13 @@ services:
     # Rede própria (a mesma `lumitrack_default` dos demais serviços, por
     # padrão do compose) — não mais `network_mode: "service:backend"` (ver
     # ADR-0017, que revisa a decisão de co-localização de rede da ADR-0008).
-    # Sem `network_mode` compartilhado, `backend` alcança a API (4100) e o
-    # broker MQTT (1883) do simulador via DNS interno do compose, no
-    # hostname do serviço: `simulator:4100`/`simulator:1883` — exige
+    # Sem `network_mode` compartilhado, `backend` alcança o broker MQTT do
+    # simulador via DNS interno do compose, em `simulator:1883` — exige
     # `BROKER_HOST=0.0.0.0`/`API_HOST=0.0.0.0` no `iot-simulator/server/.env`
-    # de produção (o container escuta em todas as interfaces DELE; o que
-    # continua fechado é a ausência de `ports:` aqui, que impede qualquer
-    # alcance do host ou da internet — só outros containers desta rede
-    # interna chegam nele). Sem `depends_on: backend`: as duas conexões são
-    # independentes agora, e reiniciar uma não derruba a rede da outra.
+    # de produção (o container escuta em todas as interfaces DELE). Fora da
+    # rede interna só existe a porta 4100 no loopback do host, e a API recusa
+    # pedido endereçado a outro nome que não o local. Sem `depends_on: backend`:
+    # reiniciar um não derruba a rede do outro.
 
   caddy:
     image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
@@ -181,3 +196,4 @@ volumes:
   caddy_data:
   caddy_config:
   kuma_data:
+  simulator_data:

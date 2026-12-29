@@ -101,3 +101,43 @@ describe("networksRoutes", () => {
         expect(listRes.body).toHaveLength(1)
     })
 })
+
+describe("tópico do medidor", () => {
+    async function createTwoMeters() {
+        const { app, store } = createTestApp()
+        const network = store.createNetwork("Casa")
+        const other = store.createNetwork("Oficina")
+        const meter = store.createDevice(network.id, { name: "Geral", topic: "casa/geral" })!
+        const create = (topic: string) =>
+            authed(request(app).post(`/api/networks/${other.id}/devices`)).send({
+                name: "Novo",
+                topic,
+            })
+        const rename = (id: string, topic: string) =>
+            authed(request(app).patch(`/api/devices/${id}`)).send({ topic })
+        return { store, meter, create, rename }
+    }
+
+    it.each(["casa/#", "casa/+", "casa geral", " casa"])("recusa %j", async (topic) => {
+        const { meter, create, rename } = await createTwoMeters()
+
+        await create(topic).expect(422)
+        await rename(meter.id, topic).expect(422)
+    })
+
+    it("recusa o que já está em uso e diz qual medidor o usa", async () => {
+        const { create, rename } = await createTwoMeters()
+
+        const created = await create("casa/geral").expect(422)
+        const second = await create("oficina/geral").expect(201)
+        await rename(second.body.id as string, "casa/geral").expect(422)
+
+        expect(created.body.message).toContain('"Geral"')
+    })
+
+    it("aceita manter o próprio tópico na edição", async () => {
+        const { meter, rename } = await createTwoMeters()
+
+        await rename(meter.id, "casa/geral").expect(200)
+    })
+})

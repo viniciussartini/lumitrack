@@ -1,6 +1,6 @@
 import type { SimulationStore } from "@/simulation/store.js"
 import type { InternalPublisher } from "@/mqtt/internalPublisher.js"
-import { generateSample } from "@/simulation/signalGenerator.js"
+import { LoadSampler } from "@/simulation/loadSampler.js"
 
 const TICK_INTERVAL_MS = 1000
 
@@ -10,17 +10,18 @@ const TICK_INTERVAL_MS = 1000
  */
 export class DeviceRunner {
     private timer: NodeJS.Timeout | null = null
-    private tickIndex = 0
 
     /**
      * @param deviceId Id do device simulado por este runner.
      * @param store Store da simulação (leitura do device, gravação da amostra).
      * @param publisher Cliente MQTT usado para publicar cada amostra.
+     * @param sampler Gerador das amostras, o mesmo para todos os runners.
      */
     constructor(
         private readonly deviceId: string,
         private readonly store: SimulationStore,
         private readonly publisher: InternalPublisher,
+        private readonly sampler: LoadSampler = new LoadSampler(store),
     ) {}
 
     /** Inicia o tick periódico, se ainda não estiver rodando. */
@@ -52,7 +53,7 @@ export class DeviceRunner {
             return
         }
 
-        const sample = generateSample(device.params, device.anomaly, this.tickIndex++)
+        const sample = this.sampler.sampleAt(device, Date.now())
         this.publisher.publish(device.topic, {
             ...sample,
             deviceTimestamp: new Date().toISOString(),

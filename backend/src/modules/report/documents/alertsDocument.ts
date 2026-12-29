@@ -10,12 +10,20 @@ export interface AlertEpisode {
     alertName: string
     referencePowerKw: number
     tolerancePercent: number
+    onlyAbove: boolean
     startedAt: Date
     endedAt: Date
     durationSeconds: number
     minPowerW: number
     avgPowerW: number
     maxPowerW: number
+}
+
+// Com o alerta só acima, a margem vale apenas para cima.
+function formatRange({ referencePowerKw, tolerancePercent, onlyAbove }: AlertEpisode): string {
+    const reference = `${formatNumber(referencePowerKw, 2)} kW`
+    const tolerance = `${formatNumber(tolerancePercent, 1)}%`
+    return onlyAbove ? `${reference} + ${tolerance} (só acima)` : `${reference} ± ${tolerance}`
 }
 
 /**
@@ -56,7 +64,7 @@ export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]):
                 ],
                 rows: episodes.map((episode) => [
                     episode.alertName,
-                    `${formatNumber(episode.referencePowerKw, 2)} kW ± ${formatNumber(episode.tolerancePercent, 1)}%`,
+                    formatRange(episode),
                     formatInstantDateTime(episode.startedAt),
                     formatInstantDateTime(episode.endedAt),
                     formatDuration(episode.durationSeconds),

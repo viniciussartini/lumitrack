@@ -3,7 +3,8 @@ import { paginationQuerySchema } from "@/shared/pagination.js"
 
 // Alerta por faixa de potência — dispara quando a potência ativa do
 // medidor sai de [referencePowerKw×1000×(1−tolerancePercent/100),
-// referencePowerKw×1000×(1+tolerancePercent/100)]. `meterId` só é informado
+// referencePowerKw×1000×(1+tolerancePercent/100)], ou, com `onlyAbove`, só
+// quando passa do limite superior. `meterId` só é informado
 // na criação — trocar o medidor de um alerta não é permitido (mesmo padrão
 // de imutabilidade de alvo usado em `meter`).
 
@@ -21,6 +22,8 @@ export const createAlertSchema = z.object({
         .min(0, { message: "tolerancePercent não pode ser negativo" })
         .max(100, { message: "tolerancePercent não pode ultrapassar 100" }),
 
+    onlyAbove: z.boolean({ error: "onlyAbove deve ser booleano" }).optional(),
+
     enabled: z.boolean().optional(),
 })
 
@@ -37,6 +40,8 @@ export const updateAlertSchema = z.object({
         .min(0, { message: "tolerancePercent não pode ser negativo" })
         .max(100, { message: "tolerancePercent não pode ultrapassar 100" })
         .optional(),
+
+    onlyAbove: z.boolean({ error: "onlyAbove deve ser booleano" }).optional(),
 
     enabled: z.boolean().optional(),
 })

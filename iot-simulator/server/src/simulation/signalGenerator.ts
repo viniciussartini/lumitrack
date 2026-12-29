@@ -106,12 +106,14 @@ interface AggregateSample {
  * @param params Parâmetros nominais do device.
  * @param anomaly Estado de anomalia ativa.
  * @param tickIndex Índice do tick atual.
+ * @param loadOn Se a carga está ligada.
  * @returns As grandezas agregadas do tick.
  */
 function generateAggregate(
     params: DeviceParams,
     anomaly: AnomalyState,
     tickIndex: number,
+    loadOn: boolean,
 ): AggregateSample {
     const wave =
         Math.sin((tickIndex / SIGNAL_PERIOD_TICKS) * 2 * Math.PI) * SIGNAL_AMPLITUDE_FRACTION
@@ -119,7 +121,7 @@ function generateAggregate(
 
     const targetPowerW = params.nominalPowerW * (1 + wave) * anomalyMultiplier
     const powerNoise = gaussianNoise(params.nominalPowerW * (params.noiseAmplitudePercent / 100))
-    const powerW = Math.max(0, targetPowerW + powerNoise)
+    const powerW = loadOn ? Math.max(0, targetPowerW + powerNoise) : 0
 
     const voltageSag = anomaly.active ? 1 - ANOMALY_VOLTAGE_SAG_FRACTION : 1
     const voltage = Math.max(
@@ -127,9 +129,10 @@ function generateAggregate(
         params.nominalVoltage * voltageSag + gaussianNoise(params.nominalVoltage * 0.005),
     )
 
+    // Com a carga desligada, o medidor informa o fator de potência nominal.
     const powerFactor = Math.min(
         1,
-        Math.max(MIN_POWER_FACTOR, params.powerFactorBase + gaussianNoise(0.01)),
+        Math.max(MIN_POWER_FACTOR, params.powerFactorBase + (loadOn ? gaussianNoise(0.01) : 0)),
     )
     const current = powerW / (voltage * powerFactor)
     const apparentPowerVa = powerW / powerFactor
@@ -169,6 +172,8 @@ function generatePhaseTriplets(
     powerW: number,
     powerFactor: number,
 ): PhaseTriplets {
+    // Sem carga não há corrente nem a distorção dela.
+    const loaded = powerW > 0
     const voltagePhases = clampTriplet(
         gaussianTriplet(voltage, voltage * PHASE_VOLTAGE_UNBALANCE_STD_DEV_FRACTION),
         MIN_VOLTAGE,
@@ -184,17 +189,19 @@ function generatePhaseTriplets(
         powerW,
     )
     const powerFactorPhases = clampTriplet(
-        gaussianTriplet(powerFactor, PHASE_POWER_FACTOR_NOISE_STD_DEV),
+        gaussianTriplet(powerFactor, loaded ? PHASE_POWER_FACTOR_NOISE_STD_DEV : 0),
         MIN_POWER_FACTOR,
     ).map((pf) => Math.min(1, pf)) as [number, number, number]
     const thdVoltagePhases = clampTriplet(
         gaussianTriplet(THD_VOLTAGE_BASE_PERCENT, THD_VOLTAGE_NOISE_STD_DEV_PERCENT),
         0,
     )
-    const thdCurrentPhases = clampTriplet(
-        gaussianTriplet(THD_CURRENT_BASE_PERCENT, THD_CURRENT_NOISE_STD_DEV_PERCENT),
-        0,
-    )
+    const thdCurrentPhases: [number, number, number] = loaded
+        ? clampTriplet(
+              gaussianTriplet(THD_CURRENT_BASE_PERCENT, THD_CURRENT_NOISE_STD_DEV_PERCENT),
+              0,
+          )
+        : [0, 0, 0]
 
     const [voltageA, voltageB, voltageC] = voltagePhases
     const [powerA, powerB, powerC] = activePowerPhases
@@ -215,26 +222,8 @@ function generatePhaseTriplets(
     }
 }
 
-/**
- * Gera uma amostra elétrica sintética para um tick: senoide de período
- * longo + ruído gaussiano por grandeza, com clamps mínimos de tensão e
- * fator de potência para nunca produzir corrente `Infinity`/`NaN`. Inclui as
- * grandezas por fase do ADR-0022 — um dispositivo simulado sempre reporta o
- * conjunto completo (ao contrário de um medidor real, que pode não medir
- * todas), já que o objetivo aqui é validar o pipeline e a UI de ponta a
- * ponta.
- *
- * @param params Parâmetros nominais do device (tensão, potência, ruído).
- * @param anomaly Estado de anomalia ativa (multiplica potência, afunda tensão).
- * @param tickIndex Índice do tick atual — alimenta a fase da senoide.
- * @returns A amostra completa, agregada e por fase.
- */
-export function generateSample(
-    params: DeviceParams,
-    anomaly: AnomalyState,
-    tickIndex: number,
-): ElectricalSample {
-    const aggregate = generateAggregate(params, anomaly, tickIndex)
+// Acrescenta as grandezas por fase e arredonda como um medidor informaria.
+function toSample(aggregate: AggregateSample): ElectricalSample {
     const phases = generatePhaseTriplets(aggregate.voltage, aggregate.powerW, aggregate.powerFactor)
 
     return {
@@ -264,4 +253,65 @@ export function generateSample(
         thdCurrentPhaseB: round(phases.thdCurrent[1], 2),
         thdCurrentPhaseC: round(phases.thdCurrent[2], 2),
     }
+}
+
+/**
+ * Gera uma amostra elétrica sintética para um tick: senoide de período
+ * longo + ruído gaussiano por grandeza, com clamps mínimos de tensão e
+ * fator de potência para nunca produzir corrente `Infinity`/`NaN`. Inclui as
+ * grandezas por fase do ADR-0022 — um dispositivo simulado sempre reporta o
+ * conjunto completo (ao contrário de um medidor real, que pode não medir
+ * todas), já que o objetivo aqui é validar o pipeline e a UI de ponta a
+ * ponta.
+ *
+ * @param params Parâmetros nominais do device (tensão, potência, ruído).
+ * @param anomaly Estado de anomalia ativa (multiplica potência, afunda tensão).
+ * @param tickIndex Índice do tick atual — alimenta a fase da senoide.
+ * @param loadOn Com a carga desligada, só tensão e frequência variam.
+ * @returns A amostra completa, agregada e por fase.
+ */
+export function generateSample(
+    params: DeviceParams,
+    anomaly: AnomalyState,
+    tickIndex: number,
+    loadOn = true,
+): ElectricalSample {
+    return toSample(generateAggregate(params, anomaly, tickIndex, loadOn))
+}
+
+/**
+ * Amostra de um medidor que soma outros: a potência ativa e a reativa são as
+ * somas das partes mais a carga de base, e a aparente, o fator de potência e a
+ * corrente saem delas. Tensão e frequência são as do próprio medidor.
+ *
+ * @param params Parâmetros do medidor que soma.
+ * @param anomaly Anomalia dele, que multiplica o total.
+ * @param parts Amostras dos medidores somados, do mesmo instante.
+ * @param baseLoadW Carga sem medidor próprio, com o fator de potência nominal.
+ * @returns A amostra do total.
+ */
+export function generateSumSample(
+    params: DeviceParams,
+    anomaly: AnomalyState,
+    parts: readonly ElectricalSample[],
+    baseLoadW: number,
+): ElectricalSample {
+    const own = generateAggregate(params, anomaly, 0, false)
+    const factor = anomaly.active ? anomaly.multiplier : 1
+    const baseReactive = baseLoadW * Math.tan(Math.acos(params.powerFactorBase))
+
+    const powerW = parts.reduce((sum, part) => sum + part.powerW, baseLoadW) * factor
+    const reactivePowerVar =
+        parts.reduce((sum, part) => sum + part.reactivePowerVar, baseReactive) * factor
+    const apparentPowerVa = Math.hypot(powerW, reactivePowerVar)
+    const powerFactor = apparentPowerVa > 0 ? powerW / apparentPowerVa : own.powerFactor
+
+    return toSample({
+        ...own,
+        powerW,
+        reactivePowerVar,
+        apparentPowerVa,
+        powerFactor,
+        current: apparentPowerVa / own.voltage,
+    })
 }

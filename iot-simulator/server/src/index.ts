@@ -4,12 +4,16 @@ import { createBroker } from "@/broker/broker.js"
 import { createInternalPublisher } from "@/mqtt/internalPublisher.js"
 import { SimulationStore } from "@/simulation/store.js"
 import { SimulationEngine } from "@/simulation/simulationEngine.js"
-import { bootstrapDemoDevices, startDemoDevices } from "@/simulation/demoBootstrap.js"
+import { openConfiguration, startDevices } from "@/simulation/startup.js"
 import { createApp } from "@/api/app.js"
 import { formatListenAddress } from "@/shared/listenAddress.js"
 
 async function main(): Promise<void> {
     const credentials = { username: env.BROKER_USERNAME, password: env.BROKER_PASSWORD }
+
+    // Antes de o broker abrir: quem se conecta já encontra a configuração no lugar.
+    const store = new SimulationStore()
+    const configuration = await openConfiguration(store, env.SIMULATOR_STATE_FILE)
 
     const broker = createBroker(credentials)
     await broker.start(env.BROKER_PORT, env.BROKER_HOST)
@@ -20,26 +24,15 @@ async function main(): Promise<void> {
     )
     await publisher.connect()
 
-    const store = new SimulationStore()
     const engine = new SimulationEngine(store, publisher)
     engine.startEngine()
 
-    // Depois de o motor existir — startDemoDevices liga cada device via
-    // engine.powerOn, o único caminho que de fato inicia a publicação
-    // periódica (deviceRunner.ts). Chamar isso antes do engine existir
-    // deixava os devices marcados "ligados" nos dados sem nunca publicar
-    // nada — painel da demo sempre sem leitura ao vivo.
-    if (env.DEMO_BOOTSTRAP_ENABLED) {
-        const result = bootstrapDemoDevices(store)
-        if (result) {
-            startDemoDevices(engine, result)
-            logger.info(
-                `[Bootstrap] Rede de demonstração criada com ${result.deviceIds.length} device(s) ligado(s).`,
-            )
-        }
-    }
+    startDevices(store, engine, {
+        restored: configuration.restored,
+        demoBootstrap: env.DEMO_BOOTSTRAP_ENABLED,
+    })
 
-    const app = createApp({ store, engine })
+    const app = createApp({ store, engine, persistenceStatus: () => configuration.status() })
     const server = app.listen(env.API_PORT, env.API_HOST, () => {
         logger.info(`API de controle em http://${formatListenAddress(server.address())}`)
     })
@@ -52,6 +45,9 @@ async function main(): Promise<void> {
 
         logger.info(`Sinal ${signal} recebido. Encerrando simulador...`)
         engine.stopEngine()
+        // Antes de fechar o servidor, que pode esperar um stream aberto até o
+        // Docker encerrar o processo à força.
+        await configuration.close()
         await publisher.disconnect()
         await new Promise<void>((resolve) => server.close(() => resolve()))
         await broker.stop()

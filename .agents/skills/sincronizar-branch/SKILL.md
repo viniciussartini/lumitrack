@@ -27,7 +27,6 @@ Traz a base para a branch atual com o mínimo de surpresa: prevê o conflito ant
 
 Pelo tipo da branch (`08`):
 - **Branch de trabalho** (`feat/`, `fix/`, `refactor/`, `perf/`, `chore/`, `docs/`) → `staging`.
-- **Sub-branch de épico** → a branch do épico. Leia a linha `**Base:**` no corpo da sub-issue (`gh issue view {N} --json body`); sem ela, pergunte.
 - **`epic/*`** → `staging`.
 - **`hotfix/*`** → `main`.
 

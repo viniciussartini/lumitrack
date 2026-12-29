@@ -6,6 +6,7 @@ import {
     describeExportedSession,
     describeSessionsCap,
     generateDataExportPdf,
+    describeExportedAlert,
 } from "@/shared/pdf/dataExportPdf.js"
 import type { DataExportPayload } from "@/modules/export/export.service.js"
 import type { GoalPublicRecord } from "@/modules/goal/goal.repository.js"
@@ -99,6 +100,7 @@ describe("generateDataExportPdf", () => {
                         name: "Pico de consumo",
                         referencePowerKw: 10,
                         tolerancePercent: 2,
+                        onlyAbove: false,
                         enabled: true,
                         createdAt: new Date(),
                         updatedAt: new Date(),
@@ -323,5 +325,27 @@ describe("describeExportedGoal", () => {
 
     it("sem o nome da propriedade, a linha começa pelo ano", () => {
         expect(describeExportedGoal(goal())).toMatch(/^• 2026 — meta de/)
+    })
+})
+
+describe("describeExportedAlert", () => {
+    const alert = {
+        id: "alert-1",
+        userId: "user-1",
+        meterId: "meter-1",
+        name: "Chuveiro",
+        referencePowerKw: 5.5,
+        tolerancePercent: 15,
+        onlyAbove: false,
+        enabled: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+    }
+
+    it.each([
+        [false, "• Chuveiro — 5.5 kW ± 15%, acima ou abaixo da faixa — habilitado"],
+        [true, "• Chuveiro — 5.5 kW + 15%, só acima da faixa — habilitado"],
+    ])("informa o lado vigiado (só acima: %s)", (onlyAbove, line) => {
+        expect(describeExportedAlert({ ...alert, onlyAbove })).toBe(line)
     })
 })

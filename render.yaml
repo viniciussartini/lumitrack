@@ -45,6 +45,10 @@ services:
             # literal, então a entrada de hostname evita a resolução DNS
             # (e o IPv6 loopback não coberto) por completo.
             value: localhost,127.0.0.1/32
+          # Só as contas de demonstração ligam medidor ao simulador, que aqui
+          # atende pelo loopback do próprio container.
+          - key: SIMULATOR_HOSTS
+            value: localhost,127.0.0.1
           - key: DEMO_BOOTSTRAP_ENABLED
             value: "true" # recria os devices do simulador a cada despertar
           - key: API_HOST

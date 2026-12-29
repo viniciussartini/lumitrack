@@ -216,6 +216,17 @@ export const envSchema = z
         // exceção liberada, só destino público de fato alcançável na internet.
         IOT_ALLOWED_HOSTS: z.string().optional(),
 
+        // Nomes e IPs do simulador, separados por vírgula. Só conta de
+        // demonstração liga medidor a eles. O padrão cobre desenvolvimento e
+        // Docker Compose, e vale também com a variável em branco, para a regra
+        // não sumir por falta de configuração.
+        SIMULATOR_HOSTS: z
+            .string()
+            .default("")
+            .transform((hosts) => hosts.trim() || "localhost,simulator"),
+        // Libera a conta comum, para desenvolver sem as contas de demonstração.
+        SIMULATOR_ALLOW_REGULAR_ACCOUNTS: z.stringbool().default(false),
+
         // Instrumentação de desempenho — conta quantas queries Prisma cada
         // requisição de /api/alerts e /api/consumption dispara, via
         // prisma.$on('query') + AsyncLocalStorage (ver
@@ -324,6 +335,11 @@ export const envSchema = z
             path: ["DATABASE_HTTP_TEST_URL"],
         },
     )
+    .refine((data) => !(data.NODE_ENV === "production" && data.SIMULATOR_ALLOW_REGULAR_ACCOUNTS), {
+        message:
+            "SIMULATOR_ALLOW_REGULAR_ACCOUNTS não pode ser true em produção: o simulador é exclusivo das contas de demonstração",
+        path: ["SIMULATOR_ALLOW_REGULAR_ACCOUNTS"],
+    })
     .refine((data) => !(data.NODE_ENV === "production" && data.DEBUG_QUERY_LOGGING_ENABLED), {
         message:
             "DEBUG_QUERY_LOGGING_ENABLED não pode ser true em produção — contar/logar toda query Prisma em caminho quente é o próprio gargalo que a instrumentação deveria medir",

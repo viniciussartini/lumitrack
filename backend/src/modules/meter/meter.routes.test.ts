@@ -402,3 +402,52 @@ describe("DELETE /api/meters/:id", () => {
         expect(response.status).toBe(404)
     })
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Simulador: exclusivo das contas de demonstração
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("medidor apontando para o simulador", () => {
+    const refused = "Só as contas de demonstração podem ligar um medidor ao simulador"
+
+    it("recusa o cadastro por conta comum, ignorando maiúsculas e ponto final", async () => {
+        const token = await registerAndLogin()
+        const propertyId = await seedProperty(token)
+
+        const response = await request(app)
+            .post("/api/meters")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ ...validMeterBody, propertyId, host: "Simulador.TEST." })
+
+        expect(response.status).toBe(422)
+        expect(response.body.message).toBe(refused)
+        expect(await prismaHttpTest.meter.count()).toBe(0)
+    })
+
+    it("recusa a edição por conta comum", async () => {
+        const token = await registerAndLogin()
+        const propertyId = await seedProperty(token)
+        const created = await request(app)
+            .post("/api/meters")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ ...validMeterBody, propertyId })
+
+        const response = await request(app)
+            .put(`/api/meters/${created.body.data.id}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                name: "Medidor",
+                protocol: "MQTT",
+                host: "simulador.test",
+                port: 1883,
+                topic: "lumitrack/demo/residencial/geral",
+            })
+
+        expect(response.status).toBe(422)
+        expect(response.body.message).toBe(refused)
+        const stored = await prismaHttpTest.meter.findUniqueOrThrow({
+            where: { id: created.body.data.id },
+        })
+        expect(stored.host).toBe("localhost")
+    })
+})

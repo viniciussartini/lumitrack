@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { api } from "@/services/api"
-import type { DeviceParams } from "@/types"
+import type { Aggregate, DeviceParams, Schedule } from "@/types"
 
 /**
  * Mutations de controle (CRUD de redes/devices, power, anomalia). Não há
@@ -12,14 +12,6 @@ import type { DeviceParams } from "@/types"
  * @returns As mutations de controle do simulador (redes/devices/power/anomalia).
  */
 export function useNetworks() {
-    const createNetwork = useMutation({
-        mutationFn: (name: string) => api.createNetwork(name),
-    })
-
-    const deleteNetwork = useMutation({
-        mutationFn: (id: string) => api.deleteNetwork(id),
-    })
-
     const createDevice = useMutation({
         mutationFn: ({
             networkId,
@@ -69,13 +61,54 @@ export function useNetworks() {
     })
 
     return {
-        createNetwork,
-        deleteNetwork,
+        ...useNetworkMutations(),
         createDevice,
         updateDevice,
         deleteDevice,
         setPower,
         triggerAnomaly,
         clearAnomaly,
+        ...useLoadMutations(),
     }
+}
+
+/** @returns As mutations de rede. */
+function useNetworkMutations() {
+    const createNetwork = useMutation({
+        mutationFn: (name: string) => api.createNetwork(name),
+    })
+
+    const renameNetwork = useMutation({
+        mutationFn: ({ id, name }: { id: string; name: string }) => api.renameNetwork(id, name),
+    })
+
+    const deleteNetwork = useMutation({
+        mutationFn: (id: string) => api.deleteNetwork(id),
+    })
+
+    return { createNetwork, renameNetwork, deleteNetwork }
+}
+
+/** @returns As mutations de programação, acionamento e soma. */
+function useLoadMutations() {
+    const setSchedule = useMutation({
+        mutationFn: ({ id, schedule }: { id: string; schedule: Schedule }) =>
+            api.setSchedule(id, schedule),
+    })
+
+    const activateLoad = useMutation({
+        mutationFn: ({ id, minutes }: { id: string; minutes: number }) =>
+            api.activateLoad(id, minutes),
+    })
+
+    const deactivateLoad = useMutation({
+        mutationFn: (id: string) => api.deactivateLoad(id),
+    })
+
+    const setAggregate = useMutation({
+        mutationFn: ({ id, aggregate }: { id: string; aggregate: Aggregate }) =>
+            api.setAggregate(id, aggregate),
+    })
+
+    return { setSchedule, activateLoad, deactivateLoad, setAggregate }
 }

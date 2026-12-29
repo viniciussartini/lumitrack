@@ -70,7 +70,6 @@ O relatório vai inteiro para a seção "Verificação local" do PR. Não o resu
    - **Branch de trabalho** (`feat/`, `fix/`, `refactor/`, `perf/`, `chore/`, `docs/`, `epic/`) → base `staging`.
    - **`hotfix/*`** → base `main`. Inclua no corpo do PR o lembrete de back-merge para `staging` após o merge; sem isso a próxima promoção reverte a correção.
    - **Branch atual é `staging`** → é o PR de promoção para `main`. O corpo lista o que está sendo promovido, isto é, as entradas de log adicionadas desde a última promoção (`git diff --name-only --diff-filter=A origin/main...origin/staging -- .agents/log/entries/`), agrupadas por tipo, e confirma que os checks estão verdes; não repita a revisão linha a linha, que já aconteceu nos PRs de trabalho.
-   - **Sub-branch de épico** → base é a branch do épico. Leia a linha `**Base:**` no corpo da sub-issue (`gh issue view {N} --json body`); sem ela, pergunte.
    Se ainda ficar ambíguo, **pergunte**; base errada é o erro mais caro aqui, porque só aparece no merge.
 2. Levante as mudanças:
    - `git log <base>..HEAD --oneline`: commits

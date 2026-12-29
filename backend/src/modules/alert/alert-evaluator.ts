@@ -31,6 +31,8 @@ interface EpisodeState {
     userId: string
     meterId: string
     alertName: string
+    /** Lado vigiado quando a contagem começou. */
+    onlyAbove: boolean
     outsideStreak: number
     insideStreak: number
     firing: boolean
@@ -76,10 +78,10 @@ export class AlertEvaluator {
     }
 
     // Recarrega só os alertas de um medidor — chamado pelo AlertService após
-    // create/update/delete/toggle. Se um alerta em disparo for desabilitado,
-    // o episódio é encerrado imediatamente (persiste o evento e notifica), em
-    // vez de ficar "preso" em firing para sempre. A contagem de um alerta que
-    // deixou de ser avaliado é descartada, para não valer numa reativação.
+    // create/update/delete/toggle. Se um alerta em disparo for desabilitado ou
+    // trocar o lado vigiado, o episódio é encerrado imediatamente (persiste o
+    // evento e notifica), em vez de continuar sob uma regra que não vale mais.
+    // A contagem feita sob essa regra é descartada junto.
     async invalidateMeter(meterId: string): Promise<void> {
         const alerts = await this.alertRepository.findAllEnabledByMeter(meterId)
         if (alerts.length === 0) {
@@ -88,9 +90,9 @@ export class AlertEvaluator {
             this.cache.set(meterId, alerts)
         }
 
-        const stillEnabledIds = new Set(alerts.map((a) => a.id))
+        const sides = new Map(alerts.map((a) => [a.id, a.onlyAbove]))
         for (const [alertId, state] of this.episodes) {
-            if (state.meterId === meterId && !stillEnabledIds.has(alertId)) {
+            if (state.meterId === meterId && sides.get(alertId) !== state.onlyAbove) {
                 if (state.firing) await this.closeEpisode(state, new Date())
                 this.episodes.delete(alertId)
             }
@@ -150,32 +152,39 @@ export class AlertEvaluator {
         return result
     }
 
+    // Devolve o acompanhamento do alerta, criando um na primeira amostra.
+    private episodeFor(alert: AlertResponse, powerW: number): EpisodeState {
+        const existing = this.episodes.get(alert.id)
+        if (existing) return existing
+
+        const state: EpisodeState = {
+            alertId: alert.id,
+            userId: alert.userId,
+            meterId: alert.meterId,
+            alertName: alert.name,
+            onlyAbove: alert.onlyAbove,
+            outsideStreak: 0,
+            insideStreak: 0,
+            firing: false,
+            closing: false,
+            startedAt: undefined,
+            minPowerW: powerW,
+            maxPowerW: powerW,
+            sumPowerW: 0,
+            sampleCount: 0,
+        }
+        this.episodes.set(alert.id, state)
+        return state
+    }
+
     private async evaluateAlert(alert: AlertResponse, powerW: number, at: Date): Promise<void> {
         const referenceW = alert.referencePowerKw * 1000
         const tolerance = alert.tolerancePercent / 100
         const minW = referenceW * (1 - tolerance)
         const maxW = referenceW * (1 + tolerance)
-        const outside = powerW < minW || powerW > maxW
+        const outside = powerW > maxW || (!alert.onlyAbove && powerW < minW)
 
-        let state = this.episodes.get(alert.id)
-        if (!state) {
-            state = {
-                alertId: alert.id,
-                userId: alert.userId,
-                meterId: alert.meterId,
-                alertName: alert.name,
-                outsideStreak: 0,
-                insideStreak: 0,
-                firing: false,
-                closing: false,
-                startedAt: undefined,
-                minPowerW: powerW,
-                maxPowerW: powerW,
-                sumPowerW: 0,
-                sampleCount: 0,
-            }
-            this.episodes.set(alert.id, state)
-        }
+        const state = this.episodeFor(alert, powerW)
 
         if (state.closing) return
 

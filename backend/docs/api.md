@@ -4,7 +4,7 @@
 
 ## Convenções
 
-- Todas as rotas começam com `/api`, menos `GET /health`.
+- Todas as rotas começam com `/api`, menos as duas de saúde. `GET /health` diz que a API está no ar. `GET /health/ingestion` responde 503 quando há medidor monitorado e a gravação de leituras parou (ver `INGESTION_STALE_AFTER_SECONDS` em [Configuração](configuracao.md)).
 - Sucesso: `{ "status": "success", "data": ... }`. Erro: `{ "status": "error", "message": "...", "issues": ... }`.
 - Listas paginadas aceitam `page` (a partir de 1) e `pageSize` (1 a 31, padrão 10) e devolvem `{ items, total, page, pageSize }`.
 - Datas em ISO 8601.

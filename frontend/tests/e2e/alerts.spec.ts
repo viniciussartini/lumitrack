@@ -78,6 +78,7 @@ test.describe("Inbox de alertas (/alertas)", () => {
                     name: body.name,
                     referencePowerKw: body.referencePowerKw,
                     tolerancePercent: body.tolerancePercent,
+                    onlyAbove: body.onlyAbove,
                     enabled: body.enabled,
                     createdAt: new Date().toISOString(),
                     updatedAt: new Date().toISOString(),
@@ -143,6 +144,7 @@ test.describe("Inbox de alertas (/alertas)", () => {
         await page.getByTestId("alert-form-meterId").selectOption(METER_1.id)
         await page.getByTestId("alert-form-referencePowerKw").fill("10")
         await page.getByTestId("alert-form-tolerancePercent").fill("2")
+        await page.getByTestId("alert-form-side-above").check()
         // "enabled" já vem marcado por default — não mexe.
 
         await page.getByTestId("alert-form-submit").click()
@@ -153,7 +155,8 @@ test.describe("Inbox de alertas (/alertas)", () => {
         const row = page.getByTestId("alert-row-alert-1")
         await expect(row).toContainText(/geladeira fora da faixa/i)
         await expect(row).toContainText(/10 kW/)
-        await expect(row).toContainText(/±2%/)
+        await expect(row).toContainText(/\+2%/)
+        await expect(row).toContainText(/só acima/i)
         await expect(row).toContainText(/sim/i)
         await expect(page.getByTestId("alert-status-badge-alert-1")).toContainText(/normal/i)
 

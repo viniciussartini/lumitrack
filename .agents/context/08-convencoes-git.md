@@ -53,8 +53,7 @@ Formato: `<tipo>/<descricao-em-kebab-case>`. O `<tipo>` espelha os tipos de comm
 - **Uma branch por épico:** criada a partir de `staging`; todas as sub-issues são implementadas e commitadas nela, e o conjunto vira um único PR para `staging`. Evita PRs intermediários e mantém a fatia vertical íntegra (banco → API → UI entram juntos).
 - Cada commit na branch do épico fecha sua sub-issue: `feat(tarefas): adiciona endpoint de criação` + rodapé `Closes #44`.
 - A descrição do PR do épico usa `Closes #42` (o épico); as sub-issues já foram fechadas pelos commits.
-- **[EQUIPE] Várias pessoas no mesmo épico:** cada uma trabalha numa sub-branch própria, criada a partir da branch do épico e com PR de volta para ela, nunca várias pessoas commitando direto na mesma branch. A branch do épico é compartilhada: nela, só merge, nunca rebase.
-  - **Nome da sub-branch não pode ficar "dentro" do nome do épico.** O Git guarda refs como caminhos: se existe `epic/42-cadastro`, não é possível criar `epic/42-cadastro/endpoint` (uma ref não pode ser arquivo e diretório ao mesmo tempo). Use o nome normal da sub-issue (`feat/44-endpoint-criacao`) com base na branch do épico. A `criar-issues` registra `**Base:** epic/42-cadastro` no corpo da sub-issue, e a `preparar-pr` lê dali.
+- **Sub-issue não tem branch própria nem PR próprio,** inclusive quando várias pessoas trabalham no mesmo épico: todas commitam na branch do épico, atualizam-na antes de cada commit (`git pull --ff-only`) e nunca rebaseiam, porque a branch é compartilhada.
 - **Risco a vigiar:** branch de vida longa. Se o épico passar de ~5 sub-issues ou de alguns dias, prefira quebrá-lo em épicos menores (a skill `criar-issues` já aplica essa trava ao propor o agrupamento).
 
 ## Vínculo commit/PR ↔ issue
@@ -393,7 +392,7 @@ A correção vai em commit próprio (`fix:` ou `chore:`, com `Refs #N` da issue 
 **Convenções do PR (estas sim moram aqui):**
 
 - **Título:** Conventional Commits, derivado do prefixo da branch: `feat/12-cadastro` → `feat: cadastro de tarefas`.
-- **Base:** `staging` para todo PR de trabalho. Exceções: `main` para PR de promoção (`staging` → `main`) e para `hotfix/*`; a branch do épico, para sub-branch de épico.
+- **Base:** `staging` para todo PR de trabalho. Exceções: `main` para PR de promoção (`staging` → `main`) e para `hotfix/*`.
 - **Referência de issue:** `Closes #N` na seção "Issues relacionadas": branch `epic/{N}-...` referencia o épico; `{tipo}/{N}-...` referencia a issue.
 - **Labels:** mesma taxonomia das issues (`tipo:`, `prioridade:`, `área:`), aplicadas ao PR quando úteis para o board.
 - **Fora do escopo:** o PR lista o que foi corrigido além da issue (com o commit) e as issues sugeridas, com o mesmo conteúdo do campo Pendências do log.

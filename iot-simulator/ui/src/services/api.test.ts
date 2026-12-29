@@ -1,13 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { api } from "@/services/api"
+import { describe, it, expect, vi, beforeEach } from "vitest"
+import { api, onSessionLost } from "@/services/api"
 
 describe("api", () => {
     beforeEach(() => {
         vi.stubGlobal("fetch", vi.fn())
-    })
-
-    afterEach(() => {
-        vi.unstubAllEnvs()
     })
 
     it("faz GET com o prefixo /api e retorna o JSON parseado", async () => {
@@ -69,31 +65,40 @@ describe("api", () => {
         await expect(api.deleteNetwork("id-1")).rejects.toThrow("Falha na requisição (500)")
     })
 
-    it("anexa Authorization: Bearer quando VITE_SIMULATOR_API_TOKEN está definida (issue #180)", async () => {
-        vi.stubEnv("VITE_SIMULATOR_API_TOKEN", "token-de-teste")
-        vi.mocked(fetch).mockResolvedValue(
-            new Response(JSON.stringify({ host: "localhost", port: 1883 }), { status: 200 }),
-        )
-
-        await api.getBrokerInfo()
-
-        expect(fetch).toHaveBeenCalledWith(
-            "/api/broker/info",
-            expect.objectContaining({
-                headers: expect.objectContaining({ Authorization: "Bearer token-de-teste" }),
-            }),
-        )
-    })
-
-    it("não anexa Authorization quando VITE_SIMULATOR_API_TOKEN não está definida", async () => {
-        vi.stubEnv("VITE_SIMULATOR_API_TOKEN", "")
-        vi.mocked(fetch).mockResolvedValue(
-            new Response(JSON.stringify({ host: "localhost", port: 1883 }), { status: 200 }),
-        )
+    it("não envia credencial própria: quem autentica é o cookie", async () => {
+        vi.mocked(fetch).mockResolvedValue(new Response("{}", { status: 200 }))
 
         await api.getBrokerInfo()
 
         const headers = vi.mocked(fetch).mock.calls[0]?.[1]?.headers as Record<string, string>
         expect(headers["Authorization"]).toBeUndefined()
+    })
+
+    it("avisa que a sessão terminou quando uma chamada volta 401", async () => {
+        const lost = vi.fn()
+        const stop = onSessionLost(lost)
+        vi.mocked(fetch).mockResolvedValue(new Response("{}", { status: 401 }))
+
+        await expect(api.listNetworks()).rejects.toThrow()
+
+        expect(lost).toHaveBeenCalledTimes(1)
+        stop()
+    })
+
+    it("token recusado no login não é sessão terminada", async () => {
+        const lost = vi.fn()
+        const stop = onSessionLost(lost)
+        vi.mocked(fetch).mockResolvedValue(new Response("{}", { status: 401 }))
+
+        await expect(api.login("errado")).rejects.toMatchObject({ status: 401 })
+
+        expect(lost).not.toHaveBeenCalled()
+        stop()
+    })
+
+    it("sem sessão, getSession devolve null", async () => {
+        vi.mocked(fetch).mockResolvedValue(new Response("{}", { status: 401 }))
+
+        await expect(api.getSession()).resolves.toBeNull()
     })
 })

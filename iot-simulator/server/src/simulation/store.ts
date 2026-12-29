@@ -1,6 +1,9 @@
 import { randomUUID } from "crypto"
 import { EventEmitter } from "events"
+import type { DayPlan } from "@/simulation/schedule/dayPlan.js"
+import type { Schedule } from "@/simulation/schedule/scheduleSchema.js"
 import type {
+    Aggregate,
     AnomalyState,
     DeviceParams,
     ElectricalSample,
@@ -12,12 +15,14 @@ import { DEFAULT_ANOMALY_STATE, DEFAULT_DEVICE_PARAMS } from "@/simulation/types
 
 export type ChangeReason =
     | "network-created"
+    | "network-renamed"
     | "network-deleted"
     | "device-created"
     | "device-updated"
     | "device-deleted"
     | "device-power"
     | "device-anomaly"
+    | "device-schedule"
     | "device-sample"
 
 export interface ChangeEvent {
@@ -36,6 +41,7 @@ export interface NewDeviceInput {
     name: string
     topic: string
     params?: PartialDeviceParams | undefined
+    schedule?: Schedule | undefined
 }
 
 export interface UpdateDeviceInput {
@@ -62,10 +68,40 @@ function mergeDefined<T extends object>(
     return result
 }
 
+/** O que de um dispositivo sobrevive a um reinício. */
+export type RestoredDevice = Pick<
+    VirtualDevice,
+    | "id"
+    | "name"
+    | "topic"
+    | "poweredOn"
+    | "params"
+    | "anomaly"
+    | "schedule"
+    | "dayPlans"
+    | "manualUntil"
+    | "aggregate"
+>
+
+/** Uma rede lida do arquivo de configuração. */
+export interface RestoredNetwork {
+    id: string
+    name: string
+    devices: RestoredDevice[]
+}
+
+// Contadores e última amostra são do processo em execução, e não da configuração.
+function withoutReadings(): Pick<
+    VirtualDevice,
+    "lastSample" | "lastPublishedAt" | "publishCount" | "connected"
+> {
+    return { lastSample: null, lastPublishedAt: null, publishCount: 0, connected: false }
+}
+
 /**
- * Estado em memória do simulador. Reiniciar o servidor zera tudo —
- * aceitável (ferramenta de dev, sem estado que precise sobreviver a um
- * restart). Emite `"changed"` a cada mutação, para os consumidores SSE.
+ * Estado do simulador durante a execução. Emite `"changed"` a cada mutação,
+ * para os consumidores SSE e para a gravação da configuração
+ * (`statePersistence.ts`).
  */
 export class SimulationStore extends EventEmitter {
     private readonly networks = new Map<string, VirtualNetwork>()
@@ -109,6 +145,28 @@ export class SimulationStore extends EventEmitter {
     }
 
     /**
+     * Recoloca redes e dispositivos com os identificadores que tinham. Não
+     * emite `"changed"` e não liga nenhum `DeviceRunner`.
+     *
+     * @param networks Redes lidas do arquivo de configuração.
+     */
+    restore(networks: readonly RestoredNetwork[]): void {
+        for (const { id, name, devices } of networks) {
+            const network: VirtualNetwork = { id, name, devices: new Map() }
+            this.networks.set(id, network)
+
+            for (const device of devices) {
+                network.devices.set(device.id, {
+                    ...device,
+                    networkId: id,
+                    ...withoutReadings(),
+                })
+                this.deviceIndex.set(device.id, id)
+            }
+        }
+    }
+
+    /**
      * @param name Nome da rede.
      * @returns A rede criada, vazia.
      */
@@ -116,6 +174,20 @@ export class SimulationStore extends EventEmitter {
         const network: VirtualNetwork = { id: randomUUID(), name, devices: new Map() }
         this.networks.set(network.id, network)
         this.emitChanged({ reason: "network-created", networkId: network.id })
+        return network
+    }
+
+    /**
+     * @param id Id da rede.
+     * @param name Novo nome.
+     * @returns A rede renomeada, ou `undefined` se não existir.
+     */
+    renameNetwork(id: string, name: string): VirtualNetwork | undefined {
+        const network = this.networks.get(id)
+        if (!network) return undefined
+
+        network.name = name
+        this.emitChanged({ reason: "network-renamed", networkId: id })
         return network
     }
 
@@ -185,10 +257,11 @@ export class SimulationStore extends EventEmitter {
             poweredOn: false,
             params: mergeDefined(DEFAULT_DEVICE_PARAMS, input.params),
             anomaly: { ...DEFAULT_ANOMALY_STATE },
-            lastSample: null,
-            lastPublishedAt: null,
-            publishCount: 0,
-            connected: false,
+            schedule: input.schedule ?? { mode: "always" },
+            dayPlans: [],
+            manualUntil: null,
+            aggregate: null,
+            ...withoutReadings(),
         }
 
         network.devices.set(device.id, device)
@@ -286,6 +359,55 @@ export class SimulationStore extends EventEmitter {
      */
     clearAnomaly(deviceId: string): VirtualDevice | undefined {
         return this.setAnomaly(deviceId, { ...DEFAULT_ANOMALY_STATE })
+    }
+
+    private change(
+        deviceId: string,
+        patch: Partial<Pick<VirtualDevice, "schedule" | "dayPlans" | "manualUntil" | "aggregate">>,
+    ): VirtualDevice | undefined {
+        const device = this.getDevice(deviceId)
+        if (!device) return undefined
+
+        Object.assign(device, patch)
+        this.emitChanged({ reason: "device-schedule", networkId: device.networkId, deviceId })
+        return device
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param schedule Nova programação.
+     * @param dayPlans Acionamentos já recalculados para ela.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setSchedule(deviceId: string, schedule: Schedule, dayPlans: DayPlan[]) {
+        return this.change(deviceId, { schedule, dayPlans })
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param dayPlans Acionamentos sorteados.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setDayPlans(deviceId: string, dayPlans: DayPlan[]) {
+        return this.change(deviceId, { dayPlans })
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param manualUntil Fim do acionamento manual, ou `null` para encerrá-lo.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setManual(deviceId: string, manualUntil: number | null) {
+        return this.change(deviceId, { manualUntil })
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param aggregate Soma que ele passa a mostrar, ou `null` para ter carga própria.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setAggregate(deviceId: string, aggregate: Aggregate | null) {
+        return this.change(deviceId, { aggregate })
     }
 
     /**

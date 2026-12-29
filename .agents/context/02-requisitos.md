@@ -44,8 +44,8 @@
 - RF10 `[implementado]`: o sistema deve ingerir amostras elétricas (tensão, corrente, potência, fator de potência) do medidor e agregá-las em leituras por minuto, com médias ponderadas por tempo de vigência de cada amostra.
 - RF11 `[implementado]`: o sistema deve expor as leituras e disparos de alerta em tempo real via SSE, por usuário autenticado.
 - RF37 `[implementado]`: o sistema deve ingerir e persistir o conjunto ampliado de grandezas elétricas por fase — tensão por fase e fase-neutro média, desequilíbrio, corrente por fase e de neutro, potência ativa total e por fase, reativa, aparente, frequência, fator de potência por fase, e THD de tensão e de corrente por fase.
-- RF47 `[implementado; Modbus e programação planejados — Fase 31]`: o simulador IoT deve permitir que o administrador da aplicação gerencie redes e medidores de demonstração, com acesso restrito (não público). Cada rede usa um protocolo: MQTT, Modbus TCP (RF52) ou Modbus RTU (RF53).
-- RF50 `[planejado — Fase 31]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
+- RF47 `[implementado; Modbus planejado — Fase 31]`: o simulador IoT deve permitir que o administrador da aplicação gerencie redes e medidores de demonstração, com acesso restrito (não público). Cada rede usa um protocolo: MQTT, Modbus TCP (RF52) ou Modbus RTU (RF53).
+- RF50 `[implementado]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
   - Dado um simulador com configuração salva, quando o contêiner reinicia, então as mesmas redes e medidores voltam, com os mesmos identificadores, e retomam o envio sem ação manual.
   - Dado que não existe configuração salva, quando o simulador sobe com a demonstração habilitada, então ele cria os 11 medidores de demonstração (FNC015).
   - Dado um arquivo de configuração ilegível, quando o simulador sobe, então ele preserva o arquivo com outro nome, registra o erro no log e cria a configuração de demonstração.
@@ -53,7 +53,7 @@
 - RF51 `[implementado]`: o backend deve repetir a conexão inicial de um medidor até conseguir ou até o medidor ser alterado, removido ou desconectado.
   - Dado um backend que sobe antes do simulador, quando o simulador fica disponível, então os medidores conectam sem reiniciar o backend.
   - Dado um medidor que não conecta, então o intervalo entre as tentativas cresce até o teto de 30 segundos já usado na reconexão.
-  - Dado um destino recusado pela proteção contra SSRF (uso do servidor para alcançar endereços internos) ou por RN42, então o backend não repete a tentativa. A parte da RN42 chega com ela, na Fase 31.
+  - Dado um destino recusado pela proteção contra SSRF (uso do servidor para alcançar endereços internos) ou por RN42, então o backend não repete a tentativa.
 - RF52 `[planejado — Fase 31]`: o simulador deve responder a leituras Modbus TCP dos medidores de uma rede desse tipo.
   - Dado um medidor em rede Modbus TCP, quando o adaptador do backend lê seus registradores, então recebe os valores da última amostra gerada.
   - Dado um endereço de unidade sem medidor, ou de medidor fora do ar, quando o backend lê, então a leitura falha e nenhum valor é inventado.
@@ -74,7 +74,7 @@
   - Grandeza sem registrador configurado aparece como "-" (RN34).
 
   > O adaptador atual lê só tensão, corrente, potência e fator de potência. Sem o RF56, a Metalúrgica Demo perderia as demais grandezas ao trocar MQTT por Modbus. Decisão de 28/12/2026: manter todas.
-- RF57 `[planejado — Fase 31]`: o simulador deve permitir que o administrador programe quando a carga de cada medidor funciona, em um destes modos:
+- RF57 `[implementado]`: o simulador deve permitir que o administrador programe quando a carga de cada medidor funciona, em um destes modos:
 
   | Modo | O que o administrador define |
   |---|---|
@@ -86,7 +86,9 @@
   - Dada uma janela que não comporta a quantidade de acionamentos com a duração máxima, quando o administrador salva, então o sistema recusa e informa o tempo que falta.
   - Dada uma regra sem dia da semana, ou com duração mínima maior que a máxima, então o sistema recusa e aponta o campo.
   - Antes de salvar, o painel mostra um exemplo do dia e o consumo estimado em kWh por mês.
-- RF58 `[planejado — Fase 31]`: o simulador deve permitir que o administrador acione a carga de um medidor fora da programação, por um tempo definido, e a encerre antes do prazo.
+
+  As regras e as recusas estão em `iot-simulator/server/src/simulation/schedule/scheduleSchema.ts`, e o editor, em `iot-simulator/ui/src/components/dialogs/ScheduleDialog.tsx`.
+- RF58 `[implementado]`: o simulador deve permitir que o administrador acione a carga de um medidor fora da programação, por um tempo definido, e a encerre antes do prazo. Na API, o tempo vai de 1 a 240 minutos (`iot-simulator/server/src/api/routes/devices.routes.ts`).
 
 ### Consumo, custo e análise
 
@@ -121,7 +123,7 @@
 - RF16 `[implementado]`: o sistema deve persistir cada episódio de disparo encerrado (início, fim, duração, potência mín./máx./média, nº de amostras) e notificar o usuário.
 - RF23 `[implementado]`: o sistema deve permitir que um usuário consulte suas notificações e as remova, individualmente ou todas de uma vez.
 - RF43 `[implementado]`: o sistema deve permitir configurar alerta de meta, disparado ao atingir um percentual definido da meta, visível junto dos demais alertas. O percentual é da meta e vale para o mês corrente (contra a meta do mês) e para o acumulado do ano (contra a meta anual); cada período avisa no máximo uma vez, pelo sino de notificações, e a página de Alertas mostra o estado de cada meta. Avaliador em `modules/goal/GoalAlertScheduler.ts`, estado em `goal-alert.service.ts`.
-- RF59 `[planejado — Fase 31]`: o sistema deve permitir que o usuário escolha se um alerta de potência dispara nos dois lados da faixa ou só acima dela.
+- RF59 `[implementado]`: o sistema deve permitir que o usuário escolha se um alerta de potência dispara nos dois lados da faixa ou só acima dela.
   - Alerta já existente continua disparando nos dois lados.
   - Dado um alerta "só acima" num medidor em 0 W, então nenhum episódio é aberto.
   - Os alertas das contas de demonstração usam "só acima".
@@ -147,7 +149,7 @@
 - RNF03 `[implementado]`: sessão WEB expira em 1h (`JWT_WEB_EXPIRES_IN`, renovável via refresh token de 7 dias); token MOBILE expira em 90 dias (`MOBILE_TOKEN_EXPIRES_IN`), sem rotação.
 - RNF04 `[implementado]`: HSTS com 1 ano + subdomínios; CSP deny-all na API (JSON pura) e CSP própria no SPA (`frontend/index.html`, via `<meta>`); redirect HTTP→HTTPS sempre para um **host canônico fixo** (`PUBLIC_API_ORIGIN`), nunca o header `Host` do cliente — requisição com Host fora do canônico recebe 400; `CORS_ORIGIN` não pode ser `*` e `PUBLIC_API_ORIGIN` não pode ficar no default de localhost em produção (ambos guardados por schema, fail-fast no boot).
 - RNF05 `[implementado]`: cada controle crítico (A01, A04, A05, A07, A10 do OWASP Top 10:2025) deve ter teste automatizado que falha se o controle for removido.
-- RNF13 `[planejado — Fase 31]`: na VPS, o painel e a API do simulador só podem ser acessados pelo endereço local da máquina, por túnel SSH. O broker MQTT e o Modbus não têm porta publicada. O token da API não pode estar no JavaScript do painel nem em URL.
+- RNF13 `[implementado]`: na VPS, o painel e a API do simulador só podem ser acessados pelo endereço local da máquina, por túnel SSH. O broker MQTT e o Modbus não têm porta publicada. O token da API não pode estar no JavaScript do painel nem em URL. (`docker-compose.yml`, `iot-simulator/server/src/api/`: sessão por cookie, checagem de `Host`/`Origin` e bloqueio por tentativas.)
 
 ### Retenção e conformidade
 
@@ -159,13 +161,13 @@
 - RNF08 `[implementado]`: instalação de dependências sempre via `npm ci` (build reprodutível a partir do lockfile).
 - RNF09 `[implementado]`: TypeScript em modo `strict`, sem uso de `any` (ver `06-code-quality-standards.md`).
 - RNF12 `[planejado — Fase 31]`: após o reset da VPS, os 11 medidores de demonstração devem ter leitura nova no LumiTrack em até 3 minutos, contados do início do Docker, sem comando manual. Verificação: reiniciar a VPS e conferir a hora da última leitura de cada medidor. O valor de 3 minutos é uma sugestão e ainda não foi medido na VPS.
-- RNF15 `[planejado — Fase 31]`: uma queda durante a gravação não pode corromper a configuração salva. Ao reiniciar, vale a versão anterior ou a nova, completa.
+- RNF15 `[implementado]`: uma queda durante a gravação não pode corromper a configuração salva. Ao reiniciar, vale a versão anterior ou a nova, completa.
 
 ### Apresentação
 
 - RNF10 `[implementado]`: toda grandeza numérica é apresentada em formato pt-BR — vírgula decimal, `R$` para moeda, unidade explícita (kWh, kW, V, A) — inclusive em relatórios exportados.
 - RNF11 `[implementado]`: a interface segue WCAG 2.2 AA, com foco de teclado sempre visível e contraste mínimo verificado nos dois temas (claro e escuro) — ver `10-design-system.md`.
-- RNF14 `[planejado — Fase 31]`: o painel do simulador deve atender ao RNF11 (WCAG 2.2 AA nos dois temas) e funcionar a partir de 320 px de largura, sem rolagem horizontal da página. O tema segue o sistema operacional até o administrador escolher outro. Estado nunca é indicado só por cor, e animação respeita a preferência por movimento reduzido.
+- RNF14 `[implementado]`: o painel do simulador deve atender ao RNF11 (WCAG 2.2 AA nos dois temas) e funcionar a partir de 320 px de largura, sem rolagem horizontal da página. O tema segue o sistema operacional até o administrador escolher outro. Estado nunca é indicado só por cor, e animação respeita a preferência por movimento reduzido. O contraste dos tokens e a verificação automática estão em `iot-simulator/ui/src/tests/contrast.test.ts` e `iot-simulator/ui/src/pages/Dashboard.test.tsx`.
 
 ## 2.3 Regras de Negócio
 
@@ -290,7 +292,7 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
 - RN29 `[implementado]`: uma amostra só entra no pipeline se for válida — tensão, corrente e potência não negativas e fator de potência dentro de [0,1]. Amostra inválida é descartada com log, sem derrubar a conexão.
 - RN30 `[implementado]`: o intervalo entre amostras é limitado a 5 segundos no cálculo de energia — um medidor que ficou offline não pode gerar um salto de consumo proporcional ao tempo parado.
 - RN31 `[implementado]`: a agregação por minuto usa **média ponderada pelo tempo de vigência** de cada amostra, não média aritmética.
-- RN32 `[implementado; opção "só acima" planejada — Fase 31]`: **histerese assimétrica do alerta** — abre após 3 amostras consecutivas fora da faixa, fecha após 5 consecutivas dentro dela. A assimetria é proposital: é mais barato permanecer "em alerta" um pouco além do que alternar entre disparado e normal a cada amostra.
+- RN32 `[implementado]`: **histerese assimétrica do alerta** — abre após 3 amostras consecutivas fora da faixa, fecha após 5 consecutivas dentro dela. A assimetria é proposital: é mais barato permanecer "em alerta" um pouco além do que alternar entre disparado e normal a cada amostra.
 
   ```text
   minW = referênciaKW × 1000 × (1 − tolerância%)
@@ -299,18 +301,18 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
   fora = potênciaW > maxW                           (só acima)
   ```
 
-  O alerta pode vigiar os dois lados da faixa, que é o padrão, ou só o excesso (RF59).
+  O alerta pode vigiar os dois lados da faixa, que é o padrão, ou só o excesso (RF59). Trocar o lado com um episódio em curso encerra e grava o episódio. Validado em `alert/alert-evaluator.ts` (`AlertEvaluator`).
 
 - RN33 `[implementado]`: alerta desabilitado ou excluído durante um episódio em curso **encerra e persiste** o episódio no estado em que estava — não o descarta.
 - RN34 `[implementado]`: o sistema aceita medidores que não medem todas as grandezas; grandeza ausente é exibida como "-", nunca como zero — zero é uma medição, ausência não é. *(ADR-0022, confirmada contra o datasheet real do medidor-alvo CCK 7200D: quase todas as grandezas de FNC010 são medidas nativamente, sem cálculo no pipeline. Duas exceções: desequilíbrio de tensão é calculado a partir das três tensões de fase medidas — fórmula fechada, não estimativa; corrente de neutro não é medida nem derivável com confiança e fica **sempre** "-" via esta regra, para qualquer medidor da mesma classe.)*
-- RN42 `[planejado — Fase 31]`: só conta de demonstração pode ter medidor ligado ao simulador. A regra é imposta no backend no cadastro, na edição e a cada conexão, e cobre os endereços de rede e a porta serial virtual do simulador. Em desenvolvimento, uma configuração explícita libera a conta comum; sem ela, a regra vale.
-- RN43 `[planejado — Fase 31]`: medidor no ar com a carga desligada continua enviando amostras: tensão e frequência normais, corrente e potências em zero e fator de potência nominal. O zero é uma medição, diferente da ausência de RN34.
-- RN44 `[planejado — Fase 31]`: horários seguem o fuso `America/Sao_Paulo`. A janela que passa da meia-noite pertence ao dia em que começa.
-- RN45 `[planejado — Fase 31]`: nos acionamentos variáveis, início e duração são sorteados uma vez por dia para cada medidor, sem sobreposição dentro da mesma regra e sem passar do fim da janela. Reiniciar o simulador não muda o sorteio do dia. Editar a regra refaz só os acionamentos futuros.
+- RN42 `[implementado nos endereços de rede; porta serial virtual planejada — Fase 31]`: só conta de demonstração pode ter medidor ligado ao simulador. A regra é imposta no backend no cadastro, na edição e a cada conexão, e cobre os endereços de rede e a porta serial virtual do simulador. Em desenvolvimento, uma configuração explícita libera a conta comum; sem ela, a regra vale. Os endereços do simulador vêm de `SIMULATOR_HOSTS` e a liberação é `SIMULATOR_ALLOW_REGULAR_ACCOUNTS`, recusada em produção. Validado em `shared/security/simulatorHost.ts` (`pointsToSimulator`), `meter/meter.service.ts` e `iot/iot-worker/IoTConnectionManager.ts`.
+- RN43 `[implementado]`: medidor no ar com a carga desligada continua enviando amostras: tensão e frequência normais, corrente e potências em zero e fator de potência nominal. O zero é uma medição, diferente da ausência de RN34. Implementado em `iot-simulator/server/src/simulation/signalGenerator.ts`.
+- RN44 `[implementado]`: horários seguem o fuso `America/Sao_Paulo`. A janela que passa da meia-noite pertence ao dia em que começa. Implementado em `iot-simulator/server/src/simulation/schedule/saoPaulo.ts`.
+- RN45 `[implementado]`: nos acionamentos variáveis, início e duração são sorteados uma vez por dia para cada medidor, sem sobreposição dentro da mesma regra e sem passar do fim da janela. Reiniciar o simulador não muda o sorteio do dia. Editar a regra refaz só os acionamentos futuros. Implementado em `iot-simulator/server/src/simulation/schedule/dayPlan.ts`.
 - RN46 `[planejado — Fase 31]`: o endereço de unidade Modbus vai de 1 a 247 e não se repete na mesma porta TCP nem na mesma linha serial.
 - RN47 `[planejado — Fase 31]`: medidores Modbus da demonstração são lidos a cada 2 segundos, no máximo. O padrão atual do backend, 5 segundos, coincide com o teto de RN30, e qualquer atraso descartaria energia.
 - RN48 `[planejado — Fase 31]`: mudar o protocolo dos medidores da demonstração na VPS preserva as leituras, os alertas e o histórico. O seed atual apaga e recria as duas contas, então não serve para essa mudança.
-- RN49 `[planejado — Fase 31]`: a potência ativa do medidor geral é a soma das potências ativas dos submedidores no mesmo instante mais uma carga de base própria. A reativa é somada do mesmo modo, e a aparente e o fator de potência são calculados a partir das duas. Submedidor fora do ar continua contando: a carga existe mesmo quando o medidor dela falha.
+- RN49 `[implementado]`: a potência ativa do medidor geral é a soma das potências ativas dos submedidores no mesmo instante mais uma carga de base própria. A reativa é somada do mesmo modo, e a aparente e o fator de potência são calculados a partir das duas. Submedidor fora do ar continua contando: a carga existe mesmo quando o medidor dela falha. Implementado em `iot-simulator/server/src/simulation/signalGenerator.ts`.
 
   **Precedência entre os controles de um medidor**, da maior para a menor:
 
@@ -412,6 +414,7 @@ Menu à esquerda com as configurações disponíveis e, à direita, a página da
 
 **Ator:** administrador, por túnel SSH.
 
+0. O administrador entra com o token do simulador. A sessão dura 12 horas e pode ser encerrada no rodapé do painel.
 1. O cabeçalho traz o logo e o nome do LumiTrack, o estado da conexão e a troca de tema.
 2. O painel lista as redes. Cada uma mostra o protocolo, o endereço para conexão e quantos medidores estão no ar. O total com carga aparece no topo do painel, e o estado de cada medidor, na linha dele.
 3. O administrador cria uma rede e escolhe o protocolo. Os campos seguintes dependem dele:
@@ -436,7 +439,7 @@ Menu à esquerda com as configurações disponíveis e, à direita, a página da
 - O simulador não gera leituras retroativas.
 - Feriados não são considerados na programação.
 
-**Hoje:** o painel cria redes MQTT, adiciona medidores (nome, tópico e parâmetros), liga e desliga cada um, mostra há quanto tempo ele publica e dispara anomalias. Só o tema claro existe, e o painel não é publicado na VPS.
+**Hoje:** o painel cria redes MQTT, adiciona medidores (nome, tópico e parâmetros), liga e desliga cada um, mostra há quanto tempo ele publica e dispara anomalias. O painel também programa os horários de cada carga e a soma do medidor geral, tem tema claro, escuro e do sistema, e é publicado na VPS com acesso só por túnel SSH.
 
 **FNC010 — Grandezas fornecidas pelo medidor** `[implementado]`
 
@@ -466,7 +469,7 @@ O sistema opera com qualquer medidor, inclusive os que não medem todas as grand
 1. Para verificação de ultrapassagem de demanda contratada, a demanda atual considerada é o agregado de 15 minutos (RN19) — `[implementado]` (`DemandAlertScheduler`, sobre `MeterDemandRollup`).
 2. O usuário pode configurar alerta de meta, que aparece na página de alertas junto dos demais — `[implementado]` (bloco "Alertas de meta" em `GoalAlertsSection`).
 
-**FNC014 — Retomada após o reset da VPS** `[planejado — Fase 31]`
+**FNC014 — Retomada após o reset da VPS** `[implementado; Modbus planejado — Fase 31]`
 
 1. O Docker inicia os contêineres.
 2. O simulador lê a configuração salva (RF50) e abre o broker MQTT e as portas Modbus.
@@ -476,7 +479,7 @@ O sistema opera com qualquer medidor, inclusive os que não medem todas as grand
 
 O consumo do período em que a VPS ficou parada não é inventado (RN30).
 
-**FNC015 — Programação de um medidor** `[planejado — Fase 31]`
+**FNC015 — Programação de um medidor** `[implementado]`
 
 Carga é o equipamento medido. Acionamento é cada período contínuo em que ela fica ligada, e janela é o intervalo do dia em que os acionamentos podem ocorrer.
 

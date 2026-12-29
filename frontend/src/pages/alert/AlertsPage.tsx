@@ -83,10 +83,9 @@ export const AlertsPage = () => {
                     className="text-muted m-0 max-w-[110ch] flex-1 text-sm leading-relaxed"
                     data-testid="alerts-page-description"
                 >
-                    Monitore faixas de potência dos seus medidores e veja o histórico de disparos.
-                    Um alerta abre um episódio quando a potência sai da faixa{" "}
-                    <span className="font-mono">referência ± tolerância</span> e o fecha quando
-                    retorna ao normal.
+                    Monitore a faixa de potência dos seus medidores e veja o histórico de disparos.
+                    O alerta dispara quando a potência passa do limite configurado e se encerra
+                    quando ela volta ao normal.
                 </p>
                 <Button
                     type="button"

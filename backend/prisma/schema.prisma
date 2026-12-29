@@ -850,7 +850,8 @@ model TariffFlagHistory {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Alerta por faixa de potência ativa de um medidor: dispara quando a potência
-// sai da faixa [ref × (1 − tol%), ref × (1 + tol%)]. Avaliado amostra a amostra
+// sai da faixa [ref × (1 − tol%), ref × (1 + tol%)], ou só quando passa do
+// limite superior (`onlyAbove`). Avaliado amostra a amostra
 // pelo AlertEvaluator; cada episódio de disparo vira um AlertTriggerEvent.
 model Alert {
   id               String  @id @default(uuid())
@@ -859,6 +860,7 @@ model Alert {
   name             String
   referencePowerKw Float // potência de referência em kW
   tolerancePercent Float // tolerância em % (ex.: 2 → faixa de ±2%)
+  onlyAbove        Boolean @default(false) // dispara só acima da faixa, não abaixo dela
   enabled          Boolean @default(true)
 
   createdAt DateTime @default(now())
