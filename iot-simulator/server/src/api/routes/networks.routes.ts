@@ -20,6 +20,14 @@ export function networksRoutes(store: SimulationStore, engine: SimulationEngine)
         res.status(201).json({ id: network.id, name: network.name, devices: [] })
     })
 
+    router.patch("/:id", (req, res) => {
+        const { name } = createNetworkSchema.parse(req.body)
+        const network = store.renameNetwork(req.params.id!, name)
+        if (!network) throw new NotFoundError("Rede não encontrada")
+
+        res.json({ id: network.id, name: network.name })
+    })
+
     router.delete("/:id", (req, res) => {
         const network = store.getNetwork(req.params.id!)
         if (!network) throw new NotFoundError("Rede não encontrada")

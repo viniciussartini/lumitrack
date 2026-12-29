@@ -3,7 +3,9 @@ import { createStreamTickets, type StreamTickets } from "@/api/streamTickets.js"
 import { UnauthorizedError } from "@/shared/errors.js"
 import type { SimulationStore } from "@/simulation/store.js"
 
-const KEEP_ALIVE_INTERVAL_MS = 30_000
+// Um evento, e não um comentário, para o painel perceber a queda mesmo quando
+// um proxy no meio mantém a conexão aberta.
+const PING_INTERVAL_MS = 5_000
 
 function requireTicket(tickets: StreamTickets): RequestHandler {
     return (req, _res, next) => {
@@ -69,13 +71,13 @@ export function statusRoutes(store: SimulationStore, authenticate: RequestHandle
         res.write(`event: snapshot\ndata: ${JSON.stringify(store.snapshot())}\n\n`)
         clients.add(res)
 
-        const keepAlive = setInterval(() => {
-            res.write(": keep-alive\n\n")
-        }, KEEP_ALIVE_INTERVAL_MS)
+        const ping = setInterval(() => {
+            res.write("event: ping\ndata: {}\n\n")
+        }, PING_INTERVAL_MS)
 
         req.on("close", () => {
             clients.delete(res)
-            clearInterval(keepAlive)
+            clearInterval(ping)
         })
     })
 

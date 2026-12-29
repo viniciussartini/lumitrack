@@ -58,3 +58,16 @@
 - **Decisão:** nenhuma nova. A soma tem um nível só, e o acionamento manual em curso continua quando a programação é salva.
 - **Verificação:** testes, lint, tipagem, build e regra de arquitetura do servidor do simulador; verificadores da raiz. A aceitação da leitura desligada foi conferida contra as faixas do `IoTDataProcessor` do backend, sem teste integrado.
 - **Pendências:** corrigidas, nenhuma. O painel ainda não mostra programação, acionamento nem soma (#685). Na promoção, o consumo da demonstração cai.
+
+## 2026-12-28 — Painel novo do simulador
+
+- **Tipo:** feature
+- **Branch:** `epic/680-simulador-consumo-realista` (#685)
+- **O que mudou:**
+  - O `iot-simulator/ui` segue a cópia de design: marca do LumiTrack, tema claro, escuro e do sistema, faixa de 24 horas por medidor, janelas de rede, medidor, programação (com exemplo do dia e consumo estimado), soma, acionamento, anomalia e remoção, e aviso de conexão perdida.
+  - O servidor ganha `PATCH /api/networks/:id` e troca o comentário de keep-alive do stream por um evento `ping` a cada 5 segundos. Sem ele, o painel não percebia a queda atrás do proxy de desenvolvimento.
+  - Saem Tailwind, `clsx`, `tailwind-merge`, a folha do Industry e os componentes antigos. Entra `axe-core` nos testes.
+  - Documentação, `02-requisitos.md` e `10-design-system.md` atualizados.
+- **Decisão:** nenhuma nova. A folha de estilo do design substitui o Tailwind neste pacote. O próximo acionamento de um dia ainda não sorteado aparece pela janela da regra, sem horário exato.
+- **Verificação:** testes, lint, tipagem, build e regra de arquitetura dos dois pacotes do simulador; verificadores da raiz; painel rodando contra o servidor em 320, 390 e 1440 px, sem rolagem horizontal, com os fluxos de acionamento, inclusão, erro de programação e queda de conexão. O contraste é conferido pelos tokens, e não na tela renderizada.
+- **Pendências:** corrigidas: a queda de conexão que o painel não percebia e o foco que não voltava a quem abriu a janela. A sessão com prazo e o botão de encerrar, que aparecem no design, são da #686.

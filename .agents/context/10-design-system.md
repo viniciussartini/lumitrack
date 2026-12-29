@@ -29,7 +29,7 @@ Há duas referências, cada uma com o seu escopo (ADR-0035):
 214 telas em desktop e celular, com estados vazios, de erro e de carregamento, modais e tema claro e escuro. `project/canvas.json` lista cada tela com o título e a página.
 
 - Para abrir: `npx serve .agents/design/2026-12-28-lumitrack-design/project` e acesse `Main.dc.html`.
-- **Parte das telas ainda não tem código:** painel do simulador, medidor Modbus, alerta só acima da faixa, relatório PDF, e-mails, landing e textos revisados. Cada parte entra pelo item correspondente da Fase 31. Fora deles, mantenha o comportamento atual e pergunte antes de adotar o desenho novo.
+- **Parte das telas ainda não tem código:** medidor Modbus, tela de acesso do simulador, alerta só acima da faixa, relatório PDF, e-mails, landing e textos revisados. Cada parte entra pelo item correspondente da Fase 31. Fora deles, mantenha o comportamento atual e pergunte antes de adotar o desenho novo.
 - A tela de acesso do simulador (token) substitui o login de e-mail e senha do bundle de setembro.
 - As páginas de relatório substituem o `LumiTrack Relatório A4.dc.html` como alvo do PDF.
 - Capturar uma tela não a promove a desenhada: as versões provisórias listadas adiante continuam com `TODO(design)`.

@@ -3,10 +3,14 @@ import { api } from "@/services/api"
 import type { NetworkSnapshot } from "@/types"
 
 const RECONNECT_DELAY_MS = 5_000
+// O simulador manda um sinal a cada 5 segundos; sem dois seguidos, caiu.
+const SILENCE_LIMIT_MS = 12_000
 
 export interface LiveStatus {
     networks: NetworkSnapshot[]
     connected: boolean
+    /** Instante do último estado recebido, ou `null` antes do primeiro. */
+    receivedAt: number | null
 }
 
 interface StatusHandlers {
@@ -19,9 +23,16 @@ interface StatusHandlers {
 function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () => void {
     let source: EventSource | undefined
     let retry: ReturnType<typeof setTimeout> | undefined
+    let silence: ReturnType<typeof setTimeout> | undefined
     let closed = false
 
+    function expectSignal(): void {
+        clearTimeout(silence)
+        silence = setTimeout(reconnectLater, SILENCE_LIMIT_MS)
+    }
+
     function reconnectLater(): void {
+        clearTimeout(silence)
         source?.close()
         onDisconnect()
         if (!closed) retry = setTimeout(() => void open(), RECONNECT_DELAY_MS)
@@ -32,7 +43,10 @@ function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () =
             const { ticket } = await api.createStreamTicket()
             if (closed) return
             source = new EventSource(`/api/status/stream?ticket=${encodeURIComponent(ticket)}`)
+            expectSignal()
+            source.addEventListener("ping", expectSignal)
             source.addEventListener("snapshot", (event) => {
+                expectSignal()
                 onSnapshot(JSON.parse((event as MessageEvent).data) as NetworkSnapshot[])
             })
             source.onerror = reconnectLater
@@ -46,6 +60,7 @@ function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () =
     return () => {
         closed = true
         clearTimeout(retry)
+        clearTimeout(silence)
         source?.close()
     }
 }
@@ -63,6 +78,7 @@ function connectStatusStream({ onSnapshot, onDisconnect }: StatusHandlers): () =
 export function useLiveStatus(): LiveStatus {
     const [networks, setNetworks] = useState<NetworkSnapshot[]>([])
     const [connected, setConnected] = useState(false)
+    const [receivedAt, setReceivedAt] = useState<number | null>(null)
 
     useEffect(
         () =>
@@ -70,11 +86,12 @@ export function useLiveStatus(): LiveStatus {
                 onSnapshot: (snapshot) => {
                     setConnected(true)
                     setNetworks(snapshot)
+                    setReceivedAt(Date.now())
                 },
                 onDisconnect: () => setConnected(false),
             }),
         [],
     )
 
-    return { networks, connected }
+    return { networks, connected, receivedAt }
 }

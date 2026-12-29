@@ -1,4 +1,11 @@
-import type { BrokerInfo, DeviceParams, NetworkSnapshot, VirtualDevice } from "@/types"
+import type {
+    Aggregate,
+    BrokerInfo,
+    DeviceParams,
+    NetworkSnapshot,
+    Schedule,
+    VirtualDevice,
+} from "@/types"
 
 // Cliente REST simples para a API de controle do simulador. Sem CSRF/cookies
 // (ferramenta local, único operador) — bem mais enxuto que frontend/src/services/api.ts.
@@ -33,6 +40,11 @@ export const api = {
     listNetworks: () => request<NetworkSnapshot[]>("/networks"),
     createNetwork: (name: string) =>
         request<NetworkSnapshot>("/networks", { method: "POST", body: JSON.stringify({ name }) }),
+    renameNetwork: (id: string, name: string) =>
+        request<NetworkSnapshot>(`/networks/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ name }),
+        }),
     deleteNetwork: (id: string) => request<void>(`/networks/${id}`, { method: "DELETE" }),
 
     createDevice: (
@@ -62,4 +74,22 @@ export const api = {
         }),
     clearAnomaly: (id: string) =>
         request<VirtualDevice>(`/devices/${id}/anomaly`, { method: "DELETE" }),
+
+    setSchedule: (id: string, schedule: Schedule) =>
+        request<VirtualDevice>(`/devices/${id}/schedule`, {
+            method: "PUT",
+            body: JSON.stringify(schedule),
+        }),
+    activateLoad: (id: string, durationMinutes: number) =>
+        request<VirtualDevice>(`/devices/${id}/load`, {
+            method: "POST",
+            body: JSON.stringify({ durationMinutes }),
+        }),
+    deactivateLoad: (id: string) =>
+        request<VirtualDevice>(`/devices/${id}/load`, { method: "DELETE" }),
+    setAggregate: (id: string, aggregate: Aggregate) =>
+        request<VirtualDevice>(`/devices/${id}/aggregate`, {
+            method: "PUT",
+            body: JSON.stringify(aggregate),
+        }),
 }

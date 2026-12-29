@@ -74,7 +74,7 @@
   - Grandeza sem registrador configurado aparece como "-" (RN34).
 
   > O adaptador atual lê só tensão, corrente, potência e fator de potência. Sem o RF56, a Metalúrgica Demo perderia as demais grandezas ao trocar MQTT por Modbus. Decisão de 28/12/2026: manter todas.
-- RF57 `[implementado no servidor; painel planejado — Fase 31]`: o simulador deve permitir que o administrador programe quando a carga de cada medidor funciona, em um destes modos:
+- RF57 `[implementado]`: o simulador deve permitir que o administrador programe quando a carga de cada medidor funciona, em um destes modos:
 
   | Modo | O que o administrador define |
   |---|---|
@@ -87,8 +87,8 @@
   - Dada uma regra sem dia da semana, ou com duração mínima maior que a máxima, então o sistema recusa e aponta o campo.
   - Antes de salvar, o painel mostra um exemplo do dia e o consumo estimado em kWh por mês.
 
-  As regras e as recusas estão em `iot-simulator/server/src/simulation/schedule/scheduleSchema.ts`.
-- RF58 `[implementado no servidor; painel planejado — Fase 31]`: o simulador deve permitir que o administrador acione a carga de um medidor fora da programação, por um tempo definido, e a encerre antes do prazo. Na API, o tempo vai de 1 a 240 minutos (`iot-simulator/server/src/api/routes/devices.routes.ts`).
+  As regras e as recusas estão em `iot-simulator/server/src/simulation/schedule/scheduleSchema.ts`, e o editor, em `iot-simulator/ui/src/components/dialogs/ScheduleDialog.tsx`.
+- RF58 `[implementado]`: o simulador deve permitir que o administrador acione a carga de um medidor fora da programação, por um tempo definido, e a encerre antes do prazo. Na API, o tempo vai de 1 a 240 minutos (`iot-simulator/server/src/api/routes/devices.routes.ts`).
 
 ### Consumo, custo e análise
 
@@ -167,7 +167,7 @@
 
 - RNF10 `[implementado]`: toda grandeza numérica é apresentada em formato pt-BR — vírgula decimal, `R$` para moeda, unidade explícita (kWh, kW, V, A) — inclusive em relatórios exportados.
 - RNF11 `[implementado]`: a interface segue WCAG 2.2 AA, com foco de teclado sempre visível e contraste mínimo verificado nos dois temas (claro e escuro) — ver `10-design-system.md`.
-- RNF14 `[planejado — Fase 31]`: o painel do simulador deve atender ao RNF11 (WCAG 2.2 AA nos dois temas) e funcionar a partir de 320 px de largura, sem rolagem horizontal da página. O tema segue o sistema operacional até o administrador escolher outro. Estado nunca é indicado só por cor, e animação respeita a preferência por movimento reduzido.
+- RNF14 `[implementado]`: o painel do simulador deve atender ao RNF11 (WCAG 2.2 AA nos dois temas) e funcionar a partir de 320 px de largura, sem rolagem horizontal da página. O tema segue o sistema operacional até o administrador escolher outro. Estado nunca é indicado só por cor, e animação respeita a preferência por movimento reduzido. O contraste dos tokens e a verificação automática estão em `iot-simulator/ui/src/tests/contrast.test.ts` e `iot-simulator/ui/src/pages/Dashboard.test.tsx`.
 
 ## 2.3 Regras de Negócio
 
@@ -478,7 +478,7 @@ O sistema opera com qualquer medidor, inclusive os que não medem todas as grand
 
 O consumo do período em que a VPS ficou parada não é inventado (RN30).
 
-**FNC015 — Programação de um medidor** `[implementado no servidor; painel planejado — Fase 31]`
+**FNC015 — Programação de um medidor** `[implementado]`
 
 Carga é o equipamento medido. Acionamento é cada período contínuo em que ela fica ligada, e janela é o intervalo do dia em que os acionamentos podem ocorrer.
 

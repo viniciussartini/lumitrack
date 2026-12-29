@@ -7,7 +7,7 @@ Finge ser uma rede de medidores de energia, para ver o LumiTrack funcionando com
 | Pacote | O que é | Porta |
 | --- | --- | --- |
 | `server/` | Motor de simulação, broker MQTT e API de controle | API `4100`, MQTT `1883` |
-| `ui/` | Painel para criar redes, ligar medidores virtuais e provocar anomalias | `5180` |
+| `ui/` | Painel para criar redes e medidores, programar as cargas e provocar anomalias | `5180` |
 
 > É uma ferramenta de desenvolvimento e demonstração. Os dois processos escutam só em `127.0.0.1` por padrão: não os exponha à internet.
 

@@ -15,6 +15,7 @@ import { DEFAULT_ANOMALY_STATE, DEFAULT_DEVICE_PARAMS } from "@/simulation/types
 
 export type ChangeReason =
     | "network-created"
+    | "network-renamed"
     | "network-deleted"
     | "device-created"
     | "device-updated"
@@ -173,6 +174,20 @@ export class SimulationStore extends EventEmitter {
         const network: VirtualNetwork = { id: randomUUID(), name, devices: new Map() }
         this.networks.set(network.id, network)
         this.emitChanged({ reason: "network-created", networkId: network.id })
+        return network
+    }
+
+    /**
+     * @param id Id da rede.
+     * @param name Novo nome.
+     * @returns A rede renomeada, ou `undefined` se não existir.
+     */
+    renameNetwork(id: string, name: string): VirtualNetwork | undefined {
+        const network = this.networks.get(id)
+        if (!network) return undefined
+
+        network.name = name
+        this.emitChanged({ reason: "network-renamed", networkId: id })
         return network
     }
 

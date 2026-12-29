@@ -79,30 +79,6 @@ export default tseslint.config(
             "max-lines-per-function": "off",
         },
     },
-    // Débito pré-existente descoberto ao ligar a trava, mesma classe do
-    // registrado no frontend principal — ver eslint.config.js de
-    // frontend/. Complexidade já está dentro do limite global nos dois.
-    // Revisar na Fase 18 (roadmap.md, polimento).
-    {
-        // 184 linhas.
-        files: ["src/components/network/NetworkCard.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 190, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 180 linhas.
-        files: ["src/pages/Dashboard.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 190, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
     {
         // JSDoc real em exports públicos de services/hooks
         // (06-code-quality-standards.md) — equivalente da camada de service

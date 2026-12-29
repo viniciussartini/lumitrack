@@ -30,8 +30,9 @@ Cada mensagem leva `voltage`, `current`, `powerW`, `powerFactor` e o horário do
 | `GET /health` | não | Verificação de funcionamento. `persistence` diz se a configuração está sendo gravada (`ok`, `failing` ou `disabled`) |
 | `GET /api/broker/info` | sim | Host e porta do broker |
 | `POST /api/status/ticket` | sim | Emite um ticket de uso único, válido por 30 segundos |
-| `GET /api/status/stream?ticket=` | ticket | SSE com o estado completo a cada mudança |
+| `GET /api/status/stream?ticket=` | ticket | SSE com o estado completo a cada mudança e um evento `ping` a cada 5 segundos |
 | `GET`, `POST /api/networks` | sim | Lista e cria redes (`{ name }`) |
+| `PATCH /api/networks/:id` | sim | `{ name }` renomeia a rede |
 | `DELETE /api/networks/:id` | sim | Remove a rede e para seus dispositivos |
 | `GET`, `POST /api/networks/:id/devices` | sim | Lista e cria dispositivos (`{ name, topic, params? }`) |
 | `PATCH`, `DELETE /api/devices/:id` | sim | Altera ou remove |
@@ -83,7 +84,9 @@ stateDiagram-v2
 
 ## Painel
 
-O que o painel mostra vem todo do SSE de status; o que ele altera vai por REST. Não há consulta periódica nem cópia local do estado. O visual reaproveita os tokens do design system do frontend principal, sem compartilhar código com ele.
+O que o painel mostra vem todo do SSE de status; o que ele altera vai por REST. Não há consulta periódica nem cópia local do estado. Depois de 12 segundos sem estado nem `ping`, o painel dá a conexão por perdida, mantém os últimos dados marcados como desatualizados, bloqueia as ações e tenta reconectar. O `ping` é necessário porque um proxy no meio pode manter o stream aberto com o simulador já fora do ar.
+
+O visual é o da cópia de design do painel em `.agents/design/`, com a folha de estilo em `src/index.css`, e não compartilha código com o frontend principal. O tema segue o sistema até o administrador escolher outro, e a escolha fica no navegador. Os horários aparecem no fuso de São Paulo. O exemplo do dia no editor de programação é ilustrativo: o sorteio que vale é o do servidor.
 
 ## Organização do servidor
 
