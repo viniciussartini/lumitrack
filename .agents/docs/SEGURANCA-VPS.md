@@ -313,7 +313,144 @@ Aplique com `sudo sysctl -p /etc/sysctl.d/99-hardening.conf`.
 
 > **`send_redirects` vale por interface.** O kernel envia o redirect se `all` **ou** a própria interface estiver ligada, e uma interface que já existia antes de o `default` mudar mantém o valor dela. Escrever em `all` costuma propagar, mas confira todas: `sysctl -a 2>/dev/null | grep '\.send_redirects'`. Se a interface pública (a que não é `lo`, nem de Docker) mostrar `1`, fixe `net.ipv4.conf.<interface>.send_redirects = 0` no mesmo arquivo. Com `log_martians` não há esse cuidado: o "ou" trabalha a favor, e `all = 1` basta.
 
-> **Armadilha real desta VPS: "saudável" não quer dizer "com dados".** Um reinício de manutenção já deixou um buraco nos gráficos com todos os containers saudáveis, porque a conferência olhou os containers e não os dados. Hoje o simulador restaura os medidores sozinho, e a conferência continua valendo.
+> **Armadilha real desta VPS: o `ufw` desfaz isso no boot.** Ele aplica um `sysctl` próprio (`/etc/ufw/sysctl.conf`) **depois** do sistema, e esse arquivo traz `log_martians=0`. O valor fica certo até o primeiro reinício e depois volta sozinho. Corrija no arquivo do `ufw` também (`net/ipv4/conf/all/log_martians=1` e a linha `default`) e confira **depois de um reinício**: `sysctl net.ipv4.conf.all.log_martians`.
+>
+> Não mexa em `net.ipv4.ip_forward`: ele precisa ficar em `1` para o Docker encaminhar o tráfego dos containers.
+
+---
+
+# Parte 3 — Privilégio: o que um invasor conseguiria fazer
+
+As camadas anteriores tentam impedir a entrada. Esta assume que alguém entrou — por uma falha na aplicação, numa dependência, no que for — e limita o estrago.
+
+## 3.1 A aplicação roda com um usuário sem poderes
+
+Os containers da aplicação não rodam como seu usuário administrativo, e sim como um usuário de serviço dedicado, criado sem capacidade de login:
+
+```bash
+getent passwd <usuario-de-servico>
+```
+
+O final da linha deve mostrar `/usr/sbin/nologin`. Isso significa que, mesmo que alguém consiga executar comandos como esse usuário, não consegue abrir uma sessão interativa com ele. Ele existe só para ser dono dos arquivos e rodar os processos — não é uma conta de pessoa.
+
+> **Mas esse comando não responde a pergunta toda** — e vale ser explícito, porque é a armadilha que este documento denuncia no fail2ban. `getent passwd` prova que a *conta* existe sem shell; não diz nada sobre **qual usuário roda dentro de cada container**, que é decidido pelo `USER` do `Dockerfile` (ou herdado da imagem, que muitas vezes é `root`). Verifique o efeito, não a presença:
+>
+> ```bash
+> sudo docker inspect $(sudo docker ps -q) --format "{{.Name}}: {{.Config.User}}"
+> ```
+>
+> Um valor vazio significa que o container roda como `root` **dentro do seu próprio namespace** — o que não é automaticamente um problema (o isolamento do container continua valendo, e imagens oficiais como a do Postgres largam privilégio internamente), mas é o tipo de coisa que você quer saber de propósito, não por descuido. O `backend` deste projeto declara `USER node` explicitamente.
+
+## 3.2 Containers sem privilégio elevado
+
+Um container pode ser configurado para ter acesso quase total ao sistema hospedeiro (modo `privileged`) — o que anula boa parte do isolamento que containers oferecem. Nenhum container deste projeto usa isso. Confirme:
+
+```bash
+sudo docker inspect $(sudo docker ps -q) \
+  --format "{{.Name}}: Privileged={{.HostConfig.Privileged}}"
+```
+
+Todos devem responder `Privileged=false`. Um container privilegiado comprometido é, na prática, a máquina inteira comprometida.
+
+Um passo além: mesmo sem `privileged`, todo container nasce com um conjunto de *capabilities* (pedaços do poder do `root`) e pode ganhar privilégio executando um binário *setuid*. O `docker-compose.yml` deste projeto fecha as duas portas onde dá:
+
+- `no-new-privileges:true` (em `security_opt`) no backend, no simulador e no proxy — nenhum processo ganha privilégio depois de iniciado.
+- `cap_drop: ALL` no simulador e no proxy, este com `cap_add: NET_BIND_SERVICE`, a única coisa de que precisa (abrir as portas 80 e 443). O backend fica sem `cap_drop` porque o deploy roda a migração do banco como `root` dentro da mesma imagem; o processo normal já roda como `node`, sem capability efetiva.
+
+```bash
+sudo docker inspect $(sudo docker ps -q) \
+  --format "{{.Name}}: secopt={{.HostConfig.SecurityOpt}} capdrop={{.HostConfig.CapDrop}}"
+```
+
+## 3.3 Dois usuários no banco de dados, com poderes diferentes
+
+Esta é uma das defesas mais eficazes e menos comuns. O banco tem dois usuários distintos:
+
+- Um **administrativo**, capaz de criar e apagar tabelas. Usado exclusivamente em operações pontuais de manutenção (aplicar uma migração, por exemplo) e nunca pela aplicação em funcionamento.
+- Um **de execução**, que a aplicação usa 24h por dia, com permissão apenas para ler e escrever linhas — **não** para alterar a estrutura do banco.
+
+A consequência é concreta: se alguém explorar uma falha na aplicação, o alcance máximo é o conteúdo das tabelas. Apagar tabelas, criar tabelas ou alterar o esquema fica fora de alcance, porque o usuário que a aplicação carrega simplesmente não tem esse direito.
+
+Verifique periodicamente que a separação continua valendo — **este comando tem que falhar**:
+
+```bash
+docker compose exec postgres psql -U <usuario-de-execucao> -d "$POSTGRES_DB" \
+  -c 'CREATE TABLE regression_check (x int);'
+# esperado: ERROR: permission denied for schema public
+```
+
+Se ele **funcionar**, a separação foi perdida em algum momento e precisa ser restaurada — é um achado grave.
+
+## 3.4 Permissão dos arquivos de configuração
+
+Os arquivos `.env` guardam senhas e chaves de criptografia. Eles precisam ser legíveis **apenas** pelo dono:
+
+```bash
+find . -maxdepth 3 -name ".env" -exec ls -la {} \;
+```
+
+O que você quer ver no começo de cada linha é `-rw-------` (permissão `600`: só o dono lê e escreve). Se aparecer `-rw-r--r--` (`644`), qualquer usuário da máquina consegue ler aquele arquivo — corrija:
+
+```bash
+chmod 600 <caminho-do-arquivo>
+```
+
+> **Achado real desta auditoria:** o arquivo de configuração do frontend estava em `644`, enquanto os outros três estavam corretamente em `600`. Naquele caso específico não havia segredo no arquivo (só configuração pública do site), então o risco era nulo — mas foi corrigido mesmo assim. O motivo de corrigir um problema "sem impacto" é evitar que a exceção vire hábito: no dia em que alguém acrescentar um segredo naquele arquivo, a permissão já estará certa.
+
+O mesmo vale para a pasta de backups: `700` na pasta e `600` nos arquivos, do usuário de serviço (o script de backup roda com `umask 077`). O conteúdo já é cifrado, mas um dump não é algo que outros usuários da máquina precisem listar. Para baixar um backup, o usuário administrativo copia com `sudo` (procedimento no `DEPLOY.md`).
+
+---
+
+# Parte 4 — Manutenção: falhas conhecidas corrigidas
+
+## 4.1 Atualizações automáticas de segurança
+
+A maior parte das invasões bem-sucedidas não usa uma falha nova e sofisticada — usa uma falha **antiga, já corrigida**, numa máquina que ninguém atualizou. Atualização é, estatisticamente, a defesa de melhor retorno que existe.
+
+O Ubuntu resolve isso com o `unattended-upgrades`, que instala correções de segurança sozinho:
+
+```bash
+sudo apt install -y unattended-upgrades apt-listchanges
+sudo systemctl enable --now unattended-upgrades
+```
+
+Confirme que está de fato ativo (não basta estar instalado):
+
+```bash
+systemctl is-enabled unattended-upgrades   # esperado: enabled
+systemctl is-active unattended-upgrades    # esperado: active
+cat /etc/apt/apt.conf.d/20auto-upgrades    # ambas as linhas devem estar em "1"
+```
+
+## 4.2 Reinício para aplicar atualizações de kernel
+
+Há uma exceção importante ao automatismo acima: correções no **kernel** (o núcleo do sistema) são baixadas e instaladas automaticamente, mas **só passam a valer depois de reiniciar a máquina**. Até lá, o sistema continua executando a versão antiga, com a falha aberta.
+
+Verifique se há um kernel novo esperando:
+
+```bash
+uname -r                              # o kernel em execução agora
+ls /boot/vmlinuz-* | sort -V | tail -1  # o kernel mais novo instalado
+```
+
+Se forem diferentes, há uma atualização pendente de reinício.
+
+> **Armadilha: um `upgrade` pode deixar o kernel novo para trás.** O kernel de número seguinte é um **pacote novo**, e o `apt-get upgrade` (o comando dos scripts de provisionamento e de muita automação) nunca instala pacote novo; além disso, o Ubuntu escalona algumas atualizações (*phased updates*). O sintoma é `apt list --upgradable` mostrando o meta-pacote do kernel (`linux-image-virtual` ou `linux-image-generic`, conforme a imagem) dia após dia. Instale explicitamente antes de reiniciar, com o nome que a lista mostrar: `sudo apt-get install --only-upgrade linux-image-virtual`.
+
+O sistema também costuma avisar no login. Reiniciar é rápido nesta topologia — os containers estão configurados com `restart: unless-stopped`, ou seja, o Docker os religa sozinho assim que o sistema volta:
+
+```bash
+sudo reboot
+```
+
+A indisponibilidade é de menos de um minuto. Depois que voltar, confirme que tudo subiu:
+
+```bash
+uname -r                    # deve mostrar a versão nova
+docker compose ps           # todos os serviços de volta e saudáveis
+```
+
+> **Armadilha real desta VPS: "saudável" não quer dizer "com dados".** O simulador IoT guarda os medidores virtuais só em memória e os recria a cada subida. Antes de fazer isso sozinho, um reinício de manutenção deixou um buraco nos gráficos com todos os containers saudáveis, porque a conferência olhou os containers e não os dados.
 >
 > Depois de reiniciar a máquina (ou só o `simulator`), confira que as leituras voltaram. Rode como o usuário de serviço, dentro da pasta do projeto: os arquivos `.env` são `600` dele, e o usuário administrativo não os lê.
 >
