@@ -1009,8 +1009,8 @@ enum ReportOrigin {
 }
 
 // Relatório emitido — imutável: nunca é atualizado, só criado e excluído. O
-// conteúdo mora aqui, em bytes, para funcionar igual na VPS e no staging (disco
-// efêmero) e entrar no backup e na retenção do banco (ADR-0023).
+// conteúdo mora aqui, em bytes, para funcionar igual em host sem disco
+// persistente e entrar no backup e na retenção do banco (ADR-0023).
 // Sem FK para o alvo: o alvo pode ser excluído depois e o arquivo continua
 // válido (o nome do alvo vai gravado dentro do próprio arquivo).
 model Report {

@@ -20,7 +20,6 @@
  *   notification  { ...Notification }
  */
 import { createStreamConnectionLimiter } from "@/modules/iot/sse-connection-limiter.js"
-import { createStreamTicketRateLimiter } from "@/shared/middlewares/rateLimiter.js"
 import { Router, type Request, type RequestHandler, type Response } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
 import type {
@@ -33,7 +32,6 @@ import { logger } from "@/shared/logger/logger.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
-import { SseTicketService } from "@/modules/iot/sse-ticket.service.js"
 
 // Re-resolução periódica do conjunto de medidores do usuário dentro da
 // mesma conexão — corrige o snapshot inicial: um medidor criado (ou
@@ -58,43 +56,6 @@ async function isSessionStillValid(
     if (stored.revokedAt !== null) return false
     if (stored.expiresAt !== null && stored.expiresAt < new Date()) return false
     return true
-}
-
-// Autentica GET /stream por `?ticket=` (cross-origin, demo do Render) OU
-// cai no `authenticate` normal (cookie/header, mesma origem) quando não há
-// ticket na query — extraído da função de setup das rotas só para não
-// estourar o limite de linhas por função do lint.
-function createStreamAuthMiddleware(
-    authenticate: RequestHandler,
-    ticketService: SseTicketService,
-): RequestHandler {
-    return (req, res, next) => {
-        const ticketParam = req.query.ticket
-
-        if (typeof ticketParam !== "string") {
-            authenticate(req, res, next)
-            return
-        }
-
-        const resolved = ticketService.consume(ticketParam)
-        if (!resolved) {
-            res.status(401).json({ status: "error", message: "Ticket inválido ou expirado" })
-            return
-        }
-
-        const authenticatedReq = req as AuthenticatedRequest
-        authenticatedReq.user = {
-            id: resolved.userId,
-            email: resolved.email,
-            userType: resolved.userType,
-            sessionId: resolved.sessionId,
-            role: resolved.role,
-            isDemo: resolved.isDemo,
-        }
-        authenticatedReq.authToken = resolved.authToken
-        authenticatedReq.authSource = "header" // bearer-like: token explícito, não cookie do browser
-        next()
-    }
 }
 
 // ─── Backpressure de escrita SSE ───────────────────────────────────────────
@@ -337,46 +298,15 @@ export function iotStreamRoutes(
     processor: IoTDataProcessor,
     userEventHub: UserEventHub,
     membershipRefreshIntervalMs: number = DEFAULT_MEMBERSHIP_REFRESH_INTERVAL_MS,
-    limits: { ticketLimiter?: RequestHandler } = {},
 ): Router {
     const router = Router()
     const authRepository = new AuthRepository(prismaClient)
-    const ticketService = new SseTicketService()
-    const ticketLimiter = limits.ticketLimiter ?? createStreamTicketRateLimiter()
-
-    /**
-     * POST /api/iot/stream-ticket
-     * Emite um ticket de uso único e vida curta (30s) para autenticar o
-     * GET /stream quando ele precisa ser aberto cross-origin — cookie de
-     * sessão não atravessa domínio (ver comentário em sse-ticket.service.ts).
-     * Autenticado normalmente (cookie/CSRF, mesma origem via rewrite).
-     */
-    router.post("/stream-ticket", authenticate, ticketLimiter, (req, res) => {
-        const { id, email, userType, sessionId, role, isDemo } = (req as AuthenticatedRequest).user
-        const { authToken } = req as AuthenticatedRequest
-
-        const ticket = ticketService.issue({
-            userId: id,
-            email,
-            userType,
-            sessionId,
-            role,
-            isDemo,
-            authToken,
-        })
-        res.status(201).json({ status: "success", data: { ticket } })
-    })
-
     /**
      * GET /api/iot/stream
      * Abre uma conexão SSE e começa a receber leituras e eventos por usuário
      * em tempo real.
      *
-     * Autenticação: cookie/header normal (mesma origem — dev, self-hosted)
-     * OU um `?ticket=` de uso único emitido por POST /stream-ticket acima
-     * (demo do Render, cross-origin — `EventSource`/`fetch` não reaproveita
-     * cookie de outro domínio, então este é o único jeito de autenticar essa
-     * chamada específica sem enfraquecer nada mais na aplicação).
+     * Autenticação: cookie ou header, como nas demais rotas.
      *
      * O cliente deve tratar a desconexão e reconectar se necessário.
      * Intervalo de keep-alive: um comentário ":" é enviado a cada 30 segundos
@@ -384,7 +314,7 @@ export function iotStreamRoutes(
      */
     router.get(
         "/stream",
-        createStreamAuthMiddleware(authenticate, ticketService),
+        authenticate,
         createStreamConnectionLimiter(),
         createStreamHandler(
             new MeterRepository(prismaClient),

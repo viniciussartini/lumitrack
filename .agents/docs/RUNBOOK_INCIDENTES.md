@@ -74,8 +74,6 @@ Só o responsável pelo projeto acessa todos. A data da última troca de cada um
 | Chaves SSH de acesso ao servidor | Máquina de quem administra | 12 meses ou ao trocar de máquina | Acesso até instalar a nova |
 | `TERMOS_PRIVADOS` | Segredo do GitHub Actions | Quando a lista mudar | Nada; é uma lista de nomes, não uma credencial |
 
-Enquanto o staging estiver no provedor externo, os mesmos segredos do backend e do simulador, mais a connection string do banco, ficam nos painéis de lá.
-
 #### Como trocar
 
 Os comandos rodam na raiz do repositório no servidor. `dc` abrevia `docker compose --env-file deploy/.env`.

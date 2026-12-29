@@ -1,7 +1,7 @@
 # ADR-0013 — Fim do keep-alive: o staging hiberna por desenho
 
 - **Data:** 2026-08-23
-- **Status:** aceita
+- **Status:** substituída pela ADR-0036
 - **Branch/Issue relacionada:** branch `chore/pendencias-e-remocao-keep-alive`
 - **Relação com outras ADRs:** **substitui a ADR-0011** (keep-alive via UptimeRobot). Consequência direta da **ADR-0012** (separação de ambientes), que mudou o papel do ambiente Render+Neon. Não altera a ADR-0010 (a plataforma continua a mesma) nem a ADR-0009 (observabilidade da produção).
 

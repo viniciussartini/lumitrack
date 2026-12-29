@@ -58,7 +58,7 @@ Um **Medidor** se vincula a exatamente um alvo — Propriedade, Área **ou** Apa
 
 ## Estágio
 
-Projeto **solo, maduro e em evolução**, não é greenfield. Está **em produção como demonstração permanente** (sem operação comercial nem titulares reais), numa VPS no Brasil, com um ambiente de staging separado (`.agents/docs/DEPLOY.md`).
+Projeto **solo, maduro e em evolução**, não é greenfield. Está **em produção como demonstração permanente** (sem operação comercial nem titulares reais), numa VPS no Brasil (`.agents/docs/DEPLOY.md`).
 
 O backend é um monólito modular, com um diretório por domínio. A suíte cobre unidade, integração HTTP e E2E (Playwright). O CI roda o mesmo script do CI local, mais E2E, secret scanning (gitleaks), CodeQL e revisão de dependências. As decisões estruturais estão registradas em `.agents/docs/adr/` (índice em `.agents/docs/README.md`); o que permanece em aberto está em `07-decisoes-em-aberto.md`.
 

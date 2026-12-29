@@ -1,4 +1,4 @@
-<!-- doc: fontes=frontend/package.json,frontend/vite.config.ts,frontend/playwright.config.ts,frontend/src/routes/AppRouter.tsx verificado=2026-12-29 hash=08170cdb5e8d -->
+<!-- doc: fontes=frontend/package.json,frontend/vite.config.ts,frontend/playwright.config.ts,frontend/src/routes/AppRouter.tsx verificado=2026-12-29 hash=a37b866b6d52 -->
 
 # LumiTrack: frontend
 
@@ -35,8 +35,6 @@ Todas as variáveis são opcionais e entram no momento da compilação.
 | --- | --- | --- |
 | `VITE_DEMO_MODE` | desligado | Com `true`, mostra a entrada nas contas de demonstração |
 | `VITE_PRIVACY_CONTACT_EMAIL` | vazio | E-mail de contato do titular, na apresentação, na política de privacidade, no perfil e em Sobre o projeto. O valor do exemplo é fictício: troque antes de atender usuários reais |
-| `VITE_SSE_URL` | `/api/iot/stream` | Endereço do stream em tempo real, quando a API está em outra origem |
-| `VITE_CSP_CONNECT_EXTRA` | vazio | Origem adicional liberada em `connect-src` na política de segurança de conteúdo |
 
 O `.env.example` também traz `VITE_API_BASE_URL`, que o código não lê: a base da API é sempre `/api`.
 

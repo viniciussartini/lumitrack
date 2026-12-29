@@ -2688,7 +2688,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   4. Épicos e sub-issues criados na milestone, e este texto no `roadmap.md`.
 - **Estado:** concluído em 2026-12-28. O critério 4 foi atendido para o épico A (#680, com as sub-issues #681 a #686). Os épicos B e C são criados quando chegar a vez deles.
 - **Depende de:** —.
-- **Risco/observações:** as ADRs 0033 e 0034 serão revistas quando os itens que dependem delas forem implementados. A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036.
+- **Risco/observações:** as ADRs 0033 e 0034 serão revistas quando os itens que dependem delas forem implementados. A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0037 (a 0036 ficou com o encerramento do ambiente no Render e no Neon, #689).
 
 ### Épico A — Continuidade e consumo realista
 
@@ -4121,7 +4121,7 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 - A #444 e a #541 já cobrem a volta dos medidores depois de um reset. Gravar as mudanças do painel ficou na Fase 31.
 - A decisão "Simulador Modbus TCP/RTU embutido × externo" saiu do `07`. A #315 deixa de esperar equipamento de referência na parte do Modbus.
 - A milestone `Simulador IoT` deixou de ter data de vencimento.
-- A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036.
+- A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036 (desde 2026-12-29, 0037: a 0036 ficou com o encerramento do ambiente no Render e no Neon, #689).
 
 **Ordem:** épico A → Fase 34 (#508) → Fase 35 (#510) → Fase 36 (#512) → épico C → épico B. A milestone `Endurecimento pós-Fase 30` espera o épico A.
 

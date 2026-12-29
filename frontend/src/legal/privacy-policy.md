@@ -1,6 +1,6 @@
 # Política de Privacidade do LumiTrack
 
-**Versão 1.6 — vigente desde 29/09/2026**
+**Versão 1.7 — vigente desde 29/12/2026**
 
 Esta Política de Privacidade descreve como o LumiTrack ("nós", "plataforma")
 coleta, utiliza, armazena e protege os dados pessoais dos seus usuários
@@ -60,36 +60,24 @@ religiosa ou política, etc.).
 > e-mails em domínio inexistente). Nenhum dado pessoal de pessoa real é
 > coletado ou armazenado pela aplicação.
 
-O LumiTrack roda em **dois ambientes**, com infraestrutura diferente:
+A aplicação publicada em `lumitrack.app.br` roda no **Brasil (São Paulo)**, em
+um servidor dedicado próprio: aplicação, banco de dados e simulador ficam na
+mesma máquina. O único terceiro envolvido é o **provedor de infraestrutura** (a
+empresa que aluga o servidor), que processa exclusivamente em São Paulo.
 
-| Ambiente | Onde | Infraestrutura | Transferência internacional |
-|---|---|---|---|
-| **Produção** (`lumitrack.app.br`) | Brasil (São Paulo) | Servidor dedicado próprio — aplicação, banco de dados e simulador na mesma máquina. O único terceiro envolvido é o **provedor de infraestrutura** (a empresa que aluga o servidor), que processa exclusivamente em São Paulo | **Não há.** Nenhum dado sai do país. |
-| **Staging/validação** (ambiente de testes em `*.onrender.com`, usado durante o desenvolvimento, antes de cada mudança chegar à produção) | Estados Unidos | Render (API e interface) + Neon (banco de dados) | **Há, limitada aos registros de acesso** (IP, data/hora, rota) de quem visita esse ambiente — ver abaixo. |
-
-- **Na produção, não há transferência internacional de dado pessoal** — a
+- **Na produção, não há transferência internacional de dado pessoal**, porque a
   infraestrutura inteira roda no Brasil. O provedor de infraestrutura é
-  operador nos termos do Art. 39 da LGPD, porque armazena os dados por nossa
+  operador nos termos do Art. 39 da LGPD, pois armazena os dados por nossa
   conta; ele não tem acesso ao conteúdo da aplicação no curso normal da
   operação, e processa integralmente em território nacional. Nenhum outro
-  terceiro participa do tratamento nesse ambiente.
-- **No ambiente de staging, há transferência internacional limitada aos
-  registros de acesso.** Como esse ambiente também não possui usuários
-  reais (mesma trava de cadastro fechado da produção), o único dado
-  pessoal que sai do Brasil ali é o gerado pela sua própria visita —
-  endereço IP e registro de acesso, tratados pelo Render e pelo Neon nos
-  Estados Unidos. Não celebramos Cláusulas-Padrão Contratuais (Resolução
-  CD/ANPD nº 19/2024) com esses provedores, e informamos isso de forma
-  transparente em vez de omitir: é uma limitação assumida, restrita a esse
-  ambiente de validação.
+  terceiro participa do tratamento.
 - Não compartilhamos dados pessoais com terceiros para fins de
   publicidade, venda ou qualquer finalidade não descrita nesta Política.
 - Não utilizamos cookies de análise, rastreadores de terceiros ou
   ferramentas de analytics.
-- **Envio de e-mail:** nenhum provedor de e-mail (SMTP) está contratado nos
-  ambientes atuais. Como consequência, a redefinição de senha por e-mail não
-  está operante. Isso não está planejado para mudar — os ambientes
-  publicados por nós permanecem demonstração. Se isso mudar, ou se você
+- **Envio de e-mail:** nenhum provedor de e-mail (SMTP) está contratado. Como consequência, a redefinição de senha por e-mail não
+  está operante. Isso não está planejado para mudar — o que publicamos
+  permanece demonstração. Se isso mudar, ou se você
   operar um fork deste projeto com um provedor SMTP, ele passa a ser um
   operador nos termos do Art. 39 da LGPD e esta seção precisa ser
   atualizada com o nome e o país de processamento antes do primeiro e-mail
@@ -101,7 +89,7 @@ O LumiTrack roda em **dois ambientes**, com infraestrutura diferente:
   propriedade; **você é quem decide** para quem enviar, e o que já foi
   entregue fica fora do nosso controle de exclusão. Os endereços informados
   ficam guardados na configuração até você excluí-la (ou excluir a conta) e
-  nunca são registrados em log. Nos ambientes atuais, contas de demonstração
+  nunca são registrados em log. Na aplicação publicada, contas de demonstração
   não criam essa configuração e nenhum e-mail real é entregue.
 
 ## 5. Como protegemos seus dados
@@ -116,10 +104,9 @@ O LumiTrack roda em **dois ambientes**, com infraestrutura diferente:
 - CPF/CNPJ, endereço e o segredo de autenticação em duas etapas são
   armazenados criptografados (AES-256-GCM), com chaves independentes entre
   si — o comprometimento de uma não expõe as demais.
-- Infraestrutura hospedada por provedores especializados, que atuam como
-  operadores nos termos do Art. 39 da LGPD — ver a seção 4 para quais são,
-  em qual ambiente e em que país cada um processa. Nenhum outro terceiro
-  tem acesso aos dados.
+- Infraestrutura hospedada por um provedor especializado, que atua como
+  operador nos termos do Art. 39 da LGPD (ver a seção 4). Nenhum outro
+  terceiro tem acesso aos dados.
 
 ## 6. Seus direitos como titular (Art. 18 da LGPD)
 

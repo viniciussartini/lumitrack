@@ -26,9 +26,9 @@ describe("shouldCompress", () => {
         expect(shouldCompress(req, {} as express.Response)).toBe(false)
     })
 
-    it("NÃO exclui /api/iot/stream-ticket — compartilha o prefixo textual, mas é rota JSON comum, não o stream", () => {
+    it("NÃO exclui rota que só compartilha o prefixo textual com o stream", () => {
         const req = {
-            originalUrl: "/api/iot/stream-ticket",
+            originalUrl: "/api/iot/stream-status",
             headers: { "accept-encoding": "gzip" },
         } as unknown as express.Request
         const res = { getHeader: () => undefined } as unknown as express.Response
@@ -47,7 +47,7 @@ describe("shouldCompress", () => {
     })
 
     it("ignora a query string ao comparar com /api/iot/stream", () => {
-        const req = { originalUrl: "/api/iot/stream?ticket=abc123" } as unknown as express.Request
+        const req = { originalUrl: "/api/iot/stream?origem=painel" } as unknown as express.Request
         expect(shouldCompress(req, {} as express.Response)).toBe(false)
     })
 

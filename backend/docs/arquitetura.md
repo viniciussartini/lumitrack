@@ -166,7 +166,3 @@ sequenceDiagram
         API-->>C: 401
     end
 ```
-
-## Stream a partir de outra origem
-
-Na demonstração pública de staging, a API e a aplicação ficam em origens diferentes, e o cookie não acompanha a conexão SSE. O navegador pede um ticket pela mesma origem (`POST /api/iot/stream-ticket`) e abre `GET /api/iot/stream?ticket=...` direto na API. O ticket vale 30 s e uma única conexão. Decisão registrada na [ADR-0010](../../.agents/docs/adr/0010-demo-publica-free-tier-render-neon.md).
