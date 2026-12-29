@@ -45,7 +45,7 @@
 - RF11 `[implementado]`: o sistema deve expor as leituras e disparos de alerta em tempo real via SSE, por usuário autenticado.
 - RF37 `[implementado]`: o sistema deve ingerir e persistir o conjunto ampliado de grandezas elétricas por fase — tensão por fase e fase-neutro média, desequilíbrio, corrente por fase e de neutro, potência ativa total e por fase, reativa, aparente, frequência, fator de potência por fase, e THD de tensão e de corrente por fase.
 - RF47 `[implementado; Modbus e programação planejados — Fase 31]`: o simulador IoT deve permitir que o administrador da aplicação gerencie redes e medidores de demonstração, com acesso restrito (não público). Cada rede usa um protocolo: MQTT, Modbus TCP (RF52) ou Modbus RTU (RF53).
-- RF50 `[implementado; programações planejadas — Fase 31]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
+- RF50 `[implementado]`: o simulador deve restaurar redes, medidores, parâmetros e programações quando reiniciar.
   - Dado um simulador com configuração salva, quando o contêiner reinicia, então as mesmas redes e medidores voltam, com os mesmos identificadores, e retomam o envio sem ação manual.
   - Dado que não existe configuração salva, quando o simulador sobe com a demonstração habilitada, então ele cria os 11 medidores de demonstração (FNC015).
   - Dado um arquivo de configuração ilegível, quando o simulador sobe, então ele preserva o arquivo com outro nome, registra o erro no log e cria a configuração de demonstração.
@@ -74,7 +74,7 @@
   - Grandeza sem registrador configurado aparece como "-" (RN34).
 
   > O adaptador atual lê só tensão, corrente, potência e fator de potência. Sem o RF56, a Metalúrgica Demo perderia as demais grandezas ao trocar MQTT por Modbus. Decisão de 28/12/2026: manter todas.
-- RF57 `[planejado — Fase 31]`: o simulador deve permitir que o administrador programe quando a carga de cada medidor funciona, em um destes modos:
+- RF57 `[implementado no servidor; painel planejado — Fase 31]`: o simulador deve permitir que o administrador programe quando a carga de cada medidor funciona, em um destes modos:
 
   | Modo | O que o administrador define |
   |---|---|
@@ -86,7 +86,9 @@
   - Dada uma janela que não comporta a quantidade de acionamentos com a duração máxima, quando o administrador salva, então o sistema recusa e informa o tempo que falta.
   - Dada uma regra sem dia da semana, ou com duração mínima maior que a máxima, então o sistema recusa e aponta o campo.
   - Antes de salvar, o painel mostra um exemplo do dia e o consumo estimado em kWh por mês.
-- RF58 `[planejado — Fase 31]`: o simulador deve permitir que o administrador acione a carga de um medidor fora da programação, por um tempo definido, e a encerre antes do prazo.
+
+  As regras e as recusas estão em `iot-simulator/server/src/simulation/schedule/scheduleSchema.ts`.
+- RF58 `[implementado no servidor; painel planejado — Fase 31]`: o simulador deve permitir que o administrador acione a carga de um medidor fora da programação, por um tempo definido, e a encerre antes do prazo. Na API, o tempo vai de 1 a 240 minutos (`iot-simulator/server/src/api/routes/devices.routes.ts`).
 
 ### Consumo, custo e análise
 
@@ -304,13 +306,13 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
 - RN33 `[implementado]`: alerta desabilitado ou excluído durante um episódio em curso **encerra e persiste** o episódio no estado em que estava — não o descarta.
 - RN34 `[implementado]`: o sistema aceita medidores que não medem todas as grandezas; grandeza ausente é exibida como "-", nunca como zero — zero é uma medição, ausência não é. *(ADR-0022, confirmada contra o datasheet real do medidor-alvo CCK 7200D: quase todas as grandezas de FNC010 são medidas nativamente, sem cálculo no pipeline. Duas exceções: desequilíbrio de tensão é calculado a partir das três tensões de fase medidas — fórmula fechada, não estimativa; corrente de neutro não é medida nem derivável com confiança e fica **sempre** "-" via esta regra, para qualquer medidor da mesma classe.)*
 - RN42 `[implementado nos endereços de rede; porta serial virtual planejada — Fase 31]`: só conta de demonstração pode ter medidor ligado ao simulador. A regra é imposta no backend no cadastro, na edição e a cada conexão, e cobre os endereços de rede e a porta serial virtual do simulador. Em desenvolvimento, uma configuração explícita libera a conta comum; sem ela, a regra vale. Os endereços do simulador vêm de `SIMULATOR_HOSTS` e a liberação é `SIMULATOR_ALLOW_REGULAR_ACCOUNTS`, recusada em produção. Validado em `shared/security/simulatorHost.ts` (`pointsToSimulator`), `meter/meter.service.ts` e `iot/iot-worker/IoTConnectionManager.ts`.
-- RN43 `[planejado — Fase 31]`: medidor no ar com a carga desligada continua enviando amostras: tensão e frequência normais, corrente e potências em zero e fator de potência nominal. O zero é uma medição, diferente da ausência de RN34.
-- RN44 `[planejado — Fase 31]`: horários seguem o fuso `America/Sao_Paulo`. A janela que passa da meia-noite pertence ao dia em que começa.
-- RN45 `[planejado — Fase 31]`: nos acionamentos variáveis, início e duração são sorteados uma vez por dia para cada medidor, sem sobreposição dentro da mesma regra e sem passar do fim da janela. Reiniciar o simulador não muda o sorteio do dia. Editar a regra refaz só os acionamentos futuros.
+- RN43 `[implementado]`: medidor no ar com a carga desligada continua enviando amostras: tensão e frequência normais, corrente e potências em zero e fator de potência nominal. O zero é uma medição, diferente da ausência de RN34. Implementado em `iot-simulator/server/src/simulation/signalGenerator.ts`.
+- RN44 `[implementado]`: horários seguem o fuso `America/Sao_Paulo`. A janela que passa da meia-noite pertence ao dia em que começa. Implementado em `iot-simulator/server/src/simulation/schedule/saoPaulo.ts`.
+- RN45 `[implementado]`: nos acionamentos variáveis, início e duração são sorteados uma vez por dia para cada medidor, sem sobreposição dentro da mesma regra e sem passar do fim da janela. Reiniciar o simulador não muda o sorteio do dia. Editar a regra refaz só os acionamentos futuros. Implementado em `iot-simulator/server/src/simulation/schedule/dayPlan.ts`.
 - RN46 `[planejado — Fase 31]`: o endereço de unidade Modbus vai de 1 a 247 e não se repete na mesma porta TCP nem na mesma linha serial.
 - RN47 `[planejado — Fase 31]`: medidores Modbus da demonstração são lidos a cada 2 segundos, no máximo. O padrão atual do backend, 5 segundos, coincide com o teto de RN30, e qualquer atraso descartaria energia.
 - RN48 `[planejado — Fase 31]`: mudar o protocolo dos medidores da demonstração na VPS preserva as leituras, os alertas e o histórico. O seed atual apaga e recria as duas contas, então não serve para essa mudança.
-- RN49 `[planejado — Fase 31]`: a potência ativa do medidor geral é a soma das potências ativas dos submedidores no mesmo instante mais uma carga de base própria. A reativa é somada do mesmo modo, e a aparente e o fator de potência são calculados a partir das duas. Submedidor fora do ar continua contando: a carga existe mesmo quando o medidor dela falha.
+- RN49 `[implementado]`: a potência ativa do medidor geral é a soma das potências ativas dos submedidores no mesmo instante mais uma carga de base própria. A reativa é somada do mesmo modo, e a aparente e o fator de potência são calculados a partir das duas. Submedidor fora do ar continua contando: a carga existe mesmo quando o medidor dela falha. Implementado em `iot-simulator/server/src/simulation/signalGenerator.ts`.
 
   **Precedência entre os controles de um medidor**, da maior para a menor:
 
@@ -476,7 +478,7 @@ O sistema opera com qualquer medidor, inclusive os que não medem todas as grand
 
 O consumo do período em que a VPS ficou parada não é inventado (RN30).
 
-**FNC015 — Programação de um medidor** `[planejado — Fase 31]`
+**FNC015 — Programação de um medidor** `[implementado no servidor; painel planejado — Fase 31]`
 
 Carga é o equipamento medido. Acionamento é cada período contínuo em que ela fica ligada, e janela é o intervalo do dia em que os acionamentos podem ocorrer.
 

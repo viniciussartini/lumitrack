@@ -1,5 +1,6 @@
 import type { NewDeviceInput, SimulationStore } from "@/simulation/store.js"
 import type { SimulationEngine } from "@/simulation/simulationEngine.js"
+import { withDemoConfiguration } from "@/simulation/demoSchedules.js"
 
 /**
  * Bootstrap dos dispositivos da demonstração pública (ADR-0010).
@@ -28,10 +29,9 @@ export const DEMO_NETWORK_NAME = "Demo"
  * `nominalPowerW` é a potência típica de operação de cada ponto — calibrada
  * abaixo da `referencePowerKw` do alerta correspondente (ver topology.ts),
  * com folga para a variação normal (±5% de senoide + ruído gaussiano) não
- * disparar alerta sozinha. O medidor geral de cada propriedade não tem
- * alerta configurado (residencial) ou usa a referência mais alta (comercial)
- * — não é a soma literal dos submedidores, é o relógio de entrada da
- * concessionária, com sinal próprio.
+ * disparar alerta sozinha. O medidor geral de cada propriedade soma os
+ * submedidores e uma carga de base (ver demoSchedules.ts), então a potência
+ * nominal dele não entra na conta.
  *
  * Atenção à unidade: `noiseAmplitudePercent` aqui é **percentual**
  * (`z.number().min(0).max(100)`, usado como
@@ -206,6 +206,13 @@ export function bootstrapDemoDevices(store: SimulationStore): DemoBootstrapResul
 
         store.setPower(device.id, true)
         deviceIds.push(device.id)
+    }
+
+    // Depois de todos criados, porque a soma precisa dos identificadores.
+    const created = [...network.devices.values()]
+    for (const { id, schedule, aggregate } of withDemoConfiguration(created)) {
+        store.setSchedule(id, schedule, [])
+        store.setAggregate(id, aggregate)
     }
 
     return { networkId: network.id, deviceIds }

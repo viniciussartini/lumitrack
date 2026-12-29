@@ -4,7 +4,7 @@ import helmet from "helmet"
 import { z, ZodError } from "zod"
 import { env } from "@/config/env.js"
 import { logger } from "@/shared/logger.js"
-import { NotFoundError, UnauthorizedError } from "@/shared/errors.js"
+import { NotFoundError, UnauthorizedError, UnprocessableError } from "@/shared/errors.js"
 import { createApiRateLimiter } from "@/shared/rateLimiter.js"
 import { requireApiToken } from "@/api/middlewares/apiToken.js"
 import type { SimulationStore } from "@/simulation/store.js"
@@ -70,11 +70,17 @@ export function createApp({
                 status: "error",
                 message: "Dados inválidos",
                 issues: z.flattenError(err).fieldErrors,
+                // O caminho completo aponta o campo dentro de uma lista de regras.
+                details: err.issues.map(({ path, message }) => ({ path, message })),
             })
             return
         }
         if (err instanceof NotFoundError) {
             res.status(404).json({ status: "error", message: err.message })
+            return
+        }
+        if (err instanceof UnprocessableError) {
+            res.status(422).json({ status: "error", message: err.message })
             return
         }
         if (err instanceof UnauthorizedError) {

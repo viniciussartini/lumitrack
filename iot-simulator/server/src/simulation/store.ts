@@ -1,6 +1,9 @@
 import { randomUUID } from "crypto"
 import { EventEmitter } from "events"
+import type { DayPlan } from "@/simulation/schedule/dayPlan.js"
+import type { Schedule } from "@/simulation/schedule/scheduleSchema.js"
 import type {
+    Aggregate,
     AnomalyState,
     DeviceParams,
     ElectricalSample,
@@ -18,6 +21,7 @@ export type ChangeReason =
     | "device-deleted"
     | "device-power"
     | "device-anomaly"
+    | "device-schedule"
     | "device-sample"
 
 export interface ChangeEvent {
@@ -36,6 +40,7 @@ export interface NewDeviceInput {
     name: string
     topic: string
     params?: PartialDeviceParams | undefined
+    schedule?: Schedule | undefined
 }
 
 export interface UpdateDeviceInput {
@@ -65,7 +70,16 @@ function mergeDefined<T extends object>(
 /** O que de um dispositivo sobrevive a um reinício. */
 export type RestoredDevice = Pick<
     VirtualDevice,
-    "id" | "name" | "topic" | "poweredOn" | "params" | "anomaly"
+    | "id"
+    | "name"
+    | "topic"
+    | "poweredOn"
+    | "params"
+    | "anomaly"
+    | "schedule"
+    | "dayPlans"
+    | "manualUntil"
+    | "aggregate"
 >
 
 /** Uma rede lida do arquivo de configuração. */
@@ -228,6 +242,10 @@ export class SimulationStore extends EventEmitter {
             poweredOn: false,
             params: mergeDefined(DEFAULT_DEVICE_PARAMS, input.params),
             anomaly: { ...DEFAULT_ANOMALY_STATE },
+            schedule: input.schedule ?? { mode: "always" },
+            dayPlans: [],
+            manualUntil: null,
+            aggregate: null,
             ...withoutReadings(),
         }
 
@@ -326,6 +344,55 @@ export class SimulationStore extends EventEmitter {
      */
     clearAnomaly(deviceId: string): VirtualDevice | undefined {
         return this.setAnomaly(deviceId, { ...DEFAULT_ANOMALY_STATE })
+    }
+
+    private change(
+        deviceId: string,
+        patch: Partial<Pick<VirtualDevice, "schedule" | "dayPlans" | "manualUntil" | "aggregate">>,
+    ): VirtualDevice | undefined {
+        const device = this.getDevice(deviceId)
+        if (!device) return undefined
+
+        Object.assign(device, patch)
+        this.emitChanged({ reason: "device-schedule", networkId: device.networkId, deviceId })
+        return device
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param schedule Nova programação.
+     * @param dayPlans Acionamentos já recalculados para ela.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setSchedule(deviceId: string, schedule: Schedule, dayPlans: DayPlan[]) {
+        return this.change(deviceId, { schedule, dayPlans })
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param dayPlans Acionamentos sorteados.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setDayPlans(deviceId: string, dayPlans: DayPlan[]) {
+        return this.change(deviceId, { dayPlans })
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param manualUntil Fim do acionamento manual, ou `null` para encerrá-lo.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setManual(deviceId: string, manualUntil: number | null) {
+        return this.change(deviceId, { manualUntil })
+    }
+
+    /**
+     * @param deviceId Id do device.
+     * @param aggregate Soma que ele passa a mostrar, ou `null` para ter carga própria.
+     * @returns O device atualizado, ou `undefined` se não existir.
+     */
+    setAggregate(deviceId: string, aggregate: Aggregate | null) {
+        return this.change(deviceId, { aggregate })
     }
 
     /**

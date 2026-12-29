@@ -3,13 +3,17 @@ import path from "node:path"
 import { z } from "zod"
 import { logger } from "@/shared/logger.js"
 import { deviceParamsSchema } from "@/simulation/paramsSchema.js"
+import { scheduleSchema } from "@/simulation/schedule/scheduleSchema.js"
+import { withDemoConfiguration } from "@/simulation/demoSchedules.js"
 import type { RestoredNetwork, SimulationStore } from "@/simulation/store.js"
 import { DEFAULT_ANOMALY_STATE, type AnomalyState } from "@/simulation/types.js"
 
 // Aumentar quando o formato mudar, e converter a versão anterior na leitura.
-const STATE_VERSION = 1
+const STATE_VERSION = 2
 
-const deviceSchema = z.object({
+const activations = z.array(z.tuple([z.number(), z.number()]))
+
+const deviceSchemaV1 = z.object({
     id: z.string().min(1),
     name: z.string().min(1),
     topic: z.string().min(1),
@@ -22,16 +26,44 @@ const deviceSchema = z.object({
     }),
 })
 
-const stateSchema = z.object({
-    version: z.literal(STATE_VERSION),
-    networks: z.array(
+const deviceSchema = deviceSchemaV1.extend({
+    schedule: scheduleSchema,
+    dayPlans: z.array(
         z.object({
-            id: z.string().min(1),
-            name: z.string().min(1),
-            devices: z.array(deviceSchema),
+            date: z.string(),
+            rules: z.record(z.string(), activations),
+            carried: activations,
         }),
     ),
+    manualUntil: z.number().nullable(),
+    aggregate: z
+        .object({ baseLoadW: z.number().min(0), sourceIds: z.array(z.string()) })
+        .nullable(),
 })
+
+const networksOf = <T extends z.ZodType>(device: T) =>
+    z.array(z.object({ id: z.string().min(1), name: z.string().min(1), devices: z.array(device) }))
+
+const stateSchema = z.discriminatedUnion("version", [
+    z.object({ version: z.literal(1), networks: networksOf(deviceSchemaV1) }),
+    z.object({ version: z.literal(STATE_VERSION), networks: networksOf(deviceSchema) }),
+])
+
+// A versão 1 não tinha programação: a demonstração recebe a inicial, e os
+// demais medidores seguem sempre ligados.
+function upgrade(state: z.infer<typeof stateSchema>): RestoredNetwork[] {
+    if (state.version === STATE_VERSION) return state.networks
+
+    const converted = new Map(
+        withDemoConfiguration(state.networks.flatMap((network) => network.devices)).map(
+            (device) => [device.id, { ...device, dayPlans: [], manualUntil: null }],
+        ),
+    )
+    return state.networks.map((network) => ({
+        ...network,
+        devices: network.devices.map((device) => converted.get(device.id)!),
+    }))
+}
 
 export type StateFileResult =
     | { status: "loaded"; networks: RestoredNetwork[] }
@@ -55,6 +87,10 @@ export function serializeState(store: SimulationStore): string {
             poweredOn: device.poweredOn,
             params: device.params,
             anomaly: device.anomaly,
+            schedule: device.schedule,
+            dayPlans: device.dayPlans,
+            manualUntil: device.manualUntil,
+            aggregate: device.aggregate,
         })),
     }))
 
@@ -67,13 +103,15 @@ function discardExpired(anomaly: AnomalyState, now: number): AnomalyState {
 }
 
 function parseState(content: string, now: number): RestoredNetwork[] {
-    const { networks } = stateSchema.parse(JSON.parse(content))
+    const networks = upgrade(stateSchema.parse(JSON.parse(content)))
 
     return networks.map((network) => ({
         ...network,
         devices: network.devices.map((device) => ({
             ...device,
             anomaly: discardExpired(device.anomaly, now),
+            manualUntil:
+                device.manualUntil !== null && device.manualUntil > now ? device.manualUntil : null,
         })),
     }))
 }

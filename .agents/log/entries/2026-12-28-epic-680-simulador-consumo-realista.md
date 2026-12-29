@@ -44,3 +44,17 @@
 - **Decisão:** nenhuma nova. O script fica em `prisma/`, e não em `scripts/`, porque a imagem de produção não copia essa pasta.
 - **Verificação:** testes das áreas de alerta, relatório, exportação e seed no backend; suíte do frontend e e2e de alertas; lint, tipagem, build e regra de arquitetura; formulário conferido por captura em tela larga e estreita.
 - **Pendências:** corrigidas, nenhuma. Antes do merge em `staging`, aplicar a migração à mão no banco do staging. Na promoção, rodar o script de `DEPLOY.md` na VPS.
+
+## 2026-12-28 — Carga programada e medidor geral somado
+
+- **Tipo:** feature
+- **Branch:** `epic/680-simulador-consumo-realista` (#684)
+- **O que mudou:**
+  - O `iot-simulator/server` separa medidor no ar de carga ligada. Cada medidor tem programação (sempre ligado, ou até 10 regras de horário fixo e de acionamentos variáveis), sorteio diário gravado, acionamento manual e, no medidor geral, soma dos submedidores com carga de base.
+  - Rotas novas de programação, acionamento e soma. A resposta `422` ganha `details`, com o caminho do campo recusado.
+  - O arquivo de configuração passa à versão 2, e o da versão 1 é convertido na leitura.
+  - Os 11 medidores da demonstração nascem com a programação inicial do `02`.
+  - Documentação e `02-requisitos.md` atualizados.
+- **Decisão:** nenhuma nova. A soma tem um nível só, e o acionamento manual em curso continua quando a programação é salva.
+- **Verificação:** testes, lint, tipagem, build e regra de arquitetura do servidor do simulador; verificadores da raiz. A aceitação da leitura desligada foi conferida contra as faixas do `IoTDataProcessor` do backend, sem teste integrado.
+- **Pendências:** corrigidas, nenhuma. O painel ainda não mostra programação, acionamento nem soma (#685). Na promoção, o consumo da demonstração cai.

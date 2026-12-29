@@ -56,6 +56,54 @@ describe("readStateFile", () => {
         })
     })
 
+    it("converte o arquivo da versão 1, dando à demonstração a programação inicial", async () => {
+        const meter = (id: string, topic: string) => ({
+            id,
+            name: id,
+            topic,
+            poweredOn: true,
+            params: {
+                nominalVoltage: 220,
+                nominalPowerW: 900,
+                powerFactorBase: 0.92,
+                noiseAmplitudePercent: 2,
+                profile: "CUSTOM",
+            },
+            anomaly: { active: false, multiplier: 1, endsAt: null },
+        })
+        const devices = [
+            meter("geral", "lumitrack/demo/residencial/geral"),
+            meter("sala", "lumitrack/demo/residencial/sala"),
+            meter("outro", "lab/outro"),
+        ]
+        await writeFile(
+            filePath,
+            JSON.stringify({ version: 1, networks: [{ id: "n", name: "Demo", devices }] }),
+        )
+
+        const result = await readStateFile(filePath, NOW)
+        if (result.status !== "loaded") throw new Error(`leitura: ${result.status}`)
+        const [general, room, other] = result.networks[0]!.devices
+
+        expect(general!.aggregate).toEqual({ baseLoadW: 150, sourceIds: ["sala"] })
+        expect(room!.schedule).toMatchObject({ mode: "scheduled" })
+        expect(other).toMatchObject({ schedule: { mode: "always" }, aggregate: null })
+    })
+
+    it("mantém os acionamentos sorteados e descarta o manual vencido", async () => {
+        const store = storeWithAnomaly(NOW)
+        const device = [...store.listNetworks()[0]!.devices.values()][0]!
+        const plans = [{ date: "2027-01-10", rules: { a: [[1, 2] as const] }, carried: [] }]
+        store.setDayPlans(device.id, plans as unknown as typeof device.dayPlans)
+        store.setManual(device.id, NOW - 1)
+        await writeFile(filePath, serializeState(store))
+
+        const loaded = await loadedDevice()
+
+        expect(loaded.dayPlans).toEqual(plans)
+        expect(loaded.manualUntil).toBeNull()
+    })
+
     it("não grava leituras nem contadores", async () => {
         const content = serializeState(storeWithAnomaly(NOW))
 
@@ -68,7 +116,7 @@ describe("readStateFile", () => {
 
     it.each([
         ["cortado pela metade", '{"version":1,"networks":[{"id":"a","na'],
-        ["de versão mais nova", '{"version":2,"networks":[]}'],
+        ["de versão mais nova", '{"version":3,"networks":[]}'],
         ["fora do formato", '{"version":1,"networks":[{"name":"sem id"}]}'],
     ])("preserva com outro nome o arquivo %s", async (_caso, content) => {
         const log = vi.spyOn(logger, "error")

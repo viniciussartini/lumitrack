@@ -791,6 +791,8 @@ docker compose --env-file deploy/.env restart backend
 
 Redes, medidores e parâmetros criados ou alterados no simulador ficam no volume `simulator_data` e sobrevivem a deploy e reinício. O volume não entra no backup do PostgreSQL: `docker compose down -v` o apaga, e o simulador volta aos 11 medidores padrão. Falha de gravação aparece no log e no campo `persistence` do `/health` do simulador, que continua respondendo 200.
 
+Com a programação de cargas, o arquivo passa ao formato 2. O simulador converte o anterior ao subir e dá aos medidores de demonstração a programação inicial, o que reduz bastante o consumo deles: cargas ligadas o dia inteiro passam a ter horários. Voltar a uma versão antiga do simulador não lê o formato 2: ela renomeia o arquivo e recria a demonstração.
+
 Na primeira promoção com o volume, o que existia só em memória se perde e a demonstração nasce do padrão. Depois dela, reinicie a máquina e anote a hora da última leitura dos 11 medidores (a consulta está em [SEGURANCA-VPS.md](SEGURANCA-VPS.md)): eles devem voltar em até 3 minutos, sem comando.
 
 ### Limites e privilégios dos contêineres

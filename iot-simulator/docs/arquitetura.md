@@ -35,13 +35,20 @@ Cada mensagem leva `voltage`, `current`, `powerW`, `powerFactor` e o horário do
 | `DELETE /api/networks/:id` | sim | Remove a rede e para seus dispositivos |
 | `GET`, `POST /api/networks/:id/devices` | sim | Lista e cria dispositivos (`{ name, topic, params? }`) |
 | `PATCH`, `DELETE /api/devices/:id` | sim | Altera ou remove |
-| `POST /api/devices/:id/power` | sim | `{ on }` liga ou desliga |
+| `POST /api/devices/:id/power` | sim | `{ on }` põe o medidor no ar ou tira |
+| `PUT /api/devices/:id/schedule` | sim | `{ mode: "always" }` ou `{ mode: "scheduled", rules }` |
+| `POST /api/devices/:id/load` | sim | `{ durationMinutes }`, de 1 a 240: liga a carga fora da programação |
+| `DELETE /api/devices/:id/load` | sim | Encerra o acionamento manual |
+| `PUT /api/devices/:id/aggregate` | sim | `{ baseLoadW, sourceIds }`: o medidor passa a somar outros |
+| `DELETE /api/devices/:id/aggregate` | sim | O medidor volta a ter carga própria |
 | `POST /api/devices/:id/anomaly` | sim | `{ multiplier?, durationSeconds? }`, padrão 3 e 30 s |
 | `DELETE /api/devices/:id/anomaly` | sim | Encerra a anomalia antes do prazo |
 
 O token vai em `Authorization: Bearer`, e só `/health` o dispensa. O stream de status usa um ticket na URL porque o `EventSource` do navegador não envia cabeçalhos, e um token na URL ficaria registrado nos logs. Cada ticket abre uma conexão: quando ela cai, o painel pede outro e reconecta.
 
-Erros saem como `{ status: "error", message, issues? }`, com `401`, `404`, `422` ou `500`.
+Cada regra de `rules` (no máximo 10) tem `type`, `days` (0 é domingo), `start` e `end` em `HH:MM`. Com `type: "random"`, tem também `count`, `minMinutes` e `maxMinutes`. Um fim menor que o início cai no dia seguinte.
+
+Erros saem como `{ status: "error", message, issues?, details? }`, com `401`, `404`, `422` ou `500`. Na falha de validação, `details` traz o caminho do campo recusado, como `rules.0.days`.
 
 ## Proteções
 
@@ -53,7 +60,13 @@ Erros saem como `{ status: "error", message, issues? }`, com `401`, `404`, `422`
 
 Cada dispositivo tem tensão nominal (padrão 220 V), potência (1000 W), fator de potência (0,95), ruído (1%) e um perfil. O perfil é só um rótulo: não muda a forma do sinal.
 
-A cada segundo, o sinal de um dispositivo ligado é calculado assim:
+Estar no ar e ter a carga ligada são coisas diferentes. Fora do ar, o medidor não envia nada. No ar, a carga segue, nesta ordem: a anomalia, o acionamento manual e a programação. Com a carga desligada, ele envia tensão e frequência normais, corrente e potências em zero e o fator de potência nominal.
+
+Os horários da programação são os de `America/Sao_Paulo`, e uma janela que passa da meia-noite pertence ao dia em que começa. Os acionamentos variáveis são sorteados uma vez por dia e gravados com a configuração. Trocar a programação refaz só o que ainda não começou.
+
+Um medidor que soma outros não tem carga própria: a potência ativa e a reativa são as dos submedidores no mesmo segundo mais uma carga de base, mesmo que um deles esteja fora do ar.
+
+A cada segundo, o sinal de um medidor com a carga ligada é calculado assim:
 
 1. Uma onda lenta, de cerca de 5 minutos e 5% da potência.
 2. Ruído gaussiano proporcional à potência.
@@ -79,7 +92,7 @@ O que o painel mostra vem todo do SSE de status; o que ele altera vai por REST. 
 | `api/` | Rotas, middlewares e validação |
 | `broker/` | Broker MQTT e autenticação |
 | `mqtt/` | Cliente que publica as amostras |
-| `simulation/` | Estado, gravação da configuração, motor, gerador de sinal e medidores de demonstração |
+| `simulation/` | Estado, gravação da configuração, motor, programação (`schedule/`), gerador de sinal e medidores de demonstração |
 | `config/` | Variáveis de ambiente |
 | `shared/` | Log, limite de requisições, gravação atômica e erros |
 
@@ -88,5 +101,7 @@ A ordem de subida é leitura da configuração, broker, cliente publicador, moto
 ## Configuração gravada
 
 Com `SIMULATOR_STATE_FILE`, cada mudança em rede ou dispositivo grava o arquivo inteiro ([ADR-0034](../../.agents/docs/adr/0034-simulador-grava-configuracao-em-arquivo.md)). As amostras não gravam nada. A gravação usa um arquivo temporário e troca de nome, então uma queda no meio deixa a versão anterior ou a nova, completa.
+
+O formato está na versão 2. Um arquivo da versão 1 é convertido na leitura: os medidores nos tópicos de demonstração recebem a programação inicial, e os demais ficam sempre ligados.
 
 Na subida, um arquivo válido é restaurado com os mesmos identificadores, e voltam a publicar os dispositivos que estavam no ar. Um arquivo inválido é renomeado para `state.invalid-<data>.json`, e o simulador segue como se não houvesse arquivo. Falha de gravação é registrada no log, informada no `/health` e tentada de novo a cada 30 segundos.

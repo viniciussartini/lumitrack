@@ -38,7 +38,7 @@ O painel abre em `http://localhost:5180`.
 
 O caminho mais curto usa os medidores de demonstração:
 
-1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir sem configuração gravada, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração.
+1. No `server/.env` do simulador, defina `DEMO_BOOTSTRAP_ENABLED=true`. Ao subir sem configuração gravada, ele cria e liga 11 medidores virtuais, nos mesmos tópicos das contas de demonstração. Cada carga segue uma programação de horários, então é normal um medidor informar zero.
 2. No `.env` do [backend](../backend/README.md#como-rodar), defina `IOT_ALLOWED_HOSTS=localhost`. Se trocou as credenciais do broker, repita-as em `SIMULATOR_BROKER_USERNAME` e `SIMULATOR_BROKER_PASSWORD` antes de rodar o `db:seed:demo`.
 3. Suba o simulador e o backend, em qualquer ordem. Enquanto o broker não responde, o backend tenta de novo cada medidor, com espera de até 30 segundos.
 

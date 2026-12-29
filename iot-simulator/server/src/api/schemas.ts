@@ -25,3 +25,12 @@ export const anomalySchema = z.object({
     multiplier: z.number().positive().default(3),
     durationSeconds: z.number().positive().default(30),
 })
+
+export const loadSchema = z.object({
+    durationMinutes: z.number().int().min(1).max(240),
+})
+
+export const aggregateSchema = z.object({
+    baseLoadW: z.number().min(0).max(1_000_000),
+    sourceIds: z.array(z.string().min(1)),
+})
