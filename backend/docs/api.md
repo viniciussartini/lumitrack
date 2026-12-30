@@ -44,7 +44,7 @@ O limite estrito vale para login (inclusive segundo fator e demonstração), rec
 | `POST /login` | Pública. `{ email, password, channel }`. Com verificação em duas etapas, devolve `{ mfaRequired: true, mfaToken }` |
 | `POST /login/mfa` | `{ mfaToken, code }`, com código do autenticador ou de reserva |
 | `POST /demo-login` | Pública, se `DEMO_LOGIN_ENABLED`. `{ profile: "residential" \| "commercial", channel }` |
-| `POST /refresh` | Renova a sessão web, pelo cookie de renovação. Reuso de token já trocado encerra as sessões |
+| `POST /refresh` | Renova a sessão web, pelo cookie de renovação. Reuso de token já trocado encerra todas as sessões; na conta demo, só a do token |
 | `POST /forgot-password` | Pública. Responde igual exista ou não a conta |
 | `POST /reset-password` | Pública. `{ token, newPassword }`. Encerra todas as sessões |
 | `POST /confirm-email-change` | Pública. `{ token }`. Encerra todas as sessões |

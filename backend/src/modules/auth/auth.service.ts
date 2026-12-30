@@ -427,8 +427,7 @@ export class AuthService {
             throw new UnauthorizedError("Token já foi revogado")
         }
 
-        await this.authRepository.revokeToken(hashedToken)
-        await this.authRepository.revokeSessionRefreshTokens(stored.userId, stored.sessionId)
+        await this.authRepository.revokeSessionTokens(stored.userId, stored.sessionId)
 
         if (rawRefreshToken) {
             const hashedRefresh = hashToken(rawRefreshToken)
@@ -442,8 +441,9 @@ export class AuthService {
     /**
      * Renova a sessão WEB: valida o refresh token, rotaciona-o e emite um
      * novo JWT + novo refresh token. Detecta reuso de tokens já rotacionados
-     * (sinal de roubo) e revoga todas as sessões do usuário nesse caso; token
-     * cortado sem rotação (logout, sessão encerrada) só é recusado.
+     * (sinal de roubo) e revoga todas as sessões do usuário nesse caso, ou só a
+     * do token quando a conta é de demonstração compartilhada; token cortado sem
+     * rotação (logout, sessão encerrada) só é recusado.
      *
      * @param rawRefreshToken - Refresh token em claro, recebido do cookie.
      * @param auditFn - Callback opcional acionado quando um token já revogado é apresentado.
@@ -523,14 +523,31 @@ export class AuthService {
             })
         }
 
-        // Reuso real (token rotacionado usado fora da janela de graça) —
-        // compromisso potencial: revogar tudo e forçar re-login.
-        await this.authRepository.revokeAllRefreshTokensForUser(stored.userId)
+        // Reuso real (token rotacionado usado fora da janela de graça).
+        await this.revokeAfterReuse(stored)
         if (auditFn) await auditFn(stored.userId, "REUSE")
         throw new UnauthorizedError("Refresh token inválido")
     }
 
     // ─── Helpers privados ───────────────────────────────────────────────────
+
+    // O reuso indica roubo, e o padrão é encerrar todas as sessões do usuário.
+    // A exceção existe só por causa das contas de demonstração: com o login de
+    // demonstração ligado, a mesma conta é usada por visitantes que não se
+    // conhecem, e um deles derrubaria os outros quando quisesse. Ali cai apenas
+    // a sessão do token reapresentado. Desligado o login de demonstração, a
+    // exceção deixa de valer.
+    private async revokeAfterReuse(stored: StoredRefreshToken): Promise<void> {
+        const user = await this.authRepository.findUserById(stored.userId)
+        const sharedByVisitors =
+            this.demoLoginEnabled && user !== null && DEMO_ACCOUNT_EMAILS.has(user.email)
+
+        if (sharedByVisitors) {
+            await this.authRepository.revokeSessionTokens(stored.userId, stored.sessionId)
+            return
+        }
+        await this.authRepository.revokeAllTokensForUser(stored.userId)
+    }
 
     // Emite a sessão real (JWT assinado + persistência do hash em
     // auth_tokens) — extraído para ser reaproveitado tanto pelo login

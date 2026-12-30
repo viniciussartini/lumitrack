@@ -994,6 +994,49 @@ describe("AuthService", () => {
             expect(auditSpy).toHaveBeenCalledOnce()
         })
 
+        it.each([
+            ["ligado", true, 1],
+            ["desligado", false, 0],
+        ])(
+            "reuso na conta demo com o login de demonstração %s deixa %d outra(s) sessão(ões) de pé",
+            async (_estado, demoLoginEnabled, sessoesDePe) => {
+                const service = new AuthService(
+                    authRepository,
+                    mockSendResetEmail,
+                    demoLoginEnabled,
+                )
+                const { UserService } = await import("@/modules/user/user.service.js")
+                await new UserService(userRepository).createUser({
+                    ...validUser,
+                    email: DEMO_RESIDENTIAL_EMAIL,
+                })
+                const credentials = {
+                    email: DEMO_RESIDENTIAL_EMAIL,
+                    password: validUser.password,
+                    channel: "WEB",
+                }
+                const stolen = await service.login(credentials)
+                await service.login(credentials)
+                if (stolen.mfaRequired || !stolen.refreshToken) throw new Error("sessão esperada")
+                await service.refresh(stolen.refreshToken)
+                await prismaTest.refreshToken.update({
+                    where: { token: hashToken(stolen.refreshToken) },
+                    data: { revokedAt: new Date(Date.now() - 60_000) },
+                })
+
+                await expect(service.refresh(stolen.refreshToken)).rejects.toThrow(
+                    UnauthorizedError,
+                )
+
+                expect(await prismaTest.refreshToken.count({ where: { revokedAt: null } })).toBe(
+                    sessoesDePe,
+                )
+                expect(await prismaTest.authToken.count({ where: { revokedAt: null } })).toBe(
+                    sessoesDePe,
+                )
+            },
+        )
+
         it("dentro da janela de graça (multi-aba), aceita token recentemente rotacionado sem segunda rotação", async () => {
             const { rawRefreshToken } = await createUserAndLogin()
 

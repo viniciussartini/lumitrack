@@ -183,6 +183,7 @@ Regras que valem independentemente da tela ou do endpoint. Cada uma cita a orige
 ### Conta, sessão e dados pessoais
 
 - RN05 `[implementado]`: redefinir senha e confirmar troca de e-mail revogam **todas** as sessões do usuário na mesma transação que efetiva a mudança — um sequestro anterior à troca não sobrevive a ela.
+- RN50 `[implementado]`: o logout revoga o refresh token e todo token de acesso da sessão. O reuso de um refresh token já trocado revoga **todas** as sessões do usuário, web e mobile. Só nas contas de demonstração, e enquanto o login de demonstração estiver ligado (RF21), o reuso revoga apenas a sessão afetada, porque visitantes que não se conhecem dividem a conta (ADR-0037). (`backend/src/modules/auth/auth.service.ts`, `auth.repository.ts`.)
 - RN06 `[implementado]`: o papel (`role`) é sempre relido do banco a cada requisição, nunca aceito como claim do JWT.
 - RN07 `[implementado]`: respostas de recuperação de senha são idênticas exista ou não a conta (anti-enumeração).
 - RN08 `[implementado]`: desabilitar o MFA exige senha **e** código válido — nunca só um dos dois; reconfigurar exige desabilitar antes (step-up).

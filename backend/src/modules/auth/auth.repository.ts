@@ -68,18 +68,6 @@ export class AuthRepository {
     }
 
     /**
-     * Marca uma sessão como revogada (logout).
-     *
-     * @param token - Hash do JWT de sessão a revogar.
-     */
-    async revokeToken(token: string): Promise<void> {
-        await this.prisma.authToken.update({
-            where: { token },
-            data: { revokedAt: new Date() },
-        })
-    }
-
-    /**
      * Persiste um pedido de redefinição de senha.
      *
      * @param data - Dados do pedido de reset.
@@ -540,21 +528,6 @@ export class AuthRepository {
     }
 
     /**
-     * Revoga todos os refresh tokens ainda vigentes de uma sessão. A rotação e
-     * a janela de graça podem deixar mais de um vigente na mesma sessão, e
-     * revogar só o do cookie a manteria viva.
-     *
-     * @param userId - Dono da sessão.
-     * @param sessionId - Sessão cujos refresh tokens devem ser revogados.
-     */
-    async revokeSessionRefreshTokens(userId: string, sessionId: string): Promise<void> {
-        await this.prisma.refreshToken.updateMany({
-            where: { userId, sessionId, revokedAt: null },
-            data: { revokedAt: new Date() },
-        })
-    }
-
-    /**
      * Se a sessão ainda tem algum refresh token vigente (não revogado e não
      * expirado). Sem nenhum, a sessão terminou: logout, encerramento ou reset
      * de senha.
@@ -576,16 +549,34 @@ export class AuthRepository {
     }
 
     /**
-     * Revoga todos os refresh tokens ativos de um usuário — usado quando um
-     * reuso de token indica possível comprometimento da conta.
+     * Encerra uma sessão: os refresh tokens e os JWTs de acesso dela, inclusive
+     * os emitidos antes das renovações, deixam de valer juntos. A rotação e a
+     * janela de graça podem deixar mais de um token vigente na mesma sessão.
      *
-     * @param userId - Id do usuário cujas sessões devem ser revogadas.
+     * @param userId - Dono da sessão.
+     * @param sessionId - Sessão a encerrar.
      */
-    async revokeAllRefreshTokensForUser(userId: string): Promise<void> {
-        await this.prisma.refreshToken.updateMany({
-            where: { userId, revokedAt: null },
-            data: { revokedAt: new Date() },
-        })
+    async revokeSessionTokens(userId: string, sessionId: string): Promise<void> {
+        await this.revokeTokens({ userId, sessionId })
+    }
+
+    /**
+     * Encerra todas as sessões do usuário, web e mobile.
+     *
+     * @param userId - Dono das sessões.
+     */
+    async revokeAllTokensForUser(userId: string): Promise<void> {
+        await this.revokeTokens({ userId })
+    }
+
+    // Numa transação: revogar só um dos dois tipos deixaria a sessão de pé.
+    private async revokeTokens(owner: { userId: string; sessionId?: string }): Promise<void> {
+        const where = { ...owner, revokedAt: null }
+        const data = { revokedAt: new Date() }
+        await this.prisma.$transaction([
+            this.prisma.authToken.updateMany({ where, data }),
+            this.prisma.refreshToken.updateMany({ where, data }),
+        ])
     }
 
     /**
