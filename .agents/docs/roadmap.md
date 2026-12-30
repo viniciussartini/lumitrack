@@ -2688,7 +2688,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   4. Épicos e sub-issues criados na milestone, e este texto no `roadmap.md`.
 - **Estado:** concluído em 2026-12-28. O critério 4 foi atendido para o épico A (#680, com as sub-issues #681 a #686). Os épicos B e C são criados quando chegar a vez deles.
 - **Depende de:** —.
-- **Risco/observações:** as ADRs 0033 e 0034 serão revistas quando os itens que dependem delas forem implementados. A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036.
+- **Risco/observações:** as ADRs 0033 e 0034 serão revistas quando os itens que dependem delas forem implementados. A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0037 (a 0036 ficou com o encerramento do ambiente no Render e no Neon, #689).
 
 ### Épico A — Continuidade e consumo realista
 
@@ -2858,11 +2858,11 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 - **Comportamento:** o administrador cria uma linha RTU no simulador, e o backend a enxerga como uma porta serial.
 - **Cobre:** RF53, RN42 (porta serial), RNF13. ADR-0033, seções 1, 2 e 6.
 - **Priority:** P2 · **Size:** M
-- **Áreas:** `iot-simulator/server`, `iot-simulator/ui`, `backend/Dockerfile`, `Dockerfile` da raiz, `deploy/demo-entrypoint.sh`, `docker-compose.yml`, CI.
+- **Áreas:** `iot-simulator/server`, `iot-simulator/ui`, `backend/Dockerfile`, `docker-compose.yml`, CI.
 - **Critérios de aceite:**
   1. Teste de integração no CI: três unidades numa linha, lidas pelo adaptador do backend através da porta serial virtual, sem valor trocado.
   2. Reiniciar o simulador não exige reiniciar o backend, e a leitura volta em poucos segundos.
-  3. O `SIGTERM` chega ao Node, que grava o minuto corrente antes de sair, na VPS e no Render.
+  3. O `SIGTERM` chega ao Node, que grava o minuto corrente antes de sair, na VPS.
   4. `docker compose run backend prisma migrate deploy` funciona e não abre a ponte.
   5. Conta comum não consegue cadastrar a porta serial do simulador, nem pelo atalho, nem pelo caminho em `/dev/pts`.
   6. A linha mantém a mesma porta TCP depois de um reinício, e o painel a mostra.
@@ -4121,7 +4121,7 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 - A #444 e a #541 já cobrem a volta dos medidores depois de um reset. Gravar as mudanças do painel ficou na Fase 31.
 - A decisão "Simulador Modbus TCP/RTU embutido × externo" saiu do `07`. A #315 deixa de esperar equipamento de referência na parte do Modbus.
 - A milestone `Simulador IoT` deixou de ter data de vencimento.
-- A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036.
+- A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036 (desde 2026-12-29, 0037: a 0036 ficou com o encerramento do ambiente no Render e no Neon, #689).
 
 **Ordem:** épico A → Fase 34 (#508) → Fase 35 (#510) → Fase 36 (#512) → épico C → épico B. A milestone `Endurecimento pós-Fase 30` espera o épico A.
 

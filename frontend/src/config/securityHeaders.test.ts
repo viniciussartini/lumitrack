@@ -10,11 +10,6 @@ const read = (relative: string): string => readFileSync(path.join(repoRoot, rela
 // conta, e o conteúdo do script é o mesmo sobre o qual o hash da CSP é calculado.
 const indexDocument = new DOMParser().parseFromString(read("frontend/index.html"), "text/html")
 const caddyfile = read("deploy/Caddyfile")
-const renderYaml = read("render.yaml")
-const staticSiteBlock = renderYaml.slice(renderYaml.indexOf("runtime: static"))
-
-const CONNECT_EXTRA_PLACEHOLDER = "%VITE_CSP_CONNECT_EXTRA%"
-
 const normalizePolicy = (policy: string): string =>
     policy
         .split(";")
@@ -43,18 +38,6 @@ const caddyHeader = (name: string): string => {
     return firstGroup(match, `${name} não encontrado no Caddyfile`)
 }
 
-const renderHeader = (name: string): string => {
-    const match = staticSiteBlock.match(
-        new RegExp(`-\\s*path:\\s*/\\*\\s*\\n\\s*name:\\s*${name}\\s*\\n\\s*value:\\s*"([^"]+)"`),
-    )
-    return firstGroup(match, `${name} (path /*) não encontrado nos headers do render.yaml`)
-}
-
-const renderConnectExtra = (): string => {
-    const match = staticSiteBlock.match(/key:\s*VITE_CSP_CONNECT_EXTRA\s*\n\s*value:\s*(\S+)/)
-    return firstGroup(match, "VITE_CSP_CONNECT_EXTRA não encontrada no render.yaml")
-}
-
 describe("CSP do index.html", () => {
     it("o hash libera exatamente o único script inline (anti-FOUC)", () => {
         const scripts = indexDocument.querySelectorAll("script:not([src])")
@@ -67,40 +50,24 @@ describe("CSP do index.html", () => {
 })
 
 describe("CSP por header", () => {
-    it("o Caddy envia a mesma política da <meta> (sem origem extra no connect-src)", () => {
-        const expected = normalizePolicy(metaPolicy().replace(CONNECT_EXTRA_PLACEHOLDER, ""))
-        expect(normalizePolicy(caddyHeader("Content-Security-Policy"))).toBe(expected)
-    })
-
-    it("o Render envia a mesma política da <meta>, com a origem da API no connect-src", () => {
-        const expected = normalizePolicy(
-            metaPolicy().replace(CONNECT_EXTRA_PLACEHOLDER, renderConnectExtra()),
+    it("o Caddy envia a mesma política da <meta>", () => {
+        expect(normalizePolicy(caddyHeader("Content-Security-Policy"))).toBe(
+            normalizePolicy(metaPolicy()),
         )
-        expect(normalizePolicy(renderHeader("Content-Security-Policy"))).toBe(expected)
     })
 
-    it("proíbe enquadramento em iframe nos dois ambientes", () => {
+    it("não libera origem externa em connect-src", () => {
+        expect(normalizePolicy(metaPolicy())).toContain("connect-src 'self';")
+    })
+
+    it("proíbe enquadramento em iframe", () => {
         expect(caddyHeader("Content-Security-Policy")).toContain("frame-ancestors 'none'")
-        expect(renderHeader("Content-Security-Policy")).toContain("frame-ancestors 'none'")
-        expect(renderHeader("X-Frame-Options")).toBe("DENY")
-    })
-})
-
-describe("cabeçalhos de segurança do site estático do Render", () => {
-    it.each([
-        ["Strict-Transport-Security", "Strict-Transport-Security"],
-        ["X-Content-Type-Options", "X-Content-Type-Options"],
-        ["Referrer-Policy", "Referrer-Policy"],
-        ["Permissions-Policy", "Permissions-Policy"],
-    ])("%s é o mesmo do Caddy", (renderName, caddyName) => {
-        expect(renderHeader(renderName)).toBe(caddyHeader(caddyName))
     })
 })
 
 describe("Referrer-Policy", () => {
-    it("manda só a origem nos dois ambientes: a URL com token não sai nem para a própria API", () => {
+    it("manda só a origem: a URL com token não sai nem para a própria API", () => {
         expect(caddyHeader("Referrer-Policy")).toBe("strict-origin")
-        expect(renderHeader("Referrer-Policy")).toBe("strict-origin")
     })
 })
 

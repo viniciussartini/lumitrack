@@ -23,9 +23,9 @@ import compression from "compression"
  * `req.originalUrl` nunca é reescrito pelo roteamento, então reflete o
  * caminho completo (`/api/iot/stream`) em qualquer ponto da cadeia.
  *
- * Comparação exata (não `startsWith`) de propósito: `/api/iot/stream-ticket`
- * é uma rota JSON comum que só compartilha o prefixo textual, não um
- * sub-caminho do stream — `startsWith` a excluiria por engano.
+ * Comparação exata (não `startsWith`) de propósito: uma rota JSON que só
+ * compartilhe o prefixo textual não é um sub-caminho do stream, e
+ * `startsWith` a excluiria por engano.
  *
  * Segunda barreira, independente do path: o roteador do Express casa rotas
  * sem diferenciar caixa e tolera barra final (`/API/iot/stream`,

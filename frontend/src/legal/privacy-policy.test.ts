@@ -1,22 +1,8 @@
 /**
- * Regressão: a Política de Privacidade não pode afirmar duas coisas
- * incompatíveis sobre a infraestrutura. Esta classe de defeito já apareceu
- * duas vezes, em formas diferentes:
- *
- * 1. Antes de existirem dois ambientes distintos, havia um único ambiente
- *    público (Render+Neon, EUA) e a seção 5 dizia "exclusivamente no
- *    Brasil" três parágrafos depois de a seção 4 descrever corretamente a
- *    infraestrutura fora do país.
- * 2. Ao separar os dois ambientes, a seção 4 passou a dizer que a produção
- *    não tem "operador terceiro" nenhum — contradizendo
- *    a seção 5 ("provedores de nuvem"), a ADR-0012 (que reconhece o provedor
- *    de infraestrutura como agente externo) e o Art. 5º, VII da LGPD, pelo
- *    qual quem armazena dado por conta do controlador É operador.
- *
- * Os testes abaixo travam as duas: o documento precisa distinguir os
- * ambientes, nunca afirmar "Brasil"/"sem transferência" sem qualificar qual,
- * e nunca negar a existência de operador na produção — a conclusão correta e
- * defensável é que o operador existe e processa em território nacional.
+ * Regressão: a Política de Privacidade não pode afirmar coisas incompatíveis
+ * sobre a infraestrutura. Armazenar dado por conta do controlador é tratamento
+ * (LGPD Art. 5º, X) e quem o faz é operador (Art. 5º, VII); por isso o texto
+ * não pode negar que há operador, e precisa dizer onde ele processa.
  */
 import { describe, expect, it } from "vitest"
 import { readFileSync } from "node:fs"
@@ -30,11 +16,19 @@ describe("privacy-policy.md — consistência sobre local de hospedagem", () => 
         expect(policy).not.toMatch(/exclusivamente no Brasil/i)
     })
 
-    it("distingue produção (Brasil) de staging (Render+Neon, EUA)", () => {
-        expect(policy).toMatch(/\*\*Produção\*\*[\s\S]*Brasil/i)
-        expect(policy).toMatch(
-            /\*\*Staging\/valida[cç][aã]o\*\*[\s\S]*Render[\s\S]*Neon[\s\S]*Unidos/i,
-        )
+    it("diz que a aplicação publicada roda no Brasil", () => {
+        expect(policy).toMatch(/lumitrack\.app\.br[\s\S]{0,80}Brasil/)
+    })
+
+    it("informa o registro de IP e navegador do acesso à demonstração e por quanto tempo", () => {
+        expect(policy).toMatch(/endereço IP/i)
+        expect(policy).toMatch(/user-agent/)
+        expect(policy).toMatch(/730 dias/)
+        expect(policy).not.toMatch(/Nenhum dado pessoal de pessoa real/i)
+    })
+
+    it("não cita provedor de hospedagem encerrado", () => {
+        expect(policy).not.toMatch(/\bRender\b|onrender|\bNeon\b/)
     })
 
     it("não nega a existência de operador na produção — o provedor de infraestrutura é um (Art. 5º, VII)", () => {
@@ -44,10 +38,6 @@ describe("privacy-policy.md — consistência sobre local de hospedagem", () => 
         // provedor e diz onde ele processa.
         expect(policy).not.toMatch(/sem (nenhum )?operador/i)
         expect(policy).toMatch(/provedor de infraestrutura/i)
-    })
-
-    it("nomeia o ambiente de staging, para quem estiver nele se reconhecer", () => {
-        expect(policy).toMatch(/onrender\.com/i)
     })
 
     it("toda afirmação de 'não há transferência internacional' fica no parágrafo da produção, não é uma afirmação geral do documento", () => {

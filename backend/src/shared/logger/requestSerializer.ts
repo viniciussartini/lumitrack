@@ -12,7 +12,7 @@ const CLIENT_IP_HEADERS = new Set([
 
 /**
  * Tira do log de requisição o que identifica a pessoa ou serve de credencial:
- * a query string (o ticket do tempo real viaja nela) e o IP completo.
+ * a query string (pode carregar token ou dado pessoal) e o IP completo.
  *
  * @param request - Requisição já serializada pelo pino.
  * @returns A requisição sem query string, com o IP mascarado.

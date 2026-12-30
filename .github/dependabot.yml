@@ -85,7 +85,7 @@ updates:
   # Imagens fixadas por digest: sem estas duas entradas, nunca receberiam
   # correção. As imagens citadas no workflow do CI são atualizadas à mão.
   - package-ecosystem: "docker"
-    directories: ["/", "/backend", "/iot-simulator/server"]
+    directories: ["/backend", "/iot-simulator/server"]
     target-branch: "staging"
     schedule:
       interval: "weekly"

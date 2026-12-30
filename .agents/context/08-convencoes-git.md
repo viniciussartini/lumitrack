@@ -33,7 +33,7 @@ git checkout -b hotfix/<n>-<descricao>
 
 **Depois do merge em `main`, faça o back-merge para `staging`** (`git checkout staging && git merge main`). Esquecer esse passo é o erro clássico deste modelo: a próxima promoção `staging` → `main` reverte a correção, e o bug volta a produção sem ninguém entender por quê.
 
-**Neste projeto (ADR-0012):** `main` é a produção na VPS e `staging` é o ambiente Render+Neon.
+**Neste projeto (ADR-0012 e ADR-0036):** `main` é a produção na VPS e `staging` é a branch de integração.
 
 - **Quando é hotfix:** defeito observável em produção, ou falha de segurança em código já promovido. Correção de algo que só existe em `staging` segue o fluxo normal. A issue declara no corpo `**Hotfix:**` e a base usada.
 - **Merge do hotfix:** direto em `main`, com "Create a merge commit"; depois, na VPS: `sudo -u lumitrack ./deploy/update-production.sh`.

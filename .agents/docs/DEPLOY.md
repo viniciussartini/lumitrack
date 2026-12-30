@@ -2,19 +2,13 @@
 
 > Produzido pela Fase 13.5 do roadmap (`.agents/docs/roadmap.md`), Bloco A, e executado de fato na VPS pela **Fase 13.7** (separação de ambientes, ADR-0012). Este documento é o procedimento reproduzível de deploy — se um passo daqui divergir do que o operador realmente fez, o documento está desatualizado, não o deploy.
 
-## Dois ambientes
+## Onde o LumiTrack é publicado
 
-| | **Produção — VPS** | **Staging/integração — Render + Neon** |
-|---|---|---|
-| **Branch** | `main` | `staging` |
-| **Onde** | Máquina única, no Brasil | Render + Neon (EUA), free tier |
-| **Decisão** | [ADR-0008](adr/0008-hospedagem-brasil-oracle-always-free.md) + [ADR-0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md) + [ADR-0012](adr/0012-separacao-producao-vps-staging-render-neon.md) | [ADR-0010](adr/0010-demo-publica-free-tier-render-neon.md), continua vigente com o escopo redefinido pela ADR-0012 |
-| **Artefatos** | `docker-compose.yml`, `deploy/Caddyfile`, `deploy/provision-vm.sh`, scripts de backup | `render.yaml`, `Dockerfile` (raiz), `deploy/demo-entrypoint.sh` |
-| **Para quê** | O produto real — o que fica acessível ao público como "o LumiTrack" | Validação online de cada PR antes de chegar em produção; também onde a demo de portfólio permanece enquanto a VPS estabiliza |
+A produção é a branch `main`, numa máquina única no Brasil: `docker-compose.yml`, `deploy/Caddyfile`, `deploy/provision-vm.sh` e os scripts de backup. As decisões estão nas ADRs [0008](adr/0008-hospedagem-brasil-oracle-always-free.md), [0009](adr/0009-observabilidade-uptime-kuma-autohospedado.md), [0012](adr/0012-separacao-producao-vps-staging-render-neon.md) e [0036](adr/0036-encerramento-do-ambiente-hospedado.md). Ela processa os dados no Brasil, sem operador estrangeiro.
 
-**Fluxo:** `feat/fix/epic/{N}-...` → PR → `staging` (deploy automático no Render) → validado online → PR → `main` (deploy na VPS, ver "Caminho B" abaixo). Detalhe da convenção em `08-convencoes-git.md`.
+A branch `staging` é a base de integração: toda branch de implementação entra nela por PR, e a promoção para a `main` é outro PR. O detalhe está em `08-convencoes-git.md`.
 
-O Caminho B não é legado nem alternativa hipotética: é a produção real desde a Fase 13.7, e restaura a conclusão de conformidade da ADR-0008 (processamento no Brasil, sem operador estrangeiro). O staging (Render+Neon, antigo "Caminho A") mantém a exposição residual registrada na ADR-0010 — por isso continua com cadastro fechado.
+Este documento chama a produção de **Caminho B**. O Caminho A, uma demonstração em plataforma hospedada, foi encerrado pela ADR-0036.
 
 ---
 
@@ -31,226 +25,6 @@ Esta seção existe porque o Caminho B (a VPS) foi executado, na prática, por a
 - **Domínio e DNS:** o domínio (ex.: `<seu-dominio-real>`) é o nome amigável; o DNS é a "lista telefônica" que traduz esse nome para o IP numérico real da VPS. Sem essa tradução configurada, digitar o domínio não leva a lugar nenhum — é o assunto da seção "Comprar o domínio e apontar o DNS" mais abaixo.
 - **TLS / HTTPS / certificado:** o cadeado do navegador. Garante que ninguém no meio do caminho consegue ler ou alterar o tráfego entre o visitante e o site. Neste projeto, quem obtém e renova o certificado sozinho é o Caddy (passo 8) — você não baixa nem instala certificado manualmente.
 - **Convenção de placeholders usada neste guia:** qualquer texto entre `<` e `>` (ex.: `<usuario>`, `<ip-da-vm>`, `<seu-dominio-real>`) é um valor que **você** substitui pelo seu próprio — nunca cole o placeholder literal, com os sinais de `<` `>` inclusos.
-
----
-
-# Caminho A — demo pública (Render + Neon)
-
-## Topologia
-
-```text
-┌────────────────────────────────────────────────────────────┐
-│  Render — site estático `lumitrack` (não hiberna)          │
-│    /api/*  ──rewrite──► serviço `lumitrack-api`            │
-│    /*      ──► index.html (fallback da SPA)                │
-└────────────────────────────────────────────────────────────┘
-                              │
-┌────────────────────────────────────────────────────────────┐
-│  Render — web service `lumitrack-api` (Docker, hiberna)    │
-│    backend :$PORT  ◄── MQTT 1883 ──  iot-simulator         │
-│    (mesmo container — ver Dockerfile na raiz)              │
-└────────────────────────────────────────────────────────────┘
-                              │
-┌────────────────────────────────────────────────────────────┐
-│  Neon — PostgreSQL gerenciado (sslmode=require)            │
-└────────────────────────────────────────────────────────────┘
-```
-
-Três pontos do desenho são **forçados pela plataforma**, e mexer neles quebra a demo (racional completo na ADR-0010):
-
-1. **Backend e simulador no mesmo container.** O Render não oferece background worker gratuito e só expõe HTTPS — nunca TCP bruto. Como o backend fala MQTT com o simulador, dois serviços separados não conseguiriam se comunicar.
-2. **O rewrite `/api/*` é obrigatório.** O frontend chama a API por caminho relativo. O rewrite mantém tudo na mesma origem, preservando cookie `HttpOnly`, CSRF double-submit e a CSP sem nenhuma mudança de código.
-3. **O banco não é o do Render.** O PostgreSQL gratuito do Render expira 30 dias após a criação; o Neon não expira.
-
-## Pré-requisitos
-
-- Conta no [Render](https://render.com) e no [Neon](https://neon.com) — nenhuma das duas exige cartão de crédito.
-- Repositório no GitHub (o Render faz build a partir dele).
-- Nenhum domínio próprio é necessário: ambos os serviços ganham subdomínio `.onrender.com`.
-
-## Passo a passo
-
-### 1. Criar o banco no Neon
-
-Crie um projeto e copie a connection string. Ela precisa terminar com `?sslmode=require`. Essa é a connection string **administrativa** — só para migração e provisionamento (próximo passo), nunca para o runtime do backend.
-
-### 2. Criar o papel de runtime (sem DDL)
-
-O usuário do passo anterior é superusuário do projeto Neon — capaz de `CREATE`/`DROP`. Antes de apontar o Render para o banco, crie um papel separado, só com DML (defesa em profundidade, OWASP A04):
-
-```bash
-LUMITRACK_APP_PASSWORD='<senha-nova-gerada-aleatoriamente>' \
-  psql '<connection-string-administrativa-do-neon>' -f deploy/create-app-role.sql
-```
-
-Monte a connection string de runtime trocando usuário/senha na mesma string do Neon: `postgresql://lumitrack_app:<LUMITRACK_APP_PASSWORD>@<mesmo-host-do-neon>/<mesmo-banco>?sslmode=require`. É essa — não a administrativa do passo 1 — que vai no `DATABASE_URL` do painel do Render (passo 4).
-
-**Verificação (deve falhar):**
-
-```bash
-psql 'postgresql://lumitrack_app:<LUMITRACK_APP_PASSWORD>@<mesmo-host-do-neon>/<mesmo-banco>?sslmode=require' \
-  -c 'CREATE TABLE regression_check (x int);'
-# esperado: ERROR: permission denied for schema public
-```
-
-### 3. Aplicar as migrações e semear — da sua máquina
-
-O Neon é acessível pela internet, então migração e seed rodam localmente apontando para ele. Não há release hook a configurar no Render — por isso este passo se repete a cada merge em `staging` que traga migração nova (ver [Atualizar o staging depois de um merge](#atualizar-o-staging-depois-de-um-merge)). **Sempre com a connection string administrativa do passo 1** — o papel `lumitrack_app` não tem `CREATE`, migração falharia com ele.
-
-```bash
-cd backend
-DATABASE_URL='<connection-string-administrativa-do-neon>' npm run db:migrate:deploy
-DATABASE_URL='<connection-string-administrativa-do-neon>' npm run db:seed        # catálogo de distribuidoras
-DATABASE_URL='<connection-string-administrativa-do-neon>' \
-  CPF_CNPJ_ENCRYPTION_KEY='<mesmo-do-render>' \
-  CPF_CNPJ_BLIND_INDEX_KEY='<mesmo-do-render>' \
-  MFA_SECRET_ENCRYPTION_KEY='<mesmo-do-render>' \
-  ADDRESS_ENCRYPTION_KEY='<mesmo-do-render>' \
-  METER_CREDENTIAL_ENCRYPTION_KEY='<mesmo-do-render>' \
-  SIMULATOR_BROKER_USERNAME='<mesmo-do-render, BROKER_USERNAME>' \
-  SIMULATOR_BROKER_PASSWORD='<mesmo-do-render, BROKER_PASSWORD>' \
-  npm run db:seed:demo
-```
-
-> **As 5 chaves de cifra têm que ser EXATAMENTE as mesmas do painel do Render.** O seed roda da sua máquina, mas grava no mesmo banco (Neon) que o backend em produção lê depois. Se as chaves não baterem, tudo que foi cifrado no seed (CPF/CNPJ, endereço, credencial do medidor) fica ilegível em runtime — `AES-256-GCM` falha com `Unsupported state or unable to authenticate data` (tag de autenticação não bate), não com uma mensagem óbvia de "chave errada". Gere as chaves **uma vez**, salve-as no Render primeiro, e só então rode o seed reaproveitando os mesmos valores — nunca o contrário.
->
-> **Sobre o volume no Neon (0,5 GB no plano gratuito):** o seed de demonstração **não gera histórico** — cria só a topologia (11 medidores, submedição por cômodo/equipamento) e os alertas, já configurados. Todo `MeterReading` nasce da ingestão IoT real a partir do deploy. Isso resolve na origem o estouro de volume que um seed com bulk insert causaria; o que resta acompanhar é o **crescimento das leituras ao vivo** ao longo do tempo — o `RetentionService` ainda não cobre `MeterReading` (item da Fase 15, reclassificado de conformidade para armazenamento/performance pela ADR-0014), então vale revisar o volume periodicamente.
-
-### 4. Criar os serviços no Render
-
-No painel do Render, escolha **Blueprint** e aponte para o repositório. Ele lê o `render.yaml` e cria os dois serviços, pedindo os valores marcados como `sync: false` (ver checklist abaixo) — **`DATABASE_URL` aqui é a connection string de `lumitrack_app` do passo 2, não a administrativa.**
-
-### 5. Ajustar o destino do rewrite
-
-Depois que o serviço `lumitrack-api` existir, copie a URL real dele e substitua no `render.yaml`:
-
-```yaml
-- type: rewrite
-  source: /api/*
-  destination: https://lumitrack-api.onrender.com/api/*   # ← a URL real
-```
-
-Blueprints do Render não interpolam URL de serviço em destino de rota, então este passo é manual. Commit + push aplica.
-
-### 6. Verificar
-
-Abra a URL do site estático. Ver a seção "Verificação ponta a ponta", abaixo.
-
-## Atualizar o staging depois de um merge
-
-O Render redeploya sozinho a cada push em `staging`, mas **não aplica migração**: o `render.yaml` não tem `preDeployCommand` (release hook exige plano pago) e o container só sobe os processos. Uma migração nova em `staging` continua sendo um passo manual, da sua máquina, igual ao passo 3.
-
-**Quando.** Sempre que o merge trouxer migração nova. Duas formas de saber:
-
-```bash
-# o que mudou desde o último deploy (o commit dele aparece em Events, no painel do Render)
-git diff --stat <commit-do-deploy-anterior>..staging -- backend/prisma/migrations
-
-# o que o banco ainda não tem — pergunta ao próprio Neon
-cd backend
-DATABASE_URL='<connection-string-administrativa-do-neon>' npx prisma migrate status
-```
-
-**Como.** A partir de `backend/`, com a connection string **administrativa** do passo 1 (o papel `lumitrack_app` não tem `CREATE`):
-
-```bash
-cd backend
-DATABASE_URL='<connection-string-administrativa-do-neon>' npm run db:migrate:deploy
-DATABASE_URL='<connection-string-administrativa-do-neon>' npm run db:seed   # só se o catálogo de distribuidoras/tarifas mudou
-```
-
-O `db:seed` é idempotente (usa `upsert`), então repetir não duplica nada. O `db:seed:demo` não faz parte da atualização: a topologia da demo é recriada a cada despertar do serviço.
-
-**Ordem.** Aplique a migração **antes** de mesclar em `staging`, ou antes de o redeploy terminar. Uma migração aditiva (coluna, tabela, índice) mantém o código antigo funcionando, então migrar primeiro é seguro; o contrário não é: código novo contra um banco sem a migração falha em toda consulta que usa a estrutura nova. Migração destrutiva (remove ou renomeia coluna) inverte a ordem — só depois de o código novo estar no ar.
-
-**Como reconhecer a falta.** Nos logs do Render, `PrismaClientKnownRequestError` com código `P2022` e a mensagem `The column ... does not exist in the current database` (ou `P2021`, `The table ... does not exist`). O primeiro sinal para o usuário costuma ser o login de demonstração devolvendo 500. Se o serviço já caiu (container encerrado), aplique a migração e faça um **Manual Deploy**.
-
-**Armadilhas ao aplicar (já custaram um incidente: o login de demonstração do staging ficou em 500 por horas).**
-
-- **Aspas simples em volta da URL, sempre.** A connection string do Neon traz `&` (`?sslmode=require&channel_binding=require`). Sem aspas, o shell corta a URL no `&`, manda o comando para segundo plano e o `prisma` roda **sem** a variável, caindo no `DATABASE_URL` do `backend/.env` (o banco local). O sintoma é uma saída que parece normal ("Database schema is up to date!") e dois sinais que denunciam: o `[1] 12345` do job em segundo plano e o `Datasource ... at "localhost:5432"`. Para ficar a salvo, exporte uma vez e limpe depois: `export DATABASE_URL='postgresql://...'` ... `unset DATABASE_URL`.
-- **Confira o alvo antes de aplicar.** Rode `npx prisma migrate status` e leia a linha `Datasource "db": PostgreSQL database "<banco>" ... at "<host>"`: tem de ser o banco e o host do `DATABASE_URL` do serviço no Render (painel → Environment). Só aplique depois disso.
-- **Host direto, sem `-pooler`, para migração.** O Prisma usa travas (advisory locks) que o pgbouncer do pooler do Neon pode quebrar; se o `migrate deploy` travar ou der `P1002`, troque `ep-xxxx-pooler.` por `ep-xxxx.` e repita. O runtime do backend segue no pooler.
-- **Depois, confirme.** `migrate status` deve dizer "Database schema is up to date!" e o login de demonstração deve funcionar sem novo deploy. Se não funcionar, consulte `select migration_name, finished_at from _prisma_migrations order by finished_at desc limit 3;` no SQL Editor **do banco que o Render usa**: uma migração que falhou no meio fica sem `finished_at` e aparece primeiro.
-- **A senha da connection string administrativa não vai para chat, issue nem log.** Se vazar, troque no Neon (Roles → Reset password).
-
-**Permissões das tabelas novas.** Não reexecute o `create-app-role.sql`: ele configura `ALTER DEFAULT PRIVILEGES`, então toda tabela e sequência criada depois pela migração já nasce com as permissões de DML do `lumitrack_app`. Isso vale enquanto a migração rodar com o mesmo papel administrativo que executou o script no passo 2 — default privileges são por papel criador.
-
-## Checklist de variáveis — Caminho A
-
-Definidas em `render.yaml` (não precisa fazer nada):
-
-| Variável | Valor | Por quê |
-|---|---|---|
-| `NODE_ENV` | `production` | Liga as validações fail-closed de `config/env.ts`. |
-| `REGISTRATION_ENABLED` | `false` | **A premissa de conformidade inteira da ADR-0010/ADR-0014.** O default do código já é `false` (fail-closed) — esta linha fixa explicitamente, sem depender do default. |
-| `DEMO_LOGIN_ENABLED` | `true` | Mantém o botão de demonstração funcional com o cadastro fechado. |
-| `IOT_ALLOWED_HOSTS` | `localhost,127.0.0.1/32` | Simulador no mesmo container = loopback. **`localhost` precisa entrar como hostname, não só o CIDR:** dentro do container o nome resolve para IPv4 **e** IPv6, e um CIDR só de IPv4 deixa o `::1` de fora, fazendo a checagem de SSRF negar a conexão do medidor (mesmo achado documentado no Caminho B). Não afrouxa a proteção. |
-| `SIMULATOR_HOSTS` | `localhost,127.0.0.1` | Endereços do simulador. Só conta de demonstração liga medidor a eles. |
-| `DEMO_BOOTSTRAP_ENABLED` | `true` | Recria os devices do simulador a cada despertar — sem isso o painel acorda sem dado ao vivo. |
-| `API_HOST` / `BROKER_HOST` | `127.0.0.1` | A API de controle e o broker do simulador nunca saem do container. |
-
-Preenchidas por você no painel (`sync: false`):
-
-| Variável | Valor | Como gerar |
-|---|---|---|
-| `DATABASE_URL` | Connection string de `lumitrack_app` (passo 2), **não** a administrativa | Com `?sslmode=require` ou `verify-full`. Sem isso o backend não sobe. |
-| `JWT_SECRET` | Valor novo | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
-| `CPF_CNPJ_ENCRYPTION_KEY`, `CPF_CNPJ_BLIND_INDEX_KEY`, `MFA_SECRET_ENCRYPTION_KEY`, `ADDRESS_ENCRYPTION_KEY`, `METER_CREDENTIAL_ENCRYPTION_KEY` | 5 valores novos, **todos distintos** | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` — nunca reaproveite a mesma chave entre categorias de dado. |
-| `SIMULATOR_API_TOKEN`, `BROKER_USERNAME`, `BROKER_PASSWORD` | Valores novos | Precisam bater com o que você usou no `db:seed:demo` do passo 3. |
-| `CORS_ORIGIN`, `FRONTEND_URL` | URL do site estático | Ex.: `https://lumitrack.onrender.com`. |
-| `PUBLIC_API_ORIGIN` | **Ver abaixo** | O host que o backend de fato recebe. |
-| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Qualquer placeholder | Obrigatórias no schema (`config/env.ts`), sem default — o backend recusa subir sem elas. A demo não exercita "esqueci minha senha" no checklist abaixo, então qualquer valor satisfaz a validação; só funciona de verdade se você contratar um provedor SMTP real (o que cria um operador — atualizar o ROPA nesse caso). |
-
-### O erro mais provável no primeiro deploy: `PUBLIC_API_ORIGIN`
-
-`shared/security/httpsRedirect.ts` recusa com **400** qualquer requisição cujo `Host` não seja exatamente `PUBLIC_API_ORIGIN` (proteção contra open redirect via `Host` forjado, issue #183). Atrás do rewrite do Render, o `Host` que chega ao backend pode ser o do próprio serviço da API **ou** o do site estático, dependendo de como a plataforma encaminha.
-
-- **Sintoma:** *toda* requisição à API responde 400, e o frontend não sai da tela de carregamento.
-- **Diagnóstico:** nos logs do serviço `lumitrack-api`, veja qual `Host` chegou.
-- **Correção:** ajuste `PUBLIC_API_ORIGIN` para esse host, com `https://` e sem barra final.
-
-### O painel abre, mas a potência ao vivo nunca aparece (SSE travado)
-
-O rewrite `/api/*` do site estático **não sustenta conexão de longa duração** — ele foi desenhado para redirecionar página, não para proxiar streaming. O stream SSE (`GET /api/iot/stream`) trava sem nunca entregar dado quando passa por ele, mesmo com o backend funcionando perfeitamente.
-
-- **Sintoma:** login funciona, o resto da API responde normal, mas "Potência agora"/"Sem leitura recente" nunca atualiza. No DevTools → Network, a requisição para `/api/iot/stream` fica pendente com "Provisional headers are shown" (o browser nunca recebe resposta real).
-- **Diagnóstico:** teste a API **direto**, sem passar pelo rewrite: `curl -N -H "Cookie: lumitrack_session=<valor-do-cookie>" https://lumitrack-api.onrender.com/api/iot/stream`. Se aparecer `event: connected` e depois `: keep-alive` a cada 30s, a API está certa — o problema é só o rewrite.
-- **Correção:** já resolvido no repositório (ADR-0010) — `VITE_SSE_URL` no `render.yaml` aponta o frontend direto para a origem da API só para essa chamada, cross-origin. Duas camadas precisaram ceder, nessa ordem de descoberta:
-  1. **CSP do próprio `index.html`** (`connect-src 'self'`) bloqueia a conexão no navegador antes mesmo de CORS entrar em jogo (erro no console: "Refused to connect because it violates the document's Content Security Policy"). `VITE_CSP_CONNECT_EXTRA` (`render.yaml`) libera a origem da API especificamente.
-  2. **Cookie de sessão nunca atravessa domínio** (a conexão passa a responder 401): o cookie foi definido pelo navegador para o domínio do site estático, não para o da API — `SameSite` não resolve isso (é o `Domain` do cookie, que nunca inclui o outro serviço; `Domain=.onrender.com` é rejeitado por ser sufixo público). A correção **não** é enfraquecer o cookie — é não depender dele nessa chamada: `POST /api/iot/stream-ticket` autentica normalmente (cookie, mesma origem, via rewrite) e emite um ticket de uso único de 30s; o SSE troca esse ticket pela conexão via query string (`?ticket=...`), sem cookie nenhum. Todo cookie da aplicação continua `sameSite: "lax"`, sem exceção.
-
-  Se você mudar o nome do serviço da API no Render, atualize as referências junto: `VITE_SSE_URL`, `VITE_CSP_CONNECT_EXTRA` e o `connect-src` da CSP em `headers:` do `render.yaml` (o teste `frontend/src/config/securityHeaders.test.ts` falha se esta última divergir de `VITE_CSP_CONNECT_EXTRA`), além do destino do rewrite (item 5 do passo a passo).
-
-## Verificação ponta a ponta
-
-- [ ] A interface carrega instantaneamente (site estático não hiberna).
-- [ ] O login de demonstração entra (a primeira tentativa pode levar ~60–90s — é o cold start da API).
-- [ ] O painel mostra potência ao vivo nos 11 medidores, via SSE.
-- [ ] `POST /api/users` responde **403** (cadastro fechado — gate #1).
-- [ ] Provocar uma anomalia num device do simulador dispara alerta e notificação.
-- [ ] Nenhuma conexão de saída bloqueada pelo guard de SSRF.
-
-## Limites do free tier a acompanhar
-
-- **750 horas-instância/mês** no Render, compartilhadas pela conta inteira — um segundo serviço gratuito concorre pela mesma cota.
-- **Hibernação após 15 min** sem tráfego, com cold start de ~60–90s. Comportamento esperado, não incidente.
-- **0,5 GB no Neon** — ver o aviso de volume do passo 3.
-
-## Hibernação: comportamento esperado, não problema a resolver
-
-**Decisão:** [ADR-0013](adr/0013-fim-do-keep-alive-staging-hiberna-por-desenho.md) — **não há mais keep-alive**, e o staging hiberna por desenho.
-
-Houve, até 2026-08-23, dois mecanismos mantendo este ambiente acordado 24/7 (um monitor no UptimeRobot e o `.github/workflows/keep-alive.yml`) — ambos removidos. A justificativa deles era o papel antigo deste ambiente: **demo pública de portfólio**, onde um cold start no primeiro clique de um visitante inesperado custava caro. A ADR-0012 mudou esse papel para **staging/validação**, cujo público é o próprio autor, num momento em que ele sabe que está validando. Manter acordado um ambiente que ninguém visita por acaso é custo sem contrapartida.
-
-**O que isso significa na prática, ao validar um PR aqui:**
-
-- A primeira requisição depois de um período de silêncio leva **60–90s** (cold start). Espere — não é falha, não adianta recarregar.
-- O site estático (`lumitrack`) **não hiberna**: a interface carrega na hora, e só os dados esperam a API acordar.
-- Os 11 medidores do simulador são recriados a cada despertar (`DEMO_BOOTSTRAP_ENABLED=true`), então o painel volta com dado ao vivo sozinho — nenhum passo manual.
-
-**Efeito colateral bem-vindo:** com a hibernação restaurada, o simulador só gera leitura enquanto alguém está de fato usando o ambiente. `meter_readings` para de crescer 24/7, o que tira a data de validade da pressão sobre o limite de 0,5 GB do Neon (a política de retenção em si continua sendo escopo da Fase 15 / issues #236, #267 — armazenamento/performance, não mais conformidade, pela ADR-0014).
-
-**Custo aceito:** o staging fica **sem nenhum monitoramento de disponibilidade** — o UptimeRobot também alertava quando `/health` parava de responder. Uma queda aqui passa a ser descoberta no momento em que se for usar o ambiente. Aceitável porque nada depende dele; ver ADR-0013 para o raciocínio e para o gate que reverteria a decisão.
 
 ---
 
@@ -448,7 +222,7 @@ Cada linha deve mostrar uma string longa e aleatória — nunca vazia, nunca igu
 - `REGISTRATION_ENABLED=false` em `backend/.env` — mantém o cadastro de novos usuários fechado. É a premissa que sustenta toda a análise de conformidade LGPD deste ambiente de demonstração (`09-conformidade-legal.md`) — **não mude para `true`** sem reler aquele documento primeiro.
 - `DEMO_BOOTSTRAP_ENABLED` — não precisa ser definida: o `docker-compose.yml` a liga para o simulador, e o valor do `compose` vence o do `iot-simulator/server/.env`. Com ela o simulador cria os 11 medidores quando não há configuração gravada. O caminho do arquivo gravado (`SIMULATOR_STATE_FILE`) também vem do `docker-compose.yml`.
 - **Frontend — `VITE_DEMO_MODE=true` em `frontend/.env`:** controla se os botões de login de demonstração **aparecem na tela**, e é uma variável diferente das de cima em um jeito importante: ela é lida em **tempo de build**, não em tempo de execução. O Vite (a ferramenta que empacota o frontend) troca `import.meta.env.VITE_DEMO_MODE` pelo valor literal `"true"` ou `"false"` dentro do JavaScript já compilado — depois de rodar `npm run build` (passo 7), mudar o `.env` **não tem efeito nenhum** até você buildar de novo. É por isso que este arquivo precisa existir e estar correto **antes** do build do passo 7, diferente dos `.env` do backend/simulador, que são lidos toda vez que o container inicia.
-- `VITE_PRIVACY_CONTACT_EMAIL` em `frontend/.env` — endereço mostrado na Política de Privacidade e no rodapé como canal de contato do titular de dados (LGPD Art. 18). Pode ser um placeholder enquanto o projeto for só portfólio (ex.: `privacidade@<seu-dominio-real>`) — troque por um e-mail de fato monitorado antes de qualquer uso com titular real.
+- `VITE_PRIVACY_CONTACT_EMAIL` em `frontend/.env` — endereço mostrado na Política de Privacidade e no rodapé como canal de contato do titular de dados (LGPD Art. 18). Precisa ser um endereço do seu domínio, monitorado: o `update-production.sh` para antes de construir quando a variável falta, está vazia ou mantém o valor de exemplo (`deploy/check-privacy-contact.sh`). O build manual do passo 7.2 não passa por essa conferência.
 - `DOMAIN` (`deploy/.env`) e `CORS_ORIGIN`/`FRONTEND_URL`/`PUBLIC_API_ORIGIN` (`backend/.env`) — só precisam do valor **real** a partir do passo 8. Se você ainda não comprou o domínio, deixe qualquer placeholder plausível por enquanto (ex.: `https://lumitrack.com.br`) — os passos 1 a 7 não dependem disso. Ver o checklist completo de todas as variáveis mais abaixo, "Checklist de `.env` de produção".
 
 ### 6. Chave de cifra do backup (fora da VPS)
@@ -665,8 +439,6 @@ Acesse `http://localhost:4100` e entre com o `SIMULATOR_API_TOKEN` do `iot-simul
 - **Use Chrome, Edge ou Firefox.** O cookie de sessão exige conexão segura, e o Safari não trata `http://localhost` como tal.
 - **Outros serviços em `localhost` recebem o cookie**, porque o navegador não separa cookie por porta. O simulador recusa pedidos vindos das páginas deles. Encerre a sessão se for rodar no seu computador algo em que não confia.
 
-A demonstração no Render não tem painel.
-
 ### 11. Verificação ponta a ponta
 
 - [ ] Login com conta de demonstração funciona (`POST /api/auth/demo-login`).
@@ -678,7 +450,7 @@ A demonstração no Render não tem painel.
 - [ ] Pelo túnel, o painel do simulador abre, pede o token e mostra os medidores.
 - [ ] Certificado TLS válido, `http://` redireciona para `https://`.
 - [ ] `Host` forjado (`curl -H "Host: evil.example.com" https://<seu-dominio-real>/...`) não chega a processar nada. **Atenção ao status esperado:** atrás do Caddy, quem barra primeiro é o próprio Caddy, não o backend — a resposta observada é `200` com corpo **vazio** (nenhum header de aplicação, `content-length: 0`), porque o Caddyfile só tem uma rota, para o host configurado em `DOMAIN`; um `Host` diferente não bate com rota nenhuma e o Caddy nunca chega a repassar a requisição para o backend. A checagem própria do backend (`shared/security/httpsRedirect.ts`, que responderia 400) existe como segunda camada, mas nesta topologia o Caddy sempre intercepta antes — o importante é confirmar que **nenhum dado da aplicação é devolvido**, não o código de status exato.
-- [ ] **Documentos legais refletem os dois ambientes que existem de fato:** `frontend/src/legal/privacy-policy.md` § 4 distingue produção (Brasil, sem operador) de staging (Render+Neon, EUA, exposição limitada aos registros de acesso) — não declara mais "exclusivamente no Brasil" para o produto inteiro, porque o staging continua existindo. Mesma lógica em `.agents/docs/ROPA.md` (tabela de operadores rotulada por ambiente) e `.agents/context/09-conformidade-legal.md`. Se `CURRENT_CONSENT_VERSION` (`backend/src/shared/legal/consentVersion.ts`) mudar, precisa estar **em sincronia** com a versão declarada no cabeçalho da Política — se divergirem, o usuário aceita um texto e o sistema grava outro.
+- [ ] **Documentos legais batem com o ambiente publicado:** a seção 4 de `frontend/src/legal/privacy-policy.md`, `.agents/docs/ROPA.md` (tabela de operadores) e `.agents/context/09-conformidade-legal.md` dizem o mesmo. Se `CURRENT_CONSENT_VERSION` (`backend/src/shared/legal/consentVersion.ts`) mudar, precisa estar **em sincronia** com a versão declarada no cabeçalho da Política: se divergirem, o usuário aceita um texto e o sistema grava outro.
 
 ## Comprar o domínio e apontar o DNS
 
@@ -735,7 +507,7 @@ Guia para quem nunca fez isso. Numera os cliques porque cada registrador muda a 
 | `DOMAIN` | `deploy/.env` | Domínio real | Repassado ao Caddy para o certificado Let's Encrypt. **Lido pelo próprio `docker compose` para substituir `${DOMAIN}` no `docker-compose.yml`** — por isso os comandos que sobem o Caddy no passo 8 precisam da flag `--env-file deploy/.env`, sem a qual o Caddy sobe sem domínio nenhum (ver explicação no passo 8). |
 | `BACKUP_ENCRYPTION_PUBLIC_KEY` | `deploy/.env` | Chave pública `age1...` gerada fora da VM | `age-keygen -o backup-key.txt` **na sua máquina**, nunca na VM — guarde a chave privada fora do repositório. Ver "Backup e restauração testada" abaixo. |
 | `VITE_DEMO_MODE` | `frontend/.env` | `true` | Mostra os botões de login de demonstração na tela de login. **Lido só em tempo de build** (passo 7.2, `npm run build`) — mudar este arquivo depois de já ter buildado não muda nada até você buildar de novo. |
-| `VITE_PRIVACY_CONTACT_EMAIL` | `frontend/.env` | E-mail (real ou placeholder) | Mostrado na Política de Privacidade e no rodapé. Mesma observação: só tem efeito no próximo build. |
+| `VITE_PRIVACY_CONTACT_EMAIL` | `frontend/.env` | E-mail monitorado | Mostrado na Política de Privacidade e no rodapé. Mesma observação: só tem efeito no próximo build. |
 
 ## Backup e restauração testada
 
@@ -790,7 +562,7 @@ rm lumitrack-<timestamp>.sql.gz.age
 
 ## Atualizar a produção depois de uma promoção
 
-Vale para o Caminho B, a cada merge de `staging` em `main` (o equivalente do Caminho A é "Atualizar o staging depois de um merge").
+Vale a cada merge de `staging` em `main`.
 
 1. **Mescle o PR de promoção com "Create a merge commit"**, nunca com squash: o squash recria a divergência entre `main` e `staging` na promoção seguinte. Se algum hotfix entrou direto em `main`, faça o back-merge de `main` em `staging` antes de promover.
 2. **Backup e migrações antes do código (opcional, mas recomendado quando o lote tem muitas migrações).** `sudo -u lumitrack ./deploy/backup-postgres.sh`, depois aplique as migrações pendentes com o usuário administrativo do banco (a mesma chamada do passo 7.1). Migração aditiva convive com o backend antigo; o `update-production.sh` repete a aplicação como no-op.
@@ -846,8 +618,6 @@ git checkout <sha-anterior>
 docker compose --env-file deploy/.env build backend simulator
 docker compose --env-file deploy/.env up -d
 ```
-
-No Caminho A, o rollback é o botão de *rollback* do próprio Render (reimplanta o deploy anterior) — a mesma ressalva sobre migrações forward-only continua valendo.
 
 ## Troubleshooting
 

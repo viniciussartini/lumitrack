@@ -1,7 +1,7 @@
 # ADR-0012 — Separação de ambientes: VPS (produção) + Render/Neon (staging)
 
 - **Data:** 2026-08-22
-- **Status:** aceita
+- **Status:** aceita; o ambiente de staging no Render e no Neon foi substituído pela ADR-0036
 - **Branch/Issue relacionada:** Fase 13.7 do roadmap (a criar via `criar-issues`)
 - **Relação com outras ADRs:** **retoma a conclusão de conformidade da ADR-0008** para o ambiente de produção — região no Brasil confirmada, sem operador estrangeiro. **Redefine o escopo da ADR-0010**, que continua vigente: Render+Neon deixa de ser "a" produção e passa a ser o ambiente de staging/integração, mantendo a mesma exposição residual já registrada lá (transferência internacional de registros de acesso de visitante). **A ADR-0014 (2026-08-23) declara essa separação permanente** — não é mais "produção pode um dia abrir cadastro real", é "não vai abrir".
 

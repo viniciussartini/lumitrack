@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-29 hash=8e95b17b80de -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-29 hash=85d98e4e7dc3 -->
 
 # LumiTrack: backend
 
@@ -119,4 +119,4 @@ backend/
 
 ## Deploy
 
-O procedimento de produção e de staging está no [guia de deploy](../.agents/docs/DEPLOY.md). As decisões de hospedagem estão nos [registros de decisão](../.agents/docs/README.md).
+O procedimento de produção está no [guia de deploy](../.agents/docs/DEPLOY.md). As decisões de hospedagem estão nos [registros de decisão](../.agents/docs/README.md).

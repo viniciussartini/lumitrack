@@ -155,8 +155,7 @@ Cada usuário guarda até 100 relatórios emitidos por `POST /api/reports`; no t
 
 | Método e rota | Descrição |
 | --- | --- |
-| `GET /stream` | Abre o SSE, por cookie, Bearer ou `?ticket=` |
-| `POST /stream-ticket` | Ticket de uso único, válido por 30 s, para abrir o stream a partir de outra origem |
+| `GET /stream` | Abre o SSE, por cookie ou Bearer |
 
 | Evento | Conteúdo |
 | --- | --- |
@@ -167,4 +166,4 @@ Cada usuário guarda até 100 relatórios emitidos por `POST /api/reports`; no t
 
 A cada 60 s o servidor revalida a sessão e a lista de medidores, e envia um sinal de vida a cada 30 s. Por isso um logout encerra o stream em até um minuto.
 
-Cada conta mantém até 5 streams abertos ao mesmo tempo, e o sexto recebe `429`. Nas contas de demonstração, que são compartilhadas, o limite vale por sessão. A emissão de tickets é limitada a 30 por minuto em cada sessão.
+Cada conta mantém até 5 streams abertos ao mesmo tempo, e o sexto recebe `429`. Nas contas de demonstração, que são compartilhadas, o limite vale por sessão.

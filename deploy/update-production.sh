@@ -124,6 +124,9 @@ else
     # manual anterior, DEPLOY.md) — não força rebuild de tudo só porque o
     # arquivo de estado ainda não existe.
     LAST_DEPLOYED="$CURRENT_HEAD"
+    # Gravada já: se um passo adiante parar, a próxima execução ainda sabe de
+    # onde partir, em vez de tomar o HEAD novo como entregue.
+    echo "$LAST_DEPLOYED" >"$STATE_FILE"
     echo "==> Sem estado anterior ($STATE_FILE não existe) — usando HEAD atual ($LAST_DEPLOYED) como baseline."
 fi
 
@@ -176,6 +179,12 @@ fi
 rebuild_caddy=false
 if echo "$CHANGED_FILES" | grep -q '^deploy/Caddyfile$' || [ "$rebuild_frontend" = true ]; then
     rebuild_caddy=true
+fi
+
+# Antes de qualquer build ou migração: se o contato de privacidade não serve
+# para publicar, a versão que está no ar continua inteira.
+if [ "$rebuild_frontend" = true ]; then
+    bash "$REPO_DIR/deploy/check-privacy-contact.sh" "$REPO_DIR/frontend"
 fi
 
 if [ "$rebuild_backend" = true ]; then
