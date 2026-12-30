@@ -88,6 +88,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0035-canvas-de-2026-12-28-e-o-alvo-das-telas.md` | A cópia de 2026-12-28 do canvas é o alvo das telas, dos e-mails e do relatório PDF | aceita |
 | `0036-encerramento-do-ambiente-hospedado.md` | O ambiente de demonstração no Render e no Neon é encerrado; a `staging` continua como branch de integração | aceita |
 | `0037-escopo-da-revogacao-de-sessao.md` | O reuso de refresh revoga todas as sessões do usuário; só na conta demo, com o login de demonstração ligado, revoga a sessão afetada | aceita |
+| `0038-teto-absoluto-da-sessao-web.md` | A sessão web termina 30 dias depois do login, mesmo com uso contínuo | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 

@@ -442,6 +442,7 @@ export class AuthRepository {
      * @param data.expiresAt - Expiração do refresh token.
      * @param data.replacesTokenId - Id do refresh token que este substitui, quando é uma rotação.
      * @param data.sessionId - Sessão a que o refresh token pertence, mantida na rotação.
+     * @param data.sessionStartedAt - Login que abriu a sessão, mantido na rotação.
      * @param data.deviceLabel - Rótulo reduzido do dispositivo do último acesso.
      * @param data.origin - IP mascarado do último acesso.
      * @returns Id do refresh token criado.
@@ -452,6 +453,7 @@ export class AuthRepository {
         expiresAt: Date
         replacesTokenId?: string
         sessionId: string
+        sessionStartedAt: Date
         deviceLabel: string | null
         origin: string | null
     }): Promise<{ id: string }> {
@@ -463,6 +465,7 @@ export class AuthRepository {
                     token: data.token,
                     expiresAt: data.expiresAt,
                     sessionId: data.sessionId,
+                    sessionStartedAt: data.sessionStartedAt,
                     deviceLabel: data.deviceLabel,
                     origin: data.origin,
                 },
@@ -496,6 +499,7 @@ export class AuthRepository {
         id: string
         userId: string
         sessionId: string
+        sessionStartedAt: Date
         revokedAt: Date | null
         expiresAt: Date
         replacedByTokenId: string | null
@@ -507,6 +511,7 @@ export class AuthRepository {
                 id: true,
                 userId: true,
                 sessionId: true,
+                sessionStartedAt: true,
                 revokedAt: true,
                 expiresAt: true,
                 replacedByTokenId: true,

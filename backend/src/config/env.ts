@@ -175,6 +175,9 @@ export const envSchema = z
         // Refresh token da sessão WEB (A06).
         // Canal MOBILE não usa refresh (token de 90 dias já cobre a UX).
         JWT_REFRESH_EXPIRES_IN: expiry("7d"),
+        // Duração máxima de uma sessão WEB, contada do login, por mais que ela
+        // seja usada: sem teto, renovar o refresh token a mantém para sempre.
+        SESSION_ABSOLUTE_MAX: expiry("30d"),
         // Janela de graça após rotação — tolera corrida entre abas do mesmo browser.
         REFRESH_TOKEN_GRACE_PERIOD_MS: z.coerce.number().default(5000),
         REFRESH_COOKIE_NAME: z.string().default("lumitrack_refresh"),

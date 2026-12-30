@@ -21,13 +21,13 @@ export type TokenAudience = (typeof TOKEN_AUDIENCE)[keyof typeof TOKEN_AUDIENCE]
  *
  * @param payload - Claims próprias do token.
  * @param audience - Uso do token.
- * @param expiresIn - Validade.
+ * @param expiresIn - Validade: duração (`"1h"`) ou número de segundos.
  * @returns O JWT assinado.
  */
 export function signToken(
     payload: object,
     audience: TokenAudience,
-    expiresIn: StringValue,
+    expiresIn: StringValue | number,
 ): string {
     return jwt.sign(payload, env.JWT_SECRET, {
         algorithm: ALGORITHM,

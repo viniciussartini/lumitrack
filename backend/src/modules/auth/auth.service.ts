@@ -60,11 +60,12 @@ type SessionResult = {
 type LoginResult =
     (SessionResult & { mfaRequired: false }) | { mfaRequired: true; mfaToken: string }
 
-// Sessão de um token que está sendo emitido: o id (novo no login, herdado no
-// refresh), a requisição de onde veio e, na rotação, o refresh token que ele
+// Sessão de um token que está sendo emitido: o id e o início (novos no login,
+// herdados no refresh), a requisição de onde veio e, na rotação, o refresh token que ele
 // substitui.
 type SessionIssue = {
     sessionId: string
+    startedAt: Date
     context: RequestContext
     replacesRefreshTokenId?: string
 }
@@ -76,6 +77,10 @@ export type RefreshAuditKind = "REUSE" | "REVOKED"
 
 /** Callback de auditoria do refresh; recebe o dono do token e o tipo da ocorrência. */
 export type RefreshAuditFn = (userId: string, kind: RefreshAuditKind) => Promise<void>
+
+// Instante em que a sessão WEB termina, por mais que seja usada.
+const sessionCeiling = (startedAt: Date): number =>
+    startedAt.getTime() + parseJwtExpiry(env.SESSION_ABSOLUTE_MAX)
 
 type StoredRefreshToken = NonNullable<Awaited<ReturnType<AuthRepository["findRefreshToken"]>>>
 
@@ -126,6 +131,7 @@ export class AuthService {
 
         const session = await this.issueSessionToken(user.id, user.email, user.userType, channel, {
             sessionId: randomUUID(),
+            startedAt: new Date(),
             context,
         })
         return { ...session, mfaRequired: false }
@@ -165,6 +171,7 @@ export class AuthService {
 
         const session = await this.issueSessionToken(user.id, user.email, user.userType, channel, {
             sessionId: randomUUID(),
+            startedAt: new Date(),
             context,
         })
         return { ...session, mfaRequired: false }
@@ -218,6 +225,7 @@ export class AuthService {
 
         return this.issueSessionToken(user.id, user.email, user.userType, payload.channel, {
             sessionId: randomUUID(),
+            startedAt: new Date(),
             context,
         })
     }
@@ -466,6 +474,10 @@ export class AuthService {
             return this.refreshWithRevokedToken(stored, stored.revokedAt, auditFn, context)
         }
 
+        // Antes da expiração: o refresh token também para no teto, e só este
+        // caminho revoga o resto da sessão.
+        await this.assertWithinCeiling(stored)
+
         if (stored.expiresAt < new Date()) {
             throw new UnauthorizedError("Refresh token expirado")
         }
@@ -475,6 +487,7 @@ export class AuthService {
 
         return this.issueSessionToken(user.id, user.email, user.userType, "WEB", {
             sessionId: stored.sessionId,
+            startedAt: stored.sessionStartedAt,
             context,
             replacesRefreshTokenId: stored.id,
         })
@@ -501,6 +514,8 @@ export class AuthService {
 
         const withinGrace = Date.now() - revokedAt.getTime() <= env.REFRESH_TOKEN_GRACE_PERIOD_MS
         if (withinGrace) {
+            await this.assertWithinCeiling(stored)
+
             // Corrida entre abas: o token foi rotacionado há instantes, mas a
             // sessão só é reemitida se ainda estiver de pé. Se foi encerrada
             // depois da rotação (o sucessor também foi revogado), a graça
@@ -519,6 +534,7 @@ export class AuthService {
             if (!user) throw new UnauthorizedError("Refresh token inválido")
             return this.issueSessionToken(user.id, user.email, user.userType, "WEB", {
                 sessionId: stored.sessionId,
+                startedAt: stored.sessionStartedAt,
                 context,
             })
         }
@@ -530,6 +546,13 @@ export class AuthService {
     }
 
     // ─── Helpers privados ───────────────────────────────────────────────────
+
+    // Passado o teto, a sessão termina por inteiro, mesmo em uso contínuo.
+    private async assertWithinCeiling(stored: StoredRefreshToken): Promise<void> {
+        if (Date.now() < sessionCeiling(stored.sessionStartedAt)) return
+        await this.authRepository.revokeSessionTokens(stored.userId, stored.sessionId)
+        throw new UnauthorizedError("Sessão expirada")
+    }
 
     // O reuso indica roubo, e o padrão é encerrar todas as sessões do usuário.
     // A exceção existe só por causa das contas de demonstração: com o login de
@@ -571,9 +594,18 @@ export class AuthService {
             WEB: env.JWT_WEB_EXPIRES_IN as StringValue,
             MOBILE: env.MOBILE_TOKEN_EXPIRES_IN as StringValue,
         }
-        const token = signToken(jwtPayload, TOKEN_AUDIENCE.session, expiresInByChannel[channel])
-
-        const expiresAt = new Date(Date.now() + parseJwtExpiry(expiresInByChannel[channel]))
+        // O token de acesso WEB também não passa do teto da sessão.
+        const lifetimeMs = parseJwtExpiry(expiresInByChannel[channel])
+        const expiresAt = new Date(
+            channel === "WEB"
+                ? Math.min(Date.now() + lifetimeMs, sessionCeiling(session.startedAt))
+                : Date.now() + lifetimeMs,
+        )
+        const token = signToken(
+            jwtPayload,
+            TOKEN_AUDIENCE.session,
+            Math.floor((expiresAt.getTime() - Date.now()) / 1000),
+        )
 
         // O JWT em si nunca é persistido — apenas seu hash (SHA-256). Em caso
         // de vazamento do dump do banco, o hash não permite reconstruir um
@@ -611,13 +643,17 @@ export class AuthService {
     ): Promise<string> {
         const raw = randomBytes(32).toString("hex")
         const expiresAt = new Date(
-            Date.now() + parseJwtExpiry(env.JWT_REFRESH_EXPIRES_IN as StringValue),
+            Math.min(
+                Date.now() + parseJwtExpiry(env.JWT_REFRESH_EXPIRES_IN as StringValue),
+                sessionCeiling(session.startedAt),
+            ),
         )
         await this.authRepository.createRefreshToken({
             userId,
             token: hashToken(raw),
             expiresAt,
             sessionId: session.sessionId,
+            sessionStartedAt: session.startedAt,
             deviceLabel: origin.deviceLabel,
             origin: origin.origin,
             ...(session.replacesRefreshTokenId !== undefined && {
