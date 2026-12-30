@@ -20,6 +20,7 @@ export function authRoutes(
     sendEmailChangeConfirmation: SendEmailChangeConfirmationFn,
     sendEmailChangedNotice: SendEmailChangedNoticeFn,
     auditService: AuditService,
+    passwordCheckRateLimiter: RequestHandler,
 ): Router {
     const router = Router()
     const authRepository = new AuthRepository(prismaClient)
@@ -73,7 +74,7 @@ export function authRoutes(
     router.post("/mfa/verify-setup", authenticate, (req, res, next) =>
         authController.verifyMfaSetup(req, res, next),
     )
-    router.post("/mfa/disable", authenticate, (req, res, next) =>
+    router.post("/mfa/disable", authenticate, passwordCheckRateLimiter, (req, res, next) =>
         authController.disableMfa(req, res, next),
     )
 

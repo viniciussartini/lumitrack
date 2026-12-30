@@ -35,6 +35,8 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 | `429` | Limite de requisições |
 | `500` | Erro interno. A mensagem é genérica; o detalhe fica no log |
 
+A exclusão da conta, a troca de e-mail e a desativação do MFA pedem a senha de novo. Senha ou código errado responde `403`, e a sessão continua valendo. As três rotas dividem uma cota de 10 requisições por 15 minutos para cada usuário; acima disso, `429`.
+
 O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. Nessas rotas há um limite por IP e e-mail e outro só por IP. O restante usa o limite geral. A API recebe apenas JSON, e a senha tem no máximo 72 bytes.
 
 ## Autenticação: `/api/auth`
@@ -59,7 +61,7 @@ O limite estrito vale para login (inclusive segundo fator e demonstração), rec
 | Método e rota | Descrição |
 | --- | --- |
 | `POST /api/users` | Pública, se `REGISTRATION_ENABLED`. Pessoa física (`INDIVIDUAL`) ou jurídica (`COMPANY`), com aceite dos termos |
-| `GET`, `PUT`, `DELETE /api/users/:id` | Só a própria conta. Trocar o e-mail exige a senha atual e confirmação por link |
+| `GET`, `PUT`, `DELETE /api/users/:id` | Só a própria conta. Excluir leva `{ password, code }` no corpo (`code` só com MFA ativo). Trocar o e-mail exige a senha atual e confirmação por link |
 | `GET /api/users/me/data-export?format=json\|pdf` | Exporta os dados pessoais |
 | `GET /api/sessions` | Sessões ativas, com navegador, sistema e IP mascarado |
 | `DELETE /api/sessions/:id` | Encerra uma sessão |

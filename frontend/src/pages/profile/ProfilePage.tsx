@@ -5,12 +5,11 @@ import { useNavigate } from "react-router"
 import { Download, Mail, Pencil, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/contexts/AuthContext"
-import { useUpdateUser, useDeleteUser } from "@/hooks/queries/useUserMutations"
+import { useUpdateUser } from "@/hooks/queries/useUserMutations"
 import { useProperties } from "@/hooks/queries/useProperties"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { Tag } from "@/components/ui/Tag"
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { FormDialog } from "@/components/ui/FormDialog"
 import { extractErrorMessage } from "@/services/api"
 import { getDisplayInfo } from "@/lib/userDisplay"
@@ -18,6 +17,7 @@ import { maskCpf, maskCnpj } from "@/lib/masks"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/cn"
 import { PRIVACY_CONTACT_EMAIL } from "@/config/privacy"
+import { DeleteAccountDialog } from "@/pages/profile/DeleteAccountDialog"
 import {
     makeIndividualProfileSchema,
     makeCompanyProfileSchema,
@@ -160,7 +160,7 @@ export const ProfilePage = () => {
             </FormDialog>
 
             <AccountSummaryCard user={user} />
-            <PrivacyDataCard userId={user.id} />
+            <PrivacyDataCard userId={user.id} mfaEnabled={user.mfaEnabled} />
         </div>
     )
 }
@@ -263,22 +263,14 @@ const DATA_SUBJECT_RIGHTS: DataSubjectRight[] = [
     },
 ]
 
-const PrivacyDataCard = ({ userId }: { userId: string }) => {
+const PrivacyDataCard = ({ userId, mfaEnabled }: { userId: string; mfaEnabled: boolean }) => {
     const navigate = useNavigate()
     const { logout } = useAuth()
-    const deleteUser = useDeleteUser()
     const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
-    const handleDelete = async (): Promise<void> => {
-        try {
-            await deleteUser.mutateAsync(userId)
-            await logout()
-            void navigate("/login", { replace: true })
-        } catch (error) {
-            toast.error("Não foi possível excluir a conta", {
-                description: extractErrorMessage(error),
-            })
-        }
+    const handleDeleted = async (): Promise<void> => {
+        await logout()
+        void navigate("/login", { replace: true })
     }
 
     return (
@@ -363,15 +355,12 @@ const PrivacyDataCard = ({ userId }: { userId: string }) => {
                 </div>
             </div>
 
-            <ConfirmDialog
+            <DeleteAccountDialog
                 open={isConfirmOpen}
                 onOpenChange={setIsConfirmOpen}
-                title="Excluir sua conta?"
-                description="Esta ação é permanente e remove sua conta e todos os dados associados (propriedades, medidores, alertas). Não é possível desfazer."
-                confirmLabel="Excluir conta"
-                variant="danger"
-                isLoading={deleteUser.isPending}
-                onConfirm={() => void handleDelete()}
+                userId={userId}
+                mfaEnabled={mfaEnabled}
+                onDeleted={handleDeleted}
             />
         </div>
     )

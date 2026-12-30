@@ -5,10 +5,11 @@ import { signToken, verifyToken, TOKEN_AUDIENCE } from "@/shared/security/jwt.js
 import { logger } from "@/shared/logger/logger.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
 import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
-import { encryptMfaSecret, decryptMfaSecret } from "@/shared/crypto/mfaEncryption.js"
+import { encryptMfaSecret } from "@/shared/crypto/mfaEncryption.js"
 import { generateTotpSecret, generateTotpUri, matchTotpStep } from "@/shared/crypto/totp.js"
 import { generateQrCodeDataUrl } from "@/shared/crypto/qrcode.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
+import { ReauthenticationService } from "@/modules/auth/reauthentication.service.js"
 import {
     DEMO_ACCOUNT_EMAILS,
     DEMO_RESIDENTIAL_EMAIL,
@@ -102,6 +103,8 @@ type StoredRefreshToken = NonNullable<Awaited<ReturnType<AuthRepository["findRef
  * rotacionado, TOTP com backup codes e o ciclo de esqueci-minha-senha.
  */
 export class AuthService {
+    private readonly reauthentication: ReauthenticationService
+
     /**
      * `demoLoginEnabled` é injetado (não lido de `env` direto no método) —
      * mesmo padrão de DI usado em `UserService.registrationEnabled`: deixa
@@ -116,7 +119,9 @@ export class AuthService {
         private readonly authRepository: AuthRepository,
         private readonly sendPasswordResetEmail: SendPasswordResetEmailFn,
         private readonly demoLoginEnabled: boolean = false,
-    ) {}
+    ) {
+        this.reauthentication = new ReauthenticationService(authRepository)
+    }
 
     /**
      * Valida e-mail e senha; se a conta tiver MFA habilitado, devolve um
@@ -330,14 +335,7 @@ export class AuthService {
             throw new ForbiddenError("Conta de demonstração é somente leitura")
         }
 
-        const isValidPassword = await bcrypt.compare(password, user.password)
-        if (!isValidPassword) {
-            throw new UnauthorizedError("Credenciais inválidas")
-        }
-
-        if (!(await this.verifyMfaCode(user.id, user.mfaSecret, code))) {
-            throw new UnauthorizedError("Código inválido")
-        }
+        await this.reauthentication.confirm(userId, { password, code })
 
         await this.authRepository.disableMfa(userId)
     }
@@ -700,50 +698,13 @@ export class AuthService {
             throw mfaLockedError()
         }
 
-        if (await this.verifyMfaCode(userId, encryptedSecret, code)) {
+        if (await this.reauthentication.verifyMfaCode(userId, encryptedSecret, code)) {
             await this.authRepository.clearMfaLockout(userId)
             return
         }
 
         if (attempt.mfaFailedAttempts === MFA_MAX_ATTEMPTS) await lockOut()
         throw new UnauthorizedError("Código inválido")
-    }
-
-    // Verifica um código contra o secret TOTP do usuário; se não bater,
-    // tenta contra os backup codes não-usados (bcrypt.compare em cada um —
-    // são poucos, no máximo BACKUP_CODE_COUNT). Marca o backup code como
-    // usado em caso de acerto, para que não possa ser reutilizado.
-    private async verifyMfaCode(
-        userId: string,
-        encryptedSecret: string,
-        code: string,
-    ): Promise<boolean> {
-        const secret = decryptMfaSecret(encryptedSecret)
-
-        const step = await matchTotpStep(secret, code)
-        if (step !== null) {
-            return this.authRepository.claimTotpStep(userId, step)
-        }
-
-        // Otimização: backup codes sempre têm o formato "XXXXX-XXXXX" (hex
-        // com hífen) — um código puramente numérico de 6 dígitos nunca é um
-        // backup code válido. Pula o loop de bcrypt.compare nesse caso (cada
-        // comparação custa ~100-300ms com BCRYPT_ROUNDS=12; até
-        // BACKUP_CODE_COUNT delas em sequência seria latência desnecessária
-        // para o caso mais comum de erro: um TOTP digitado errado).
-        if (/^\d{6}$/.test(code)) {
-            return false
-        }
-
-        const unusedCodes = await this.authRepository.findUnusedBackupCodes(userId)
-
-        for (const backupCode of unusedCodes) {
-            if (await bcrypt.compare(code, backupCode.codeHash)) {
-                return this.authRepository.markBackupCodeUsed(backupCode.id)
-            }
-        }
-
-        return false
     }
 }
 

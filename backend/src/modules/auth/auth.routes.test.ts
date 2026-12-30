@@ -1024,7 +1024,7 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(loginRes.body.data.token).toBeTruthy()
         })
 
-        it("retorna 401 para senha incorreta, sem desabilitar o MFA", async () => {
+        it("retorna 403 para senha incorreta, sem desabilitar o MFA", async () => {
             const token = await registerAndLoginMobile()
             const { secret } = await enableMfaViaHttp(token)
             const code = await generate({ secret })
@@ -1034,7 +1034,7 @@ describe("MFA", { timeout: 15000 }, () => {
                 .set("Authorization", `Bearer ${token}`)
                 .send({ password: "SenhaErrada@123", code })
 
-            expect(response.status).toBe(401)
+            expect(response.status).toBe(403)
 
             const loginRes = await request(app).post("/api/auth/login").send({
                 email: validUser.email,

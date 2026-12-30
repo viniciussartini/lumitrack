@@ -903,20 +903,20 @@ describe("AuthService", () => {
                 expect(user?.mfaEnabled).toBe(true)
             })
 
-            it("lança UnauthorizedError para senha incorreta, sem desabilitar o MFA", async () => {
+            it("lança ForbiddenError para senha incorreta, sem desabilitar o MFA", async () => {
                 const userId = await createUserAndGetId()
                 const { secret } = await enableMfaForUser(userId)
                 const code = await generate({ secret })
 
                 await expect(
                     authService.disableMfa(userId, { password: "SenhaErrada@123", code }),
-                ).rejects.toThrow(UnauthorizedError)
+                ).rejects.toThrow(ForbiddenError)
 
                 const user = await prismaTest.user.findUnique({ where: { id: userId } })
                 expect(user?.mfaEnabled).toBe(true)
             })
 
-            it("lança UnauthorizedError para código incorreto", async () => {
+            it("lança ForbiddenError para código incorreto", async () => {
                 const userId = await createUserAndGetId()
                 await enableMfaForUser(userId)
 
@@ -925,7 +925,7 @@ describe("AuthService", () => {
                         password: validUser.password,
                         code: "000000",
                     }),
-                ).rejects.toThrow(UnauthorizedError)
+                ).rejects.toThrow(ForbiddenError)
             })
 
             it("lança BadRequestError quando o MFA não está habilitado", async () => {

@@ -1,5 +1,5 @@
 import { api } from "@/services/api"
-import type { UpdateUserInput, User } from "@/types/auth.types"
+import type { DeleteAccountInput, UpdateUserInput, User } from "@/types/auth.types"
 
 interface ApiEnvelope<T> {
     status: "success"
@@ -17,7 +17,7 @@ export const userService = {
         const { data } = await api.put<ApiEnvelope<User>>(`/users/${id}`, input)
         return data.data
     },
-    remove: async (id: string): Promise<void> => {
-        await api.delete(`/users/${id}`)
+    remove: async (id: string, proof: DeleteAccountInput): Promise<void> => {
+        await api.delete(`/users/${id}`, { data: proof })
     },
 }

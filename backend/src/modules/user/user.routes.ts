@@ -3,6 +3,7 @@ import type { RequestHandler } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
 import { env } from "@/config/env.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
+import { ReauthenticationService } from "@/modules/auth/reauthentication.service.js"
 import {
     EmailChangeService,
     type SendEmailChangeConfirmationFn,
@@ -19,6 +20,7 @@ export function userRoutes(
     sendEmailChangeConfirmation: SendEmailChangeConfirmationFn,
     sendEmailChangedNotice: SendEmailChangedNoticeFn,
     auditService: AuditService,
+    passwordCheckRateLimiter: RequestHandler,
 ): Router {
     const router = Router()
 
@@ -32,10 +34,22 @@ export function userRoutes(
         sendEmailChangedNotice,
     )
     const userRepository = new UserRepository(prismaClient)
-    const userService = new UserService(userRepository, env.REGISTRATION_ENABLED, (params) =>
-        emailChangeService.requestChange(params),
+    const reauthentication = new ReauthenticationService(authRepository)
+    const userService = new UserService(
+        userRepository,
+        env.REGISTRATION_ENABLED,
+        (params) => emailChangeService.requestChange(params),
+        (userId, proof) => reauthentication.confirm(userId, proof),
     )
     const userController = new UserController(userService, auditService)
+
+    // Só a troca de e-mail confere a senha no PUT; as demais edições não
+    // gastam a cota.
+    const limitWhenPasswordSent: RequestHandler = (req, res, next) => {
+        const body = req.body as { currentPassword?: unknown } | undefined
+        if (body?.currentPassword === undefined) return next()
+        passwordCheckRateLimiter(req, res, next)
+    }
 
     // Rotas públicas
     // Cadastro de novo usuário — não exige autenticação.
@@ -44,8 +58,12 @@ export function userRoutes(
     // Rotas protegidas
     // O middleware `authenticate` é aplicado individualmente em cada rota protegida.
     router.get("/:id", authenticate, (req, res, next) => userController.findById(req, res, next))
-    router.put("/:id", authenticate, (req, res, next) => userController.update(req, res, next))
-    router.delete("/:id", authenticate, (req, res, next) => userController.delete(req, res, next))
+    router.put("/:id", authenticate, limitWhenPasswordSent, (req, res, next) =>
+        userController.update(req, res, next),
+    )
+    router.delete("/:id", authenticate, passwordCheckRateLimiter, (req, res, next) =>
+        userController.delete(req, res, next),
+    )
 
     return router
 }

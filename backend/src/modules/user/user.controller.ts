@@ -106,7 +106,7 @@ export class UserController {
 
     /**
      * `DELETE /api/users/:id` — remove a própria conta. Só o titular pode
-     * se excluir.
+     * se excluir, e informando a senha (e o código, com MFA ativo).
      *
      * @param req - Requisição HTTP Express.
      * @param res - Resposta HTTP Express.
@@ -121,7 +121,7 @@ export class UserController {
                 throw new ForbiddenError("Acesso negado")
             }
 
-            await this.userService.deleteUser(id)
+            await this.userService.deleteUser(id, req.body ?? {})
 
             // userId aqui ficaria nulo de qualquer forma após a exclusão
             // (FK com onDelete: SetNull) — registrado explicitamente como

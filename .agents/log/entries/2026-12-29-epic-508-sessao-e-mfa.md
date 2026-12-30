@@ -39,3 +39,17 @@
 - **Para o deploy:** migração aditiva, aplicada pelo `update-production.sh`.
 - **Verificação:** 847 testes dos módulos `auth`, `session`, `export`, `user`, `admin`, `shared` e `config` num PostgreSQL descartável, `tsc --noEmit` e ESLint.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-30 — Senha para excluir a conta e limite por usuário
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#516)
+- **O que mudou:**
+  - `DELETE /api/users/:id` exige a senha atual e, com MFA ativo, o código.
+  - As três rotas que conferem a senha dividem uma cota por usuário.
+  - Reautenticação recusada passou de 401 para 403. Com 401, o frontend encerrava a sessão de quem errava a senha.
+  - O diálogo de exclusão pede a senha e o código e mostra o erro dentro dele.
+- **Arquivos principais:** `backend/src/modules/auth/reauthentication.service.ts`, `backend/src/modules/user/`, `backend/src/shared/middlewares/rateLimiter.ts`, `frontend/src/pages/profile/DeleteAccountDialog.tsx`, `frontend/src/components/ui/ConfirmDialog.tsx`.
+- **Para o deploy:** o corpo do `DELETE` é obrigatório; backend e frontend sobem juntos.
+- **Verificação:** testes dos módulos alterados, tipos, lint e e2e do perfil e das configurações.
+- **Pendências:** corrigidas, o logout por senha errada na troca de e-mail. Sugeridas, o contraste do vermelho de erro no tema escuro (cerca de 2,2:1).
