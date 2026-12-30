@@ -212,10 +212,9 @@ apagado depois de 730 dias (`DATA_RETENTION_TARIFF_FLAG_HISTORY_DAYS`).
 **Operadores encerrados.** Render (hospedagem) e Neon (PostgreSQL gerenciado),
 ambos nos Estados Unidos, sem DPA nem SCC, atenderam um ambiente de
 demonstração a partir de 2026-08-09. A ADR-0036 decidiu o encerramento em
-2026-12-29. **Exclusão pendente:** os serviços e o banco nos provedores ainda
-existem, com os dados de demonstração e os registros de acesso, e serão
-apagados antes de essa mudança chegar à `main`. Registrar aqui a data quando
-acontecer.
+2026-12-29, e os serviços e o banco nos provedores foram excluídos pelo
+controlador no mesmo dia, com os dados de demonstração e os registros de
+acesso.
 
 **Sobre o DPA:** não celebrado, e não será celebrado enquanto a ADR-0014
 vigorar. Não há transferência internacional a cobrir por SCC; a lacuna é a
@@ -270,8 +269,7 @@ Brasil (ADR-0010, Render e Neon). Em 2026-08-23 a produção passou a rodar numa
 VPS no Brasil (ADR-0012), e o ambiente fora do país continuou ao lado dela até
 ser encerrado pela ADR-0036.
 
-A aplicação publicada não faz transferência internacional. Resta, até a
-exclusão pendente, o que o ambiente encerrado guardou. A aplicação publicada
+Hoje não há transferência internacional. A aplicação publicada
 (`lumitrack.app.br`), o banco de dados e o simulador rodam na mesma máquina,
 sob controle direto do controlador, no Brasil. As SCCs da ANPD (Res. CD/ANPD
 19/2024) não se aplicam por inexistência do fato gerador: nenhum dado sai do
