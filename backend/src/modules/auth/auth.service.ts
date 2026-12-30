@@ -6,7 +6,7 @@ import { logger } from "@/shared/logger/logger.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
 import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
 import { encryptMfaSecret, decryptMfaSecret } from "@/shared/crypto/mfaEncryption.js"
-import { generateTotpSecret, generateTotpUri, verifyTotpCode } from "@/shared/crypto/totp.js"
+import { generateTotpSecret, generateTotpUri, matchTotpStep } from "@/shared/crypto/totp.js"
 import { generateQrCodeDataUrl } from "@/shared/crypto/qrcode.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import {
@@ -23,7 +23,12 @@ import {
     mfaSetupVerifySchema,
     mfaDisableSchema,
 } from "@/modules/auth/auth.schema.js"
-import { UnauthorizedError, BadRequestError, ForbiddenError } from "@/shared/errors/AppError.js"
+import {
+    UnauthorizedError,
+    BadRequestError,
+    ForbiddenError,
+    TooManyRequestsError,
+} from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import type { RequestContext } from "@/shared/audit/requestContext.js"
 import { describeDevice, maskIp } from "@/shared/session/sessionOrigin.js"
@@ -50,6 +55,11 @@ const PASSWORD_RESET_EXPIRES_MS = 60 * 60 * 1000
 const MFA_TOKEN_EXPIRES_IN: StringValue = "5m"
 const MFA_TOKEN_PURPOSE = "mfa-pending"
 const BACKUP_CODE_COUNT = 10
+
+// Erros seguidos no segundo fator que iniciam uma espera, e a duração de cada
+// uma. Passada a última, as seguintes repetem o maior valor.
+const MFA_MAX_ATTEMPTS = 5
+const MFA_LOCKOUT_MS = [15 * 60 * 1000, 60 * 60 * 1000, 24 * 60 * 60 * 1000] as const
 
 type SessionResult = {
     token: string
@@ -81,6 +91,9 @@ export type RefreshAuditFn = (userId: string, kind: RefreshAuditKind) => Promise
 // Instante em que a sessão WEB termina, por mais que seja usada.
 const sessionCeiling = (startedAt: Date): number =>
     startedAt.getTime() + parseJwtExpiry(env.SESSION_ABSOLUTE_MAX)
+
+const mfaLockedError = (): TooManyRequestsError =>
+    new TooManyRequestsError("Muitos códigos errados. Aguarde antes de tentar de novo.")
 
 type StoredRefreshToken = NonNullable<Awaited<ReturnType<AuthRepository["findRefreshToken"]>>>
 
@@ -217,11 +230,7 @@ export class AuthService {
             throw new UnauthorizedError("Sessão de MFA inválida ou expirada")
         }
 
-        const isValidCode = await this.verifyMfaCode(user.id, user.mfaSecret, code)
-
-        if (!isValidCode) {
-            throw new UnauthorizedError("Código inválido")
-        }
+        await this.verifySecondFactorWithBackoff(user.id, user.mfaSecret, code)
 
         return this.issueSessionToken(user.id, user.email, user.userType, payload.channel, {
             sessionId: randomUUID(),
@@ -282,7 +291,8 @@ export class AuthService {
             )
         }
 
-        if (!(await verifyTotpCode(secret, code))) {
+        const step = await matchTotpStep(secret, code)
+        if (step === null || !(await this.authRepository.claimTotpStep(userId, step))) {
             throw new UnauthorizedError("Código inválido")
         }
 
@@ -663,6 +673,42 @@ export class AuthService {
         return raw
     }
 
+    // Segundo fator do login, com espera por conta. O limite por IP não segura
+    // quem já tem a senha e tenta de muitos endereços; e só quem acertou a
+    // senha chega aqui, então ninguém segura a conta alheia sabendo o e-mail.
+    private async verifySecondFactorWithBackoff(
+        userId: string,
+        encryptedSecret: string,
+        code: string,
+    ): Promise<void> {
+        const attempt = await this.authRepository.reserveMfaAttempt(userId, new Date())
+        if (!attempt) throw mfaLockedError()
+
+        const lockOut = (): Promise<void> => {
+            const level = Math.min(attempt.mfaLockoutLevel, MFA_LOCKOUT_MS.length - 1)
+            return this.authRepository.startMfaLockout(
+                userId,
+                MFA_MAX_ATTEMPTS,
+                new Date(Date.now() + MFA_LOCKOUT_MS[level]!),
+            )
+        }
+
+        // Acima do limite só chega um pedido simultâneo, ou o que sobrou de uma
+        // tentativa interrompida antes de iniciar a espera.
+        if (attempt.mfaFailedAttempts > MFA_MAX_ATTEMPTS) {
+            await lockOut()
+            throw mfaLockedError()
+        }
+
+        if (await this.verifyMfaCode(userId, encryptedSecret, code)) {
+            await this.authRepository.clearMfaLockout(userId)
+            return
+        }
+
+        if (attempt.mfaFailedAttempts === MFA_MAX_ATTEMPTS) await lockOut()
+        throw new UnauthorizedError("Código inválido")
+    }
+
     // Verifica um código contra o secret TOTP do usuário; se não bater,
     // tenta contra os backup codes não-usados (bcrypt.compare em cada um —
     // são poucos, no máximo BACKUP_CODE_COUNT). Marca o backup code como
@@ -674,8 +720,9 @@ export class AuthService {
     ): Promise<boolean> {
         const secret = decryptMfaSecret(encryptedSecret)
 
-        if (await verifyTotpCode(secret, code)) {
-            return true
+        const step = await matchTotpStep(secret, code)
+        if (step !== null) {
+            return this.authRepository.claimTotpStep(userId, step)
         }
 
         // Otimização: backup codes sempre têm o formato "XXXXX-XXXXX" (hex
@@ -692,8 +739,7 @@ export class AuthService {
 
         for (const backupCode of unusedCodes) {
             if (await bcrypt.compare(code, backupCode.codeHash)) {
-                await this.authRepository.markBackupCodeUsed(backupCode.id)
-                return true
+                return this.authRepository.markBackupCodeUsed(backupCode.id)
             }
         }
 

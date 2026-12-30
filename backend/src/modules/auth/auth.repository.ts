@@ -16,6 +16,8 @@ export type ActiveToken = {
     user: { role: Role }
 }
 
+const NO_MFA_LOCKOUT = { mfaFailedAttempts: 0, mfaLockoutLevel: 0, mfaLockedUntil: null }
+
 /** Acesso a dados de autenticação, sessão, MFA e recuperação de conta persistidos. */
 export class AuthRepository {
     /** @param prisma - Cliente Prisma usado para todas as queries do módulo. */
@@ -123,7 +125,9 @@ export class AuthRepository {
         await this.prisma.$transaction([
             this.prisma.user.update({
                 where: { id: params.userId },
-                data: { password: params.hashedPassword },
+                // Quem redefine a senha provou posse do e-mail e tira o acesso
+                // de quem estava errando o segundo fator.
+                data: { password: params.hashedPassword, ...NO_MFA_LOCKOUT },
             }),
             this.prisma.passwordReset.update({
                 where: { id: params.resetId },
@@ -376,7 +380,13 @@ export class AuthRepository {
         await this.prisma.$transaction([
             this.prisma.user.update({
                 where: { id: userId },
-                data: { mfaSecret: null, mfaEnabled: false },
+                // O passo usado e a espera pertencem ao segredo descartado.
+                data: {
+                    mfaSecret: null,
+                    mfaEnabled: false,
+                    mfaLastUsedStep: null,
+                    ...NO_MFA_LOCKOUT,
+                },
             }),
             this.prisma.mfaBackupCode.deleteMany({ where: { userId } }),
         ])
@@ -422,11 +432,87 @@ export class AuthRepository {
      * Marca um backup code como usado, para que não possa ser reutilizado.
      *
      * @param id - Id do backup code consumido.
+     * @returns `false` se o código já tinha sido usado.
      */
-    async markBackupCodeUsed(id: string): Promise<void> {
-        await this.prisma.mfaBackupCode.update({
-            where: { id },
+    async markBackupCodeUsed(id: string): Promise<boolean> {
+        const { count } = await this.prisma.mfaBackupCode.updateMany({
+            where: { id, usedAt: null },
             data: { usedAt: new Date() },
+        })
+        return count === 1
+    }
+
+    /**
+     * Registra o passo de um código TOTP aceito. A condição vai na própria
+     * escrita: de dois pedidos simultâneos com o mesmo código, só um grava.
+     *
+     * @param userId - Dono do código.
+     * @param step - Passo de tempo do código.
+     * @returns `false` se esse passo, ou um posterior, já foi usado.
+     */
+    async claimTotpStep(userId: string, step: number): Promise<boolean> {
+        const { count } = await this.prisma.user.updateMany({
+            where: {
+                id: userId,
+                OR: [{ mfaLastUsedStep: null }, { mfaLastUsedStep: { lt: step } }],
+            },
+            data: { mfaLastUsedStep: step },
+        })
+        return count === 1
+    }
+
+    /**
+     * Conta uma tentativa do segundo fator antes de o código ser conferido,
+     * para que pedidos simultâneos não passem do limite.
+     *
+     * @param userId - Conta que está entrando.
+     * @param now - Instante de referência para a espera.
+     * @returns As tentativas contadas, com esta, e o nível da espera, ou `null`
+     *     se a conta está em espera.
+     */
+    async reserveMfaAttempt(
+        userId: string,
+        now: Date,
+    ): Promise<{ mfaFailedAttempts: number; mfaLockoutLevel: number } | null> {
+        const [reserved] = await this.prisma.user.updateManyAndReturn({
+            where: {
+                id: userId,
+                OR: [{ mfaLockedUntil: null }, { mfaLockedUntil: { lte: now } }],
+            },
+            data: { mfaFailedAttempts: { increment: 1 } },
+            select: { mfaFailedAttempts: true, mfaLockoutLevel: true },
+        })
+        return reserved ?? null
+    }
+
+    /**
+     * Começa a espera e sobe o nível. Só age enquanto as tentativas estão no
+     * limite, então pedidos simultâneos não sobem o nível duas vezes.
+     *
+     * @param userId - Conta a segurar.
+     * @param maxAttempts - Limite de tentativas que dispara a espera.
+     * @param lockedUntil - Fim da espera.
+     */
+    async startMfaLockout(userId: string, maxAttempts: number, lockedUntil: Date): Promise<void> {
+        await this.prisma.user.updateMany({
+            where: { id: userId, mfaFailedAttempts: { gte: maxAttempts } },
+            data: {
+                mfaFailedAttempts: 0,
+                mfaLockoutLevel: { increment: 1 },
+                mfaLockedUntil: lockedUntil,
+            },
+        })
+    }
+
+    /**
+     * Zera os erros e a espera do segundo fator.
+     *
+     * @param userId - Conta que acertou o código.
+     */
+    async clearMfaLockout(userId: string): Promise<void> {
+        await this.prisma.user.update({
+            where: { id: userId },
+            data: NO_MFA_LOCKOUT,
         })
     }
 

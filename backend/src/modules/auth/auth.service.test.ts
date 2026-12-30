@@ -583,6 +583,9 @@ describe("AuthService", () => {
             const { secret } = await authService.setupMfa(validUser.email)
             const code = await generate({ secret })
             const { backupCodes } = await authService.verifyMfaSetup(userId, { secret, code })
+            // O código que ativou o MFA não vale de novo, e os testes entram no
+            // mesmo passo de 30 s: libera o passo como se ele já tivesse passado.
+            await prismaTest.user.updateMany({ data: { mfaLastUsedStep: null } })
             return { secret, backupCodes }
         }
 

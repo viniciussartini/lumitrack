@@ -255,6 +255,13 @@ model User {
   // usuário confirmar o setup com um código válido.
   mfaEnabled Boolean @default(false)
   mfaSecret  String?
+  // Último passo TOTP aceito: um código vale uma vez.
+  mfaLastUsedStep   Int?
+  // Erros seguidos no segundo fator, quantas esperas já houve e até quando a
+  // conta aguarda.
+  mfaFailedAttempts Int       @default(0)
+  mfaLockoutLevel   Int       @default(0)
+  mfaLockedUntil    DateTime?
 
   // Relacionamentos
   properties        Property[]

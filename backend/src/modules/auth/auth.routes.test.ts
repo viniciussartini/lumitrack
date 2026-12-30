@@ -807,6 +807,9 @@ describe("MFA", { timeout: 15000 }, () => {
             .post("/api/auth/mfa/verify-setup")
             .set("Authorization", `Bearer ${token}`)
             .send({ secret, code })
+        // O código que ativou o MFA não vale de novo, e os testes entram no
+        // mesmo passo de 30 s: libera o passo como se ele já tivesse passado.
+        await prismaHttpTest.user.updateMany({ data: { mfaLastUsedStep: null } })
 
         return { secret, backupCodes: verifyRes.body.data.backupCodes as string[] }
     }

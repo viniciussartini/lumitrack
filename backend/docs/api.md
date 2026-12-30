@@ -42,7 +42,7 @@ O limite estrito vale para login (inclusive segundo fator e demonstração), rec
 | Método e rota | Descrição |
 | --- | --- |
 | `POST /login` | Pública. `{ email, password, channel }`. Com verificação em duas etapas, devolve `{ mfaRequired: true, mfaToken }` |
-| `POST /login/mfa` | `{ mfaToken, code }`, com código do autenticador ou de reserva |
+| `POST /login/mfa` | `{ mfaToken, code }`, com código do autenticador ou de reserva. Cada código vale uma vez; 5 erros seguidos respondem 429 até o fim da espera (15 min, 1 h, 24 h) |
 | `POST /demo-login` | Pública, se `DEMO_LOGIN_ENABLED`. `{ profile: "residential" \| "commercial", channel }` |
 | `POST /refresh` | Renova a sessão web, pelo cookie de renovação. Reuso de token já trocado encerra todas as sessões; na conta demo, só a do token |
 | `POST /forgot-password` | Pública. Responde igual exista ou não a conta |

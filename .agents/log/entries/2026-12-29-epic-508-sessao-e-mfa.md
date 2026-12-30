@@ -25,3 +25,17 @@
 - **Para o deploy:** migração aditiva, aplicada pelo `update-production.sh`. A variável tem padrão.
 - **Verificação:** 748 testes de `auth`, `session`, `export`, `shared` e `config` num PostgreSQL descartável, `tsc --noEmit` e ESLint.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-29 — Segundo fator de uso único e espera por conta
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#515)
+- **O que mudou:**
+  - Código TOTP e código de reserva valem uma vez, mesmo em pedidos simultâneos.
+  - 5 erros seguidos no login deixam o segundo fator em espera por conta: 15 min, 1 h, 24 h.
+  - Quatro colunas novas em `users`.
+- **Arquivos principais:** `backend/src/modules/auth/auth.service.ts`, `auth.repository.ts`, `auth.mfa-lockout.test.ts`, `backend/src/shared/crypto/totp.ts`, `backend/prisma/migrations/20261229010000_mfa_uso_unico_e_espera/`.
+- **Decisão:** ADR-0039. Sem limite próprio por `mfaToken`: a espera por conta o cobre.
+- **Para o deploy:** migração aditiva, aplicada pelo `update-production.sh`.
+- **Verificação:** 847 testes dos módulos `auth`, `session`, `export`, `user`, `admin`, `shared` e `config` num PostgreSQL descartável, `tsc --noEmit` e ESLint.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
