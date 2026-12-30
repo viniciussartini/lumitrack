@@ -64,3 +64,17 @@
 - **Arquivos principais:** `backend/src/shared/security/csrf.ts`, `sessionCookies.ts`, `backend/src/modules/auth/auth.controller.ts`.
 - **Verificação:** leitura do cookie nos dois paths conferida num Chromium; testes de `auth`, `session` e `shared/security` (300), tipos e lint.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, restaurar a sessão ao recarregar a página depois que o token de acesso vence (hoje a tela de login aparece mesmo com o refresh válido).
+
+## 2026-12-30 — Cookies prefixados e CSRF vinculado à sessão
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#517)
+- **O que mudou:**
+  - Em produção, os cookies da sessão web passam a ter `__Host-` (path `/`) ou `__Secure-` (path `/api/auth`).
+  - O token CSRF é assinado para a sessão. O de outra sessão recebe 403, ou 401 na renovação, sem gastar o refresh token.
+  - O frontend lê o cookie CSRF pelo nome prefixado primeiro.
+- **Arquivos principais:** `backend/src/shared/security/csrf.ts`, `sessionCookies.ts`, `backend/src/shared/middlewares/authenticate.ts`, `backend/src/modules/auth/auth.controller.ts`, `auth.service.ts`, `frontend/src/lib/csrf.ts`.
+- **Decisão:** ADR-0040.
+- **Para o deploy:** todas as sessões web caem uma vez. Conferir na `staging`, antes da promoção, login, alteração de dado, renovação, saída e os nomes dos cookies no navegador.
+- **Verificação:** testes de `auth`, `session`, `user` e `shared`, incluindo um arquivo com o ambiente simulado de produção; testes do CSRF no frontend; tipos, lint e regra de dependência.
+- **Pendências:** nenhuma. A remoção do `express.urlencoded` e o `iss`/`aud` do JWT, previstos junto, já estavam feitos.

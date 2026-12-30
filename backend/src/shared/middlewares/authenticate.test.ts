@@ -68,6 +68,14 @@ async function loginAndGetTokens(channel: "WEB" | "MOBILE" = "WEB") {
     return result.token
 }
 
+// Token CSRF emitido para a sessão do JWT recebido.
+async function csrfFor(token: string) {
+    const stored = await prismaTest.authToken.findUniqueOrThrow({
+        where: { token: hashToken(token) },
+    })
+    return generateCsrfToken(stored.sessionId, env.JWT_SECRET)
+}
+
 beforeEach(async () => {
     await cleanDatabase()
     vi.clearAllMocks()
@@ -117,7 +125,7 @@ describe("authenticate", () => {
     it("rejeita com 403 requisição mutável via cookie sem header CSRF", async () => {
         const token = await loginAndGetTokens("WEB")
         const req = makeReq({
-            cookies: { lumitrack_session: token, lumitrack_csrf: generateCsrfToken() },
+            cookies: { lumitrack_session: token, lumitrack_csrf: await csrfFor(token) },
             method: "POST",
         })
         const next = vi.fn() as NextFunction
@@ -130,8 +138,8 @@ describe("authenticate", () => {
     it("rejeita com 403 requisição mutável via cookie com header CSRF divergente do cookie", async () => {
         const token = await loginAndGetTokens("WEB")
         const req = makeReq({
-            headers: { "x-csrf-token": generateCsrfToken() },
-            cookies: { lumitrack_session: token, lumitrack_csrf: generateCsrfToken() },
+            headers: { "x-csrf-token": await csrfFor(token) },
+            cookies: { lumitrack_session: token, lumitrack_csrf: await csrfFor(token) },
             method: "POST",
         })
         const next = vi.fn() as NextFunction
@@ -143,7 +151,7 @@ describe("authenticate", () => {
 
     it("aceita requisição mutável via cookie quando header CSRF == cookie CSRF", async () => {
         const token = await loginAndGetTokens("WEB")
-        const csrf = generateCsrfToken()
+        const csrf = await csrfFor(token)
         const req = makeReq({
             headers: { "x-csrf-token": csrf },
             cookies: { lumitrack_session: token, lumitrack_csrf: csrf },
@@ -154,6 +162,21 @@ describe("authenticate", () => {
         await authenticate(req, {} as Response, next)
 
         expect(next).toHaveBeenCalledWith()
+    })
+
+    it("rejeita com 403 o token CSRF de outra sessão, mesmo com header igual ao cookie", async () => {
+        const token = await loginAndGetTokens("WEB")
+        const planted = generateCsrfToken("11111111-1111-4111-8111-111111111111", env.JWT_SECRET)
+        const req = makeReq({
+            headers: { "x-csrf-token": planted },
+            cookies: { lumitrack_session: token, lumitrack_csrf: planted },
+            method: "POST",
+        })
+        const next = vi.fn() as NextFunction
+
+        await authenticate(req, {} as Response, next)
+
+        expect(next).toHaveBeenCalledWith(expect.any(ForbiddenError))
     })
 
     it("aceita requisição mutável via Bearer (MOBILE) mesmo sem CSRF — Bearer é CSRF-resistente por natureza", async () => {

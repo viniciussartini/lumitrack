@@ -51,6 +51,8 @@ Os três prazos aceitam um número inteiro seguido de `s`, `m`, `h` ou `d` (`30m
 | `AUTH_COOKIE_NAME`, `CSRF_COOKIE_NAME`, `CSRF_HEADER_NAME` | `lumitrack_session`, `lumitrack_csrf`, `x-csrf-token` |
 | `REFRESH_COOKIE_NAME`, `REFRESH_CSRF_COOKIE_NAME`, `REFRESH_CSRF_HEADER_NAME` | `lumitrack_refresh`, `lumitrack_refresh_csrf`, `x-refresh-csrf-token` |
 
+Em produção a API acrescenta `__Host-` aos três cookies de path `/` e `__Secure-` ao do refresh token, sobre os nomes configurados. Não inclua o prefixo na variável.
+
 ## Cadastro, demonstração e limites
 
 | Variável | Padrão | Para que serve |

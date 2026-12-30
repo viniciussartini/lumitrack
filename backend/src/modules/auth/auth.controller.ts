@@ -12,6 +12,7 @@ import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
 import {
     clearLegacyRefreshCsrfCookie,
     clearSessionCookies,
+    SESSION_COOKIE_NAMES,
 } from "@/shared/security/sessionCookies.js"
 import {
     generateCsrfToken,
@@ -21,6 +22,9 @@ import {
     getRefreshCsrfCookieOptions,
     validateCsrf,
 } from "@/shared/security/csrf.js"
+
+// O que a resposta precisa da sessão emitida para gravar os cookies.
+type IssuedSession = Awaited<ReturnType<AuthService["refresh"]>>
 
 /** Camada HTTP de autenticação, sessão, MFA e recuperação de conta. */
 export class AuthController {
@@ -61,7 +65,7 @@ export class AuthController {
                 return
             }
 
-            const { token, refreshToken, channel, userId } = result
+            const { channel, userId } = result
 
             await this.auditService.record({
                 userId,
@@ -73,7 +77,7 @@ export class AuthController {
                 ...getRequestContext(req),
             })
 
-            this.respondWithSession(res, channel, token, refreshToken)
+            this.respondWithSession(res, result)
         } catch (error) {
             // Só audita credenciais inválidas — não um corpo malformado
             // (ValidationError), que não é uma tentativa de login real.
@@ -122,7 +126,7 @@ export class AuthController {
                 return
             }
 
-            const { token, refreshToken, channel, userId } = result
+            const { channel, userId } = result
 
             await this.auditService.record({
                 userId,
@@ -134,7 +138,7 @@ export class AuthController {
                 ...getRequestContext(req),
             })
 
-            this.respondWithSession(res, channel, token, refreshToken)
+            this.respondWithSession(res, result)
         } catch (error) {
             next(error)
         }
@@ -150,8 +154,11 @@ export class AuthController {
      */
     async verifyMfaLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { token, refreshToken, channel, userId } =
-                await this.authService.completeMfaLogin(req.body, getRequestContext(req))
+            const session = await this.authService.completeMfaLogin(
+                req.body,
+                getRequestContext(req),
+            )
+            const { channel, userId } = session
 
             await this.auditService.record({
                 userId,
@@ -163,7 +170,7 @@ export class AuthController {
                 ...getRequestContext(req),
             })
 
-            this.respondWithSession(res, channel, token, refreshToken)
+            this.respondWithSession(res, session)
         } catch (error) {
             if (error instanceof UnauthorizedError) {
                 await this.auditService.record({
@@ -209,7 +216,8 @@ export class AuthController {
     async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { authToken, authSource, user } = req as AuthenticatedRequest
-            const rawRefreshToken = req.cookies?.[env.REFRESH_COOKIE_NAME] as string | undefined
+            const rawRefreshToken = req.cookies?.[SESSION_COOKIE_NAMES.refresh] as
+                string | undefined
             await this.authService.logout(authToken, rawRefreshToken)
 
             await this.auditService.record({
@@ -240,13 +248,14 @@ export class AuthController {
      */
     async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const rawRefreshToken = req.cookies?.[env.REFRESH_COOKIE_NAME] as string | undefined
+            const rawRefreshToken = req.cookies?.[SESSION_COOKIE_NAMES.refresh] as
+                string | undefined
 
             if (!rawRefreshToken) {
                 throw new UnauthorizedError("Refresh token ausente")
             }
 
-            const csrfCookie = req.cookies?.[env.REFRESH_CSRF_COOKIE_NAME] as string | undefined
+            const csrfCookie = req.cookies?.[SESSION_COOKIE_NAMES.refreshCsrf] as string | undefined
             const csrfHeader = req.headers[env.REFRESH_CSRF_HEADER_NAME] as string | undefined
 
             if (!validateCsrf(csrfCookie, csrfHeader)) {
@@ -255,8 +264,9 @@ export class AuthController {
                 throw new UnauthorizedError("Token CSRF de refresh inválido")
             }
 
-            const { token, refreshToken, channel } = await this.authService.refresh(
+            const session = await this.authService.refresh(
                 rawRefreshToken,
+                csrfCookie,
                 async (affectedUserId, kind) => {
                     await this.auditService.record({
                         userId: affectedUserId,
@@ -271,7 +281,7 @@ export class AuthController {
                 getRequestContext(req),
             )
 
-            this.respondWithSession(res, channel, token, refreshToken)
+            this.respondWithSession(res, session)
         } catch (error) {
             // Em qualquer falha de refresh, limpa todos os cookies para forçar
             // novo login — evita loop de retentativas fadadas no frontend.
@@ -433,24 +443,21 @@ export class AuthController {
 
     // ─── Helpers privados ─────────────────────────────────────────────────────
 
-    private respondWithSession(
-        res: Response,
-        channel: "WEB" | "MOBILE",
-        token: string,
-        refreshToken: string | null,
-    ): void {
+    private respondWithSession(res: Response, session: IssuedSession): void {
+        const { channel, token, refreshToken, sessionId } = session
+
         if (channel === "WEB") {
             const sessionMaxAge = parseJwtExpiry(env.JWT_WEB_EXPIRES_IN)
             const refreshMaxAge = parseJwtExpiry(env.JWT_REFRESH_EXPIRES_IN)
 
             res.cookie(
-                env.AUTH_COOKIE_NAME,
+                SESSION_COOKIE_NAMES.access,
                 token,
                 getAuthCookieOptions(env.NODE_ENV, sessionMaxAge),
             )
             res.cookie(
-                env.CSRF_COOKIE_NAME,
-                generateCsrfToken(),
+                SESSION_COOKIE_NAMES.csrf,
+                generateCsrfToken(sessionId, env.JWT_SECRET),
                 getCsrfCookieOptions(env.NODE_ENV, sessionMaxAge),
             )
 
@@ -459,13 +466,13 @@ export class AuthController {
                 // prefixo e apagaria os dois se a remoção viesse depois.
                 clearLegacyRefreshCsrfCookie(res)
                 res.cookie(
-                    env.REFRESH_COOKIE_NAME,
+                    SESSION_COOKIE_NAMES.refresh,
                     refreshToken,
                     getRefreshCookieOptions(env.NODE_ENV, refreshMaxAge),
                 )
                 res.cookie(
-                    env.REFRESH_CSRF_COOKIE_NAME,
-                    generateCsrfToken(),
+                    SESSION_COOKIE_NAMES.refreshCsrf,
+                    generateCsrfToken(sessionId, env.JWT_SECRET),
                     getRefreshCsrfCookieOptions(env.NODE_ENV, refreshMaxAge),
                 )
             }

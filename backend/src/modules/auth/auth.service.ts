@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs"
 import { randomUUID, randomBytes } from "crypto"
 import { env } from "@/config/env.js"
+import { isCsrfTokenForSession } from "@/shared/security/csrf.js"
 import { signToken, verifyToken, TOKEN_AUDIENCE } from "@/shared/security/jwt.js"
 import { logger } from "@/shared/logger/logger.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
@@ -67,6 +68,7 @@ type SessionResult = {
     refreshToken: string | null // preenchido apenas para WEB
     channel: "WEB" | "MOBILE"
     userId: string
+    sessionId: string
 }
 type LoginResult =
     (SessionResult & { mfaRequired: false }) | { mfaRequired: true; mfaToken: string }
@@ -462,12 +464,14 @@ export class AuthService {
      * rotação (logout, sessão encerrada) só é recusado.
      *
      * @param rawRefreshToken - Refresh token em claro, recebido do cookie.
+     * @param csrfToken - Token CSRF de refresh; precisa ser o da sessão do refresh token.
      * @param auditFn - Callback opcional acionado quando um token já revogado é apresentado.
      * @param context - IP e user-agent da requisição; a sessão passa a mostrar a origem do último acesso.
      * @returns A nova sessão emitida.
      */
     async refresh(
         rawRefreshToken: string,
+        csrfToken: string | undefined,
         auditFn?: RefreshAuditFn,
         context: RequestContext = NO_CONTEXT,
     ): Promise<SessionResult> {
@@ -476,6 +480,12 @@ export class AuthService {
 
         if (!stored) {
             throw new UnauthorizedError("Refresh token inválido")
+        }
+
+        // Antes de qualquer efeito: um token CSRF plantado não pode rotacionar,
+        // revogar nem registrar nada.
+        if (!isCsrfTokenForSession(csrfToken, stored.sessionId, env.JWT_SECRET)) {
+            throw new UnauthorizedError("Token CSRF de refresh inválido")
         }
 
         if (stored.revokedAt !== null) {
@@ -640,7 +650,7 @@ export class AuthService {
                 ? await this.issueRefreshToken(userId, session, { deviceLabel, origin })
                 : null
 
-        return { token, refreshToken, channel, userId }
+        return { token, refreshToken, channel, userId, sessionId: session.sessionId }
     }
 
     // Gera um token opaco de alta entropia, persiste apenas o hash.

@@ -14,10 +14,12 @@
 
 | Canal | Como autentica |
 | --- | --- |
-| Web | Cookies `HttpOnly` de sessão e de renovação. Requisições que alteram dados enviam o cabeçalho `x-csrf-token` |
+| Web | Cookies `HttpOnly` de sessão e de renovação. Requisições que alteram dados enviam o cabeçalho `x-csrf-token`, e a renovação envia `x-refresh-csrf-token` |
 | Mobile | `Authorization: Bearer <token>`, sem renovação |
 
 O canal é escolhido no login, pelo campo `channel` (`WEB` ou `MOBILE`).
+
+Cada cabeçalho CSRF repete o valor do cookie correspondente, e o valor só serve para a sessão que o recebeu. Em produção os nomes dos cookies ganham o prefixo `__Host-` ou `__Secure-`.
 
 Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos, e pedir o de outra conta responde `404`, como se ele não existisse. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta, e ao excluir relatório; emitir relatório e simular são permitidos.
 
@@ -27,8 +29,8 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 | --- | --- |
 | `200`, `201`, `204` | Sucesso, criado, sem conteúdo |
 | `400` | Requisição malformada ou host não reconhecido |
-| `401` | Sem sessão, sessão expirada ou revogada, ou CSRF inválido |
-| `403` | Sem permissão ou conta de demonstração |
+| `401` | Sem sessão, sessão expirada ou revogada, ou CSRF de renovação inválido |
+| `403` | Sem permissão, conta de demonstração ou CSRF inválido |
 | `404` | Recurso não encontrado ou de outra conta |
 | `409` | Duplicidade, como e-mail ou CPF já cadastrado |
 | `422` | Dados inválidos |

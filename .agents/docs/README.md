@@ -90,6 +90,7 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0037-escopo-da-revogacao-de-sessao.md` | O reuso de refresh revoga todas as sessões do usuário; só na conta demo, com o login de demonstração ligado, revoga a sessão afetada | aceita |
 | `0038-teto-absoluto-da-sessao-web.md` | A sessão web termina 30 dias depois do login, mesmo com uso contínuo | aceita |
 | `0039-segundo-fator-de-uso-unico-e-espera-por-conta.md` | Cada código do segundo fator vale uma vez; 5 erros seguidos no login iniciam uma espera por conta de 15 min, 1 h e 24 h | aceita |
+| `0040-cookies-prefixados-e-csrf-vinculado-a-sessao.md` | Cookies com `__Host-`/`__Secure-` em produção; o token CSRF é assinado para a sessão | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 

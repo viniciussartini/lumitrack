@@ -3,6 +3,7 @@ import { AuthService } from "@/modules/auth/auth.service.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import { UserService } from "@/modules/user/user.service.js"
 import { UserRepository } from "@/modules/user/user.repository.js"
+import { csrfForRefresh } from "@/shared/test/refresh-csrf.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
@@ -27,7 +28,7 @@ async function login(channel: "WEB" | "MOBILE" = "WEB") {
 
 async function renew(refreshToken: string | null) {
     if (!refreshToken) throw new Error("refreshToken ausente")
-    const session = await authService.refresh(refreshToken)
+    const session = await authService.refresh(refreshToken, await csrfForRefresh(refreshToken))
     if (!session.refreshToken) throw new Error("refreshToken ausente")
     return { token: session.token, refreshToken: session.refreshToken }
 }
@@ -95,7 +96,9 @@ describe("teto absoluto da sessão web", () => {
         const session = await renewUntil(24)
         onDay(30)
 
-        await expect(authService.refresh(session.refreshToken)).rejects.toThrow(UnauthorizedError)
+        await expect(
+            authService.refresh(session.refreshToken, await csrfForRefresh(session.refreshToken)),
+        ).rejects.toThrow(UnauthorizedError)
 
         expect(await prismaTest.refreshToken.count({ where: { revokedAt: null } })).toBe(0)
         expect(await prismaTest.authToken.count({ where: { revokedAt: null } })).toBe(0)

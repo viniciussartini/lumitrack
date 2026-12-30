@@ -5,7 +5,8 @@ import { UnauthorizedError, ForbiddenError } from "@/shared/errors/AppError.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import { PrismaClient, Role } from "@/generated/prisma/client.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
-import { validateCsrf } from "@/shared/security/csrf.js"
+import { isCsrfTokenForSession, validateCsrf } from "@/shared/security/csrf.js"
+import { SESSION_COOKIE_NAMES } from "@/shared/security/sessionCookies.js"
 import { DEMO_ACCOUNT_EMAILS } from "@/shared/config/demoAccounts.js"
 
 // Extendemos o tipo Request do Express para incluir o usuário autenticado.
@@ -43,6 +44,20 @@ export interface AuthenticatedRequest extends Request {
 // estado, então não há nada para um atacante forjar via cross-site request.
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 
+// O header precisa repetir o cookie, e o valor precisa ter sido emitido para a
+// sessão do token: só o primeiro aceitaria um par plantado por um subdomínio.
+function assertCsrf(req: Request, sessionId: string): void {
+    const cookie = req.cookies?.[SESSION_COOKIE_NAMES.csrf] as string | undefined
+    const header = req.headers[env.CSRF_HEADER_NAME] as string | undefined
+
+    if (
+        !validateCsrf(cookie, header) ||
+        !isCsrfTokenForSession(cookie, sessionId, env.JWT_SECRET)
+    ) {
+        throw new ForbiddenError("Token CSRF inválido ou ausente")
+    }
+}
+
 export function createAuthenticateMiddleware(prisma: PrismaClient) {
     const authRepository = new AuthRepository(prisma)
 
@@ -68,7 +83,7 @@ export function createAuthenticateMiddleware(prisma: PrismaClient) {
                     throw new UnauthorizedError("Token malformado")
                 }
             } else {
-                token = req.cookies?.[env.AUTH_COOKIE_NAME] as string | undefined
+                token = req.cookies?.[SESSION_COOKIE_NAMES.access] as string | undefined
                 authSource = "cookie"
 
                 if (!token) {
@@ -98,15 +113,8 @@ export function createAuthenticateMiddleware(prisma: PrismaClient) {
             // íntegro, não revogado e não expirado. Isso garante que uma
             // requisição sem sessão válida sempre recebe 401 (não 403), e só
             // quando a sessão é válida mas o CSRF falha é que cai em 403.
-            if (
-                authSource === "cookie" &&
-                !SAFE_METHODS.has(req.method) &&
-                !validateCsrf(
-                    req.cookies?.[env.CSRF_COOKIE_NAME] as string | undefined,
-                    req.headers[env.CSRF_HEADER_NAME] as string | undefined,
-                )
-            ) {
-                throw new ForbiddenError("Token CSRF inválido ou ausente")
+            if (authSource === "cookie" && !SAFE_METHODS.has(req.method)) {
+                assertCsrf(req, storedToken.sessionId)
             }
 
             const authenticatedReq = req as AuthenticatedRequest
