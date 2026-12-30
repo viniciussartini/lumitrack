@@ -69,10 +69,10 @@ describe("getRefreshCookieOptions", () => {
 })
 
 describe("getRefreshCsrfCookieOptions", () => {
-    it("é idêntico ao cookie de refresh exceto httpOnly:false", () => {
+    it("usa path:/ para a SPA conseguir ler o cookie em qualquer tela", () => {
         const refresh = getRefreshCookieOptions("production", 604_800_000)
         const refreshCsrf = getRefreshCsrfCookieOptions("production", 604_800_000)
-        expect(refreshCsrf).toEqual({ ...refresh, httpOnly: false })
+        expect(refreshCsrf).toEqual({ ...refresh, httpOnly: false, path: "/" })
     })
 })
 

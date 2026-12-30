@@ -53,3 +53,14 @@
 - **Para o deploy:** o corpo do `DELETE` é obrigatório; backend e frontend sobem juntos.
 - **Verificação:** testes dos módulos alterados, tipos, lint e e2e do perfil e das configurações.
 - **Pendências:** corrigidas, o logout por senha errada na troca de e-mail. Sugeridas, o contraste do vermelho de erro no tema escuro (cerca de 2,2:1).
+
+## 2026-12-30 — Cookie CSRF de refresh legível pela SPA
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (achado durante o #517)
+- **O que mudou:**
+  - O cookie CSRF de refresh passou de `Path=/api/auth` para `Path=/`. No path antigo, `document.cookie` não o entregava à SPA, o header ia vazio e todo refresh era recusado: a sessão web acabava junto com o token de acesso.
+  - O login e o refresh web apagam o cookie gravado no path antigo, que o navegador enviaria na frente do novo.
+- **Arquivos principais:** `backend/src/shared/security/csrf.ts`, `sessionCookies.ts`, `backend/src/modules/auth/auth.controller.ts`.
+- **Verificação:** leitura do cookie nos dois paths conferida num Chromium; testes de `auth`, `session` e `shared/security` (300), tipos e lint.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, restaurar a sessão ao recarregar a página depois que o token de acesso vence (hoje a tela de login aparece mesmo com o refresh válido).

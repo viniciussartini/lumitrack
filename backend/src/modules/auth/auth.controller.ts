@@ -9,7 +9,10 @@ import { UnauthorizedError } from "@/shared/errors/AppError.js"
 import { env } from "@/config/env.js"
 import { generateBlindIndex } from "@/shared/crypto/blindIndex.js"
 import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
-import { clearSessionCookies } from "@/shared/security/sessionCookies.js"
+import {
+    clearLegacyRefreshCsrfCookie,
+    clearSessionCookies,
+} from "@/shared/security/sessionCookies.js"
 import {
     generateCsrfToken,
     getAuthCookieOptions,
@@ -452,6 +455,9 @@ export class AuthController {
             )
 
             if (refreshToken) {
+                // Antes de gravar o novo: há cliente HTTP que compara o path por
+                // prefixo e apagaria os dois se a remoção viesse depois.
+                clearLegacyRefreshCsrfCookie(res)
                 res.cookie(
                     env.REFRESH_COOKIE_NAME,
                     refreshToken,

@@ -37,11 +37,9 @@ export function getCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieO
     }
 }
 
-// Cookies de refresh: mesmas regras do par de sessão, mas com path restrito
-// a "/api/auth" — o browser só os envia para rotas de autenticação, reduzindo
-// a superfície de exposição. O CSRF de refresh tem maxAge igual ao refresh
-// token (7 d por padrão), diferente do CSRF de sessão (15 min) — a distinção
-// é o que permite o endpoint /refresh ser protegido mesmo com o JWT expirado.
+// Cookie do refresh token: mesmas regras do cookie de sessão, mas com path
+// restrito a "/api/auth" — o browser só o envia para rotas de autenticação,
+// reduzindo a superfície de exposição.
 export function getRefreshCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         httpOnly: true,
@@ -52,10 +50,15 @@ export function getRefreshCookieOptions(nodeEnv: string, maxAgeMs: number): Cook
     }
 }
 
+// O CSRF de refresh vive tanto quanto o refresh token, mais que o CSRF de
+// sessão, para o /refresh continuar protegido com o JWT expirado. O path é "/"
+// porque `document.cookie` só entrega o cookie cujo path cobre a tela aberta:
+// restrito a "/api/auth", a SPA não conseguiria ecoá-lo no header.
 export function getRefreshCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         ...getRefreshCookieOptions(nodeEnv, maxAgeMs),
         httpOnly: false,
+        path: "/",
     }
 }
 

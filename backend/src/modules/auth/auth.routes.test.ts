@@ -42,7 +42,9 @@ const validUser = {
 // específico do header Set-Cookie de uma resposta supertest.
 function findSetCookieLine(response: request.Response, cookieName: string): string | undefined {
     const setCookie = response.headers["set-cookie"] as unknown as string[] | undefined
-    return setCookie?.find((line) => line.startsWith(`${cookieName}=`))
+    const lines = setCookie?.filter((line) => line.startsWith(`${cookieName}=`))
+    // A linha que grava um valor vem antes das que só apagam o cookie.
+    return lines?.find((line) => !line.startsWith(`${cookieName}=;`)) ?? lines?.[0]
 }
 
 function extractCookieValue(response: request.Response, cookieName: string): string {
@@ -160,7 +162,8 @@ describe("POST /api/auth/login", () => {
 
         expect(refreshCsrfCookie).toBeDefined()
         expect(refreshCsrfCookie).not.toContain("HttpOnly")
-        expect(refreshCsrfCookie).toContain("Path=/api/auth")
+        // document.cookie só entrega cookie cujo path cobre a tela aberta.
+        expect(refreshCsrfCookie).toContain("Path=/;")
     })
 
     it("deve retornar 401 para e-mail inexistente", async () => {
@@ -278,6 +281,21 @@ describe("GET /api/auth/me", () => {
         const response = await request(app).get("/api/auth/me")
 
         expect(response.status).toBe(401)
+    })
+})
+
+describe("cookie CSRF de refresh em path antigo", () => {
+    it("o login web apaga o cookie de path /api/auth, que venceria o novo no envio", async () => {
+        const { loginRes } = await registerAndLoginWeb()
+
+        const lines = loginRes.headers["set-cookie"] as unknown as string[]
+        const removal = lines.find(
+            (line) =>
+                line.startsWith(`${env.REFRESH_CSRF_COOKIE_NAME}=;`) &&
+                line.includes("Path=/api/auth"),
+        )
+
+        expect(removal).toContain("Expires=Thu, 01 Jan 1970")
     })
 })
 

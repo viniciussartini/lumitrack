@@ -32,7 +32,9 @@ interface WebSession {
 
 function cookieValue(response: request.Response, name: string): string {
     const lines = response.headers["set-cookie"] as unknown as string[] | undefined
-    const line = lines?.find((candidate) => candidate.startsWith(`${name}=`))
+    const line = lines?.find(
+        (candidate) => candidate.startsWith(`${name}=`) && !candidate.startsWith(`${name}=;`),
+    )
     if (!line) throw new Error(`Cookie ${name} não encontrado em Set-Cookie`)
     return line.split(";")[0]!.slice(name.length + 1)
 }
