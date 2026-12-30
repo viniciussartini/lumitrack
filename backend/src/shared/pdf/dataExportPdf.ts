@@ -177,6 +177,21 @@ function drawAreasAndDevicesSection(doc: PDFKit.PDFDocument, payload: DataExport
     }
 }
 
+/**
+ * Linha de um alerta de potência no PDF do titular, com o lado da faixa que
+ * ele vigia.
+ *
+ * @param alert - Alerta do titular.
+ * @returns Texto da linha.
+ */
+export function describeExportedAlert(alert: DataExportPayload["alerts"][number]): string {
+    const range = alert.onlyAbove
+        ? `+ ${alert.tolerancePercent}%, só acima da faixa`
+        : `± ${alert.tolerancePercent}%, acima ou abaixo da faixa`
+    const state = alert.enabled ? "habilitado" : "desabilitado"
+    return `• ${alert.name} — ${alert.referencePowerKw} kW ${range} — ${state}`
+}
+
 function drawAlertsSection(doc: PDFKit.PDFDocument, payload: DataExportPayload): void {
     sectionTitle(doc, "Alertas")
 
@@ -186,10 +201,7 @@ function drawAlertsSection(doc: PDFKit.PDFDocument, payload: DataExportPayload):
     }
 
     for (const alert of payload.alerts) {
-        doc.text(
-            `• ${alert.name} — ${alert.referencePowerKw} kW ± ${alert.tolerancePercent}% — ` +
-                (alert.enabled ? "habilitado" : "desabilitado"),
-        )
+        doc.text(describeExportedAlert(alert))
     }
 }
 

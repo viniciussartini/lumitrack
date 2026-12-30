@@ -1,3 +1,6 @@
+import type { DayPlan } from "@/simulation/schedule/dayPlan.js"
+import type { Schedule } from "@/simulation/schedule/scheduleSchema.js"
+
 export type DeviceProfile = "RESIDENTIAL_STEADY" | "COMMERCIAL_HVAC" | "INDUSTRIAL_MOTOR" | "CUSTOM"
 
 export interface DeviceParams {
@@ -12,6 +15,15 @@ export interface AnomalyState {
     active: boolean
     multiplier: number
     endsAt: number | null // epoch ms
+}
+
+/**
+ * Medidor que soma outros em vez de ter carga própria. Os medidores somados
+ * podem ser de outra rede.
+ */
+export interface Aggregate {
+    baseLoadW: number
+    sourceIds: string[]
 }
 
 // As grandezas por fase do ADR-0022, exceto desequilíbrio de tensão — essa é
@@ -56,6 +68,11 @@ export interface VirtualDevice {
     poweredOn: boolean
     params: DeviceParams
     anomaly: AnomalyState
+    schedule: Schedule
+    dayPlans: DayPlan[]
+    /** Fim do acionamento manual da carga, ou `null` sem acionamento. */
+    manualUntil: number | null
+    aggregate: Aggregate | null
     lastSample: ElectricalSample | null
     lastPublishedAt: number | null
     publishCount: number

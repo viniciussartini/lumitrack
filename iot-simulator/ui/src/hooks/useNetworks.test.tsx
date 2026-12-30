@@ -60,6 +60,10 @@ describe("useNetworks", () => {
             lastSample: null,
             lastPublishedAt: null,
             publishCount: 0,
+            schedule: { mode: "always" },
+            dayPlans: [],
+            manualUntil: null,
+            aggregate: null,
             connected: false,
         })
         const { result } = renderHook(() => useNetworks(), { wrapper: createWrapper() })

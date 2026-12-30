@@ -6,7 +6,14 @@ import type {
 } from "@/modules/property/property.repository.js"
 import type { AreaRepository } from "@/modules/area/area.repository.js"
 import type { DeviceRepository } from "@/modules/device/device.repository.js"
-import { NotFoundError } from "@/shared/errors/AppError.js"
+import { HiddenResourceError, NotFoundError } from "@/shared/errors/AppError.js"
+
+/** Mensagem do alvo inexistente, repetida para o alvo de outra conta. */
+export const TARGET_NOT_FOUND_MESSAGE: Record<TargetType, string> = {
+    PROPERTY: "Propriedade não encontrada",
+    AREA: "Área não encontrada",
+    DEVICE: "Dispositivo não encontrado",
+}
 
 export interface TargetResolutionRepositories {
     propertyRepository: PropertyRepository
@@ -33,19 +40,42 @@ export async function resolveRootProperty(
 ): Promise<PropertyResponse> {
     if (targetType === "PROPERTY") {
         const property = await propertyRepository.findById(targetId)
-        if (!property) throw new NotFoundError("Propriedade não encontrada")
+        if (!property) throw new NotFoundError(TARGET_NOT_FOUND_MESSAGE.PROPERTY)
         return property
     }
 
     if (targetType === "AREA") {
         const result = await areaRepository.findByIdWithProperty(targetId)
-        if (!result) throw new NotFoundError("Área não encontrada")
+        if (!result) throw new NotFoundError(TARGET_NOT_FOUND_MESSAGE.AREA)
         return result.property
     }
 
     const result = await deviceRepository.findByIdWithProperty(targetId)
-    if (!result) throw new NotFoundError("Dispositivo não encontrado")
+    if (!result) throw new NotFoundError(TARGET_NOT_FOUND_MESSAGE.DEVICE)
     return result.property
+}
+
+/**
+ * {@link resolveRootProperty} com a checagem de posse.
+ *
+ * @param targetType - Tipo do alvo.
+ * @param targetId - Id do alvo.
+ * @param userId - Id do usuário autenticado.
+ * @param repositories - Repositórios de propriedade, área e dispositivo.
+ * @returns A propriedade raiz do alvo.
+ * @throws {NotFoundError} Alvo inexistente ou de outra conta, sem distinção na resposta.
+ */
+export async function resolveOwnedRootProperty(
+    targetType: TargetType,
+    targetId: string,
+    userId: string,
+    repositories: TargetResolutionRepositories,
+): Promise<PropertyResponse> {
+    const property = await resolveRootProperty(targetType, targetId, repositories)
+    if (property.userId !== userId) {
+        throw new HiddenResourceError(TARGET_NOT_FOUND_MESSAGE[targetType])
+    }
+    return property
 }
 
 /**

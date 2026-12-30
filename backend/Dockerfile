@@ -6,7 +6,7 @@
 # -alpine) em ambos os estágios: musl (Alpine) e glibc (Debian) não são
 # binário-compatíveis — compilar num e rodar no outro quebra os módulos
 # nativos silenciosamente em runtime.
-FROM node:24-slim AS builder
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS builder
 
 # python3/make/g++ (build-essential) para node-gyp; libudev-dev para o
 # binding nativo do serialport (enumeração de portas seriais no Linux).
@@ -28,13 +28,18 @@ RUN npx prisma generate
 RUN npm run build
 
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:24-slim AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production
+# Sem npm, a manutenção chama os binários direto (`prisma`, `tsx`).
+ENV PATH=/app/node_modules/.bin:$PATH
+# Nada se instala em runtime: npm e npx saem, e com eles as bibliotecas que só
+# eles usam e que o projeto não tem como atualizar.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # node_modules copiado integral (com devDependencies) de propósito: o CLI
-# `prisma` (usado por `npm run db:migrate:deploy`, rodado sob demanda via
+# `prisma` (usado por `prisma migrate deploy`, rodado sob demanda via
 # `docker compose run`) é devDependency, e este projeto não separa um
 # estágio "migrator" à parte — trade-off deliberado de imagem maior por
 # simplicidade operacional (mesmo racional de KISS de 06-code-quality-standards.md,
@@ -47,7 +52,7 @@ COPY --from=builder /app/prisma ./prisma
 # no runtime, `prisma migrate deploy` (rodado via `docker compose run`, ver
 # DEPLOY.md) falha com "datasource.url property is required".
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
-# `npm run db:seed:demo` (rodado sob demanda, mesmo padrão do migrate acima)
+# O seed da demo (rodado sob demanda, mesmo padrão do migrate acima)
 # executa prisma/seed-demo.ts direto via tsx, TypeScript fonte (não passa
 # pelo `tsc` do build — fora do `include` do tsconfig.json) que importa
 # `@/shared/...` — o alias só resolve com src/ e tsconfig.json presentes.

@@ -3,6 +3,7 @@ import rateLimit, {
     type Options,
     type RateLimitRequestHandler,
 } from "express-rate-limit"
+import type { RequestHandler } from "express"
 import { env } from "@/config/env.js"
 import { TooManyRequestsError } from "@/shared/errors/AppError.js"
 
@@ -47,4 +48,29 @@ export function createAuthRateLimiter(overrides: Partial<Options> = {}): RateLim
         ...sharedOptions,
         ...overrides,
     })
+}
+
+// Teto por IP nas mesmas rotas. O limiter acima renova a cota a cada e-mail
+// novo; este não, e contém quem testa muitas contas a partir de um endereço.
+export function createAuthIpRateLimiter(overrides: Partial<Options> = {}): RateLimitRequestHandler {
+    return rateLimit({
+        windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+        limit: env.AUTH_IP_RATE_LIMIT_MAX,
+        skip: skipInTest,
+        ...sharedOptions,
+        ...overrides,
+    })
+}
+
+/**
+ * Os dois limiters das rotas de autenticação, na ordem em que são aplicados.
+ *
+ * @param ip - Substituto do teto por IP (testes).
+ * @param target - Substituto do limiter por IP e e-mail (testes).
+ */
+export function createAuthRateLimiters(
+    ip: RequestHandler = createAuthIpRateLimiter(),
+    target: RequestHandler = createAuthRateLimiter(),
+): RequestHandler[] {
+    return [ip, target]
 }

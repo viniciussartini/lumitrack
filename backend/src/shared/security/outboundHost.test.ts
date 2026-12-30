@@ -1,3 +1,8 @@
+import {
+    createValidatedLookup,
+    needsDnsValidation,
+    resolveValidatedAddresses,
+} from "@/shared/security/outboundHost.js"
 import { describe, it, expect } from "vitest"
 import {
     isPortAllowed,
@@ -142,6 +147,18 @@ describe("checkOutboundHost", () => {
         expect(result.allowed).toBe(true)
     })
 
+    it("valida o host mesmo sem porta informada", async () => {
+        const result = await checkOutboundHost("192.168.1.10", null, undefined)
+
+        expect(result.allowed).toBe(false)
+    })
+
+    it("permite host público sem porta informada", async () => {
+        const result = await checkOutboundHost("1.1.1.1", null, undefined)
+
+        expect(result.allowed).toBe(true)
+    })
+
     it("recusa porta da denylist mesmo com host público", async () => {
         const result = await checkOutboundHost("1.1.1.1", 22, undefined)
         expect(result.allowed).toBe(false)
@@ -195,5 +212,117 @@ describe("checkOutboundHost", () => {
         )
         expect(result.allowed).toBe(false)
         expect(result.reason).toMatch(/Não foi possível resolver/)
+        expect(result.unresolved).toBe(true)
+    })
+
+    it("marca como não resolvido o host que o DNS devolve sem endereço", async () => {
+        const result = await checkOutboundHost("sem-ip.example", 1883, undefined, async () => [])
+
+        expect(result.unresolved).toBe(true)
+    })
+
+    it("não marca como não resolvido um destino proibido", async () => {
+        const result = await checkOutboundHost("interno.example", 1883, undefined, async () => [
+            "127.0.0.1",
+        ])
+
+        expect(result.allowed).toBe(false)
+        expect(result.unresolved).toBeUndefined()
+    })
+})
+
+describe("checkOutboundHost — destino interno ou público", () => {
+    const resolveTo =
+        (...addresses: string[]) =>
+        async () =>
+            addresses
+
+    it.each([
+        ["hostname da allowlist", "broker.local", "broker.local", resolveTo()],
+        ["CIDR da allowlist", "rede.example", "10.0.0.0/8", resolveTo("10.0.0.5")],
+    ])("marca como interno o destino coberto por %s", async (_, host, allowlist, resolveFn) => {
+        const result = await checkOutboundHost(host, 1883, allowlist, resolveFn)
+
+        expect(result).toMatchObject({ allowed: true, internal: true })
+    })
+
+    it("não marca como interno um host público", async () => {
+        const result = await checkOutboundHost("1.1.1.1", 1883, "10.0.0.0/8")
+
+        expect(result).toMatchObject({ allowed: true, internal: false })
+    })
+
+    it("não marca como interno o host que também resolve para um endereço público", async () => {
+        const resolveFn = resolveTo("10.0.0.5", "1.1.1.1")
+
+        const result = await checkOutboundHost("misto.example", 1883, "10.0.0.0/8", resolveFn)
+
+        expect(result).toMatchObject({ allowed: true, internal: false })
+    })
+})
+
+describe("validação do destino a cada conexão", () => {
+    const resolvesTo =
+        (...addresses: string[]) =>
+        async () =>
+            addresses
+
+    it.each([
+        ["broker.exemplo.com", undefined, true],
+        ["203.0.113.10", undefined, false],
+        ["simulador", "simulador", false],
+    ])("needsDnsValidation(%s) com allowlist %s é %s", (host, allowlist, expected) => {
+        expect(needsDnsValidation(host, allowlist)).toBe(expected)
+    })
+
+    it("devolve os endereços quando todos são permitidos", async () => {
+        await expect(
+            resolveValidatedAddresses("broker", undefined, resolvesTo("93.184.216.34")),
+        ).resolves.toEqual(["93.184.216.34"])
+    })
+
+    it("recusa quando o nome passa a apontar para a rede interna", async () => {
+        await expect(
+            resolveValidatedAddresses("broker", undefined, resolvesTo("10.0.0.5")),
+        ).rejects.toThrow("endereço interno")
+    })
+
+    const lookup = (address: string, all: boolean) =>
+        new Promise((resolve, reject) => {
+            createValidatedLookup(undefined, resolvesTo(address))(
+                "broker",
+                { all },
+                (error, result, family) =>
+                    error ? reject(error) : resolve(all ? result : [result, family]),
+            )
+        })
+
+    it("o lookup entrega o endereço nos dois formatos que o Node pede", async () => {
+        await expect(lookup("93.184.216.34", false)).resolves.toEqual(["93.184.216.34", 4])
+        await expect(lookup("93.184.216.34", true)).resolves.toEqual([
+            { address: "93.184.216.34", family: 4 },
+        ])
+    })
+
+    it("o lookup falha para destino interno", async () => {
+        await expect(lookup("127.0.0.1", true)).rejects.toThrow("endereço interno")
+    })
+
+    it("quando exige destino interno, recusa o nome que passou a apontar para fora", async () => {
+        const addresses = ["192.168.1.10", "93.184.216.34"]
+        const validated = createValidatedLookup(
+            "192.168.0.0/16",
+            () => Promise.resolve([addresses.shift()!]),
+            { requireInternal: true },
+        )
+        const resolve = () =>
+            new Promise((done, fail) => {
+                validated("broker.example", { all: false }, (error, address) =>
+                    error ? fail(error) : done(address),
+                )
+            })
+
+        await expect(resolve()).resolves.toBe("192.168.1.10")
+        await expect(resolve()).rejects.toThrow("rede permitida")
     })
 })

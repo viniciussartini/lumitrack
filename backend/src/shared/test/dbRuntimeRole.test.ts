@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@/generated/prisma/client.js"
+import { TEST_CONNECTION_OPTIONS } from "@/shared/test/testConnectionOptions.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 
 /**
@@ -50,7 +51,10 @@ beforeAll(async () => {
     )
     await prismaTest.$executeRawUnsafe(`REVOKE CREATE ON SCHEMA public FROM ${TEST_ROLE};`)
 
-    const adapter = new PrismaPg({ connectionString: restrictedRoleConnectionString() })
+    const adapter = new PrismaPg({
+        connectionString: restrictedRoleConnectionString(),
+        options: TEST_CONNECTION_OPTIONS,
+    })
     prismaAsRestrictedRole = new PrismaClient({ adapter, log: [] })
 })
 

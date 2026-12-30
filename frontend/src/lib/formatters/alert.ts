@@ -28,9 +28,24 @@ const POWER_W_FORMATTER = new Intl.NumberFormat("pt-BR", {
 /** formatReferencePowerKw(10) → "10 kW" */
 export const formatReferencePowerKw = (value: number): string => `${KW_FORMATTER.format(value)} kW`
 
-/** formatTolerancePercent(2.5) → "±2,5%" */
-export const formatTolerancePercent = (value: number): string =>
-    `±${PERCENT_FORMATTER.format(value)}%`
+/** formatTolerancePercent(2.5, false) → "±2,5%"; só acima → "+2,5%" */
+export const formatTolerancePercent = (value: number, onlyAbove: boolean): string =>
+    `${onlyAbove ? "+" : "±"}${PERCENT_FORMATTER.format(value)}%`
+
+/**
+ * Frase com os limites de potência que o alerta vai vigiar.
+ * describeAlertLimits(10, 2, true) → "O alerta dispara acima de 10,2 kW."
+ */
+export const describeAlertLimits = (
+    referencePowerKw: number,
+    tolerancePercent: number,
+    onlyAbove: boolean,
+): string => {
+    const max = formatReferencePowerKw(referencePowerKw * (1 + tolerancePercent / 100))
+    if (onlyAbove) return `O alerta dispara acima de ${max}.`
+    const min = formatReferencePowerKw(referencePowerKw * (1 - tolerancePercent / 100))
+    return `O alerta dispara abaixo de ${min} ou acima de ${max}.`
+}
 
 /** formatPowerW(1050) → "1050 W" — usado no histórico de episódios. */
 export const formatPowerW = (value: number): string => `${POWER_W_FORMATTER.format(value)} W`

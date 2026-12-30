@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts verificado=2026-12-26 hash=55ae7e708e7f -->
+<!-- doc: fontes=backend/src/config/env.ts verificado=2026-12-29 hash=d1efe4d9d9c1 -->
 
 # Configuração do backend
 
@@ -8,7 +8,7 @@ Variáveis lidas na subida do servidor. A validação está em [env.ts](../src/c
 
 | Variável | Formato |
 | --- | --- |
-| `DATABASE_URL` | URL do PostgreSQL |
+| `DATABASE_URL` | URL do PostgreSQL. Em produção, um banco fora da máquina (host diferente de `postgres` e de `localhost`) exige `sslmode=require` ou `verify-full` |
 | `JWT_SECRET` | Texto com 32 caracteres ou mais |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Texto |
 | `CPF_CNPJ_ENCRYPTION_KEY` | 64 hexadecimais (32 bytes) |
@@ -31,11 +31,15 @@ Cada categoria de dado tem sua chave, para o vazamento de uma não expor as outr
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 | `SMTP_PORT` | `587` | Porta do servidor de e-mail |
 | `SMTP_SECURE` | `false` | `true` abre a conexão já em TLS (porta 465). Com `false`, usa STARTTLS se o servidor oferecer (porta 587) |
-| `IOT_ALLOWED_HOSTS` | vazio | Hosts ou faixas, separados por vírgula, que os medidores podem usar na rede local. Sem isso, só endereços públicos são aceitos |
+| `IOT_ALLOWED_HOSTS` | vazio | Hosts ou faixas, separados por vírgula, que os medidores podem usar na rede local. Sem isso, só endereços públicos são aceitos. Um nome listado aqui é confiado; os demais são resolvidos e conferidos a cada conexão |
+| `SIMULATOR_HOSTS` | `localhost,simulator` | Nomes e IPs do simulador de IoT, separados por vírgula. Só conta de demonstração liga medidor a eles, ou a outro nome que aponte para os mesmos endereços. Em branco, vale o padrão |
+| `INGESTION_STALE_AFTER_SECONDS` | `300` | Tempo sem gravar leitura, em segundos, a partir do qual `/health/ingestion` responde 503, se houver medidor monitorado. Mínimo de `120` |
 
 O exemplo (`.env.example`) usa `http://localhost:5173` em `CORS_ORIGIN` e `FRONTEND_URL`, a porta do frontend em desenvolvimento.
 
 ## Sessão
+
+Os três prazos aceitam um número inteiro seguido de `s`, `m`, `h` ou `d` (`30m`, `7d`). Outro formato, como `1w` ou `3600`, impede a API de subir.
 
 | Variável | Padrão |
 | --- | --- |
@@ -52,8 +56,10 @@ O exemplo (`.env.example`) usa `http://localhost:5173` em `CORS_ORIGIN` e `FRONT
 | --- | --- | --- |
 | `REGISTRATION_ENABLED` | `false` | `true` abre o cadastro de usuários |
 | `DEMO_LOGIN_ENABLED` | `false` | `true` habilita a entrada pelas contas de demonstração |
+| `SIMULATOR_ALLOW_REGULAR_ACCOUNTS` | `false` | `true` deixa uma conta comum ligar medidor ao simulador, para desenvolver. Recusado em produção |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX` | `900000`, `1000` | Limite geral por IP |
-| `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` | `900000`, `10` | Limite das rotas de autenticação e do cadastro |
+| `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` | `900000`, `10` | Limite por IP e e-mail nas rotas de autenticação e no cadastro |
+| `AUTH_IP_RATE_LIMIT_MAX` | `30` | Teto por IP nas mesmas rotas, na mesma janela, somando todos os e-mails |
 
 ## Retenção
 
@@ -63,6 +69,7 @@ Dias até o expurgo automático. Todos exigem um inteiro positivo.
 | --- | --- |
 | `DATA_RETENTION_AUTH_TOKEN_DAYS` | `30` |
 | `DATA_RETENTION_PASSWORD_RESET_DAYS` | `30` |
+| `DATA_RETENTION_EMAIL_CHANGE_DAYS` | `30` |
 | `DATA_RETENTION_REFRESH_TOKEN_DAYS` | `30` |
 | `DATA_RETENTION_MFA_BACKUP_CODE_DAYS` | `30`, contados do uso do código |
 | `DATA_RETENTION_AUDIT_LOG_DAYS` | `730` |

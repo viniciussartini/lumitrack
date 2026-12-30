@@ -14,7 +14,6 @@ function withConnectionManager(
     fn: (manager: {
         start: (config: MeterConnectionConfig) => Promise<void>
         restart: (config: MeterConnectionConfig) => Promise<void>
-        stop: (meterId: string) => Promise<void>
     }) => void | Promise<void>,
 ): void {
     void import("@/modules/iot/iot-worker/IoTConnectionManager.js").then(
@@ -26,7 +25,7 @@ function withConnectionManager(
 
 /**
  * Camada HTTP de medidores — delega toda a regra a {@link MeterService} e,
- * após criar/atualizar/remover, dispara em segundo plano a atualização da
+ * após criar/atualizar, dispara em segundo plano a atualização da
  * conexão IoT real (ver `withConnectionManager`), sem bloquear a resposta.
  */
 export class MeterController {
@@ -43,8 +42,8 @@ export class MeterController {
      */
     async create(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { id: userId } = (req as AuthenticatedRequest).user
-            const meter = await this.meterService.create(userId, req.body)
+            const { id: userId, isDemo } = (req as AuthenticatedRequest).user
+            const meter = await this.meterService.create(userId, req.body, isDemo)
 
             withConnectionManager(async (manager) => {
                 const config = await this.meterService.getConnectionConfig(meter.id)
@@ -122,8 +121,8 @@ export class MeterController {
     async update(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { id } = req.params as { id: string }
-            const { id: userId } = (req as AuthenticatedRequest).user
-            const meter = await this.meterService.update(id, userId, req.body)
+            const { id: userId, isDemo } = (req as AuthenticatedRequest).user
+            const meter = await this.meterService.update(id, userId, req.body, isDemo)
 
             // Reinicia a conexão com os dados atualizados — se o protocolo ou
             // os parâmetros mudaram, a conexão antiga precisa cair e uma nova
@@ -140,8 +139,8 @@ export class MeterController {
     }
 
     /**
-     * `DELETE /api/meters/:id` — remove o medidor e, em segundo plano,
-     * encerra a conexão IoT associada.
+     * `DELETE /api/meters/:id` — remove o medidor. A conexão IoT é encerrada
+     * pelo mesmo caminho das exclusões em cascata (`removeDeletedMeters`).
      *
      * @param req - Requisição HTTP Express.
      * @param res - Resposta HTTP Express.
@@ -152,10 +151,6 @@ export class MeterController {
             const { id } = req.params as { id: string }
             const { id: userId } = (req as AuthenticatedRequest).user
             await this.meterService.delete(id, userId)
-
-            withConnectionManager((manager) => {
-                void manager.stop(id)
-            })
 
             res.status(204).send()
         } catch (error) {

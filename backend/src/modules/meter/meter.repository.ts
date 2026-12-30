@@ -5,6 +5,7 @@ import {
     encryptMeterCredential,
     decryptMeterCredential,
 } from "@/shared/crypto/meterCredentialEncryption.js"
+import { DEMO_ACCOUNT_EMAILS } from "@/shared/config/demoAccounts.js"
 import type { MeterConnectionConfig } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import {
     PROPERTY_WITHOUT_ADDRESS,
@@ -165,10 +166,29 @@ function decryptExtraForConnection(
     return { ...extra, password: decryptMeterCredential(extra.password) }
 }
 
-function toConnectionConfig(
-    raw: Pick<PrismaMeter, "id" | "protocol" | "host" | "port" | "topic" | "address" | "extra">,
-): MeterConnectionConfig {
+// Só o e-mail do dono, para saber se a conta é de demonstração. Ele não sai do
+// repository.
+const OWNER_EMAIL = { select: { user: { select: { email: true } } } } as const
+
+const CONNECTION_SELECT = {
+    id: true,
+    protocol: true,
+    host: true,
+    port: true,
+    topic: true,
+    address: true,
+    extra: true,
+    property: OWNER_EMAIL,
+    area: { select: { property: OWNER_EMAIL } },
+    device: { select: { area: { select: { property: OWNER_EMAIL } } } },
+} as const
+
+type ConnectionRow = Prisma.MeterGetPayload<{ select: typeof CONNECTION_SELECT }>
+
+function toConnectionConfig(raw: ConnectionRow): MeterConnectionConfig {
+    const owner = raw.property ?? raw.area?.property ?? raw.device?.area.property
     return {
+        demoAccount: owner !== undefined && DEMO_ACCOUNT_EMAILS.has(owner.user.email),
         meterId: raw.id,
         protocol: raw.protocol,
         host: raw.host,
@@ -194,6 +214,18 @@ function toJsonInput(
 // única forma correta de checar isso em runtime sem violar o strict mode.
 function extractField<T>(input: object, key: string): T | null {
     return key in input ? ((input as Record<string, T>)[key] ?? null) : null
+}
+
+// Posse de um medidor: ele pertence ao usuário pelo imóvel, pela área ou pelo
+// dispositivo a que está vinculado.
+function ownedBy(userId: string) {
+    return {
+        OR: [
+            { property: { userId } },
+            { area: { property: { userId } } },
+            { device: { area: { property: { userId } } } },
+        ],
+    }
 }
 
 /**
@@ -316,16 +348,25 @@ export class MeterRepository {
      */
     async findAllByUser(userId: string): Promise<MeterResponse[]> {
         const rows = await this.prisma.meter.findMany({
-            where: {
-                OR: [
-                    { property: { userId } },
-                    { area: { property: { userId } } },
-                    { device: { area: { property: { userId } } } },
-                ],
-            },
+            where: ownedBy(userId),
             orderBy: { name: "asc" },
         })
         return rows.map(toMeterResponse)
+    }
+
+    /**
+     * Ids dos medidores do usuário, pelos mesmos 3 caminhos de posse de
+     * `findAllByUser`, sem carregar os registros.
+     *
+     * @param userId - Id do usuário dono, direto ou indireto, dos medidores.
+     * @returns Os ids dos medidores.
+     */
+    async findIdsOwnedBy(userId: string): Promise<string[]> {
+        const meters = await this.prisma.meter.findMany({
+            where: ownedBy(userId),
+            select: { id: true },
+        })
+        return meters.map((meter) => meter.id)
     }
 
     /**
@@ -341,13 +382,7 @@ export class MeterRepository {
         pagination: PaginationQuery,
     ): Promise<Paginated<MeterResponse>> {
         const { skip, take } = toSkipTake(pagination)
-        const where = {
-            OR: [
-                { property: { userId } },
-                { area: { property: { userId } } },
-                { device: { area: { property: { userId } } } },
-            ],
-        }
+        const where = ownedBy(userId)
 
         const [rows, total] = await Promise.all([
             this.prisma.meter.findMany({
@@ -489,6 +524,20 @@ export class MeterRepository {
     }
 
     /**
+     * Quais dos ids informados ainda têm medidor no banco.
+     *
+     * @param ids - Ids a conferir.
+     * @returns Os ids que existem.
+     */
+    async findExistingIds(ids: string[]): Promise<string[]> {
+        const meters = await this.prisma.meter.findMany({
+            where: { id: { in: ids } },
+            select: { id: true },
+        })
+        return meters.map((meter) => meter.id)
+    }
+
+    /**
      * Configuração de conexão de um medidor com a credencial decifrada — só
      * para uso interno do worker IoT (conexão real). Nunca chamado a partir
      * de uma rota HTTP diretamente (ver
@@ -498,7 +547,10 @@ export class MeterRepository {
      * @returns A configuração de conexão do medidor, ou `null` se não existir.
      */
     async findConnectionConfigById(id: string): Promise<MeterConnectionConfig | null> {
-        const raw = await this.prisma.meter.findUnique({ where: { id } })
+        const raw = await this.prisma.meter.findUnique({
+            where: { id },
+            select: CONNECTION_SELECT,
+        })
         return raw ? toConnectionConfig(raw) : null
     }
 
@@ -521,17 +573,7 @@ export class MeterRepository {
      * @returns Os medidores com credencial decifrável, mais os ids dos descartados.
      */
     async findAllConnectionConfigs(): Promise<ConnectionConfigsResult> {
-        const rows = await this.prisma.meter.findMany({
-            select: {
-                id: true,
-                protocol: true,
-                host: true,
-                port: true,
-                topic: true,
-                address: true,
-                extra: true,
-            },
-        })
+        const rows = await this.prisma.meter.findMany({ select: CONNECTION_SELECT })
         const configs: MeterConnectionConfig[] = []
         const skippedMeterIds: string[] = []
 

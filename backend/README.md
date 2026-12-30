@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-26 hash=acdf706172c8 -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-29 hash=85d98e4e7dc3 -->
 
 # LumiTrack: backend
 
@@ -41,6 +41,7 @@ Você precisa de Node.js 24 e de um PostgreSQL em execução.
    - As cinco chaves de criptografia, cada uma com um valor próprio de 64 caracteres hexadecimais, gerado com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - `DEMO_LOGIN_ENABLED=true` para entrar pelas contas de demonstração.
    - `IOT_ALLOWED_HOSTS=localhost`, para a API poder conectar no simulador local.
+   - `SIMULATOR_ALLOW_REGULAR_ACCOUNTS=true`, se você for ligar ao simulador um medidor de conta comum. Sem ela, só as contas de demonstração podem.
    - Se você trocou as credenciais do broker no simulador, repita-as em `SIMULATOR_BROKER_USERNAME` e `SIMULATOR_BROKER_PASSWORD`. Em branco, valem as do arquivo de exemplo do simulador.
 
 4. Crie o cliente do banco e as tabelas, carregue os dados e suba o servidor:
@@ -118,4 +119,4 @@ backend/
 
 ## Deploy
 
-O procedimento de produção e de staging está no [guia de deploy](../.agents/docs/DEPLOY.md). As decisões de hospedagem estão nos [registros de decisão](../.agents/docs/README.md).
+O procedimento de produção está no [guia de deploy](../.agents/docs/DEPLOY.md). As decisões de hospedagem estão nos [registros de decisão](../.agents/docs/README.md).

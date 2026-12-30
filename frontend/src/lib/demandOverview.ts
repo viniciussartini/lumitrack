@@ -1,14 +1,14 @@
 import { formatDeviation, type GoalTone } from "@/lib/goals"
 import type { ContractedDemand, DemandOverview, DemandPoint } from "@/types/demand.types"
+import { MINUTE_MS } from "@/lib/durations"
+import { APP_TIMEZONE } from "@/lib/timezone"
 
-const SAO_PAULO_TZ = "America/Sao_Paulo"
 const WINDOW_MINUTES = 15
-const MINUTE_MS = 60 * 1000
 
 const kwFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 })
 
 const clockFormatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: SAO_PAULO_TZ,
+    timeZone: APP_TIMEZONE,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

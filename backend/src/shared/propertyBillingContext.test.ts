@@ -3,7 +3,7 @@ import type { DistributorRepository } from "@/modules/distributor/distributor.re
 import type { MeterRepository } from "@/modules/meter/meter.repository.js"
 import type { PropertyRepository } from "@/modules/property/property.repository.js"
 import type { TariffFlagRepository } from "@/modules/tariff-flag/tariff-flag.repository.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import {
     loadOwnedProperty,
     loadOwnedPropertyBillingContext,
@@ -56,12 +56,14 @@ describe("loadOwnedProperty", () => {
         )
     })
 
-    it("404 quando a propriedade não existe e 403 quando é de outro usuário", async () => {
+    it("404 quando a propriedade não existe e 404 quando é de outro usuário", async () => {
         const missing = makeRepositories({ property: null }).propertyRepository
         const notYours = makeRepositories().propertyRepository
 
         await expect(loadOwnedProperty(missing, "prop-1", "user-1")).rejects.toThrow(NotFoundError)
-        await expect(loadOwnedProperty(notYours, "prop-1", "outro")).rejects.toThrow(ForbiddenError)
+        await expect(loadOwnedProperty(notYours, "prop-1", "outro")).rejects.toThrow(
+            HiddenResourceError,
+        )
     })
 })
 
@@ -117,7 +119,7 @@ describe("loadOwnedPropertyBillingContext", () => {
 
         await expect(
             loadOwnedPropertyBillingContext("outro", "prop-1", repos, { property: check }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
         expect(check).not.toHaveBeenCalled()
     })
 

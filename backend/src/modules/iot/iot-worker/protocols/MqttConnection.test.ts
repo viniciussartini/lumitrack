@@ -1,6 +1,15 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import { EventEmitter } from "events"
+import { createValidatedLookup } from "@/shared/security/outboundHost.js"
 import { MqttConnection } from "@/modules/iot/iot-worker/protocols/MqttConnection.js"
+import net, { type LookupFunction } from "net"
+import tls from "tls"
+import { generateSelfSignedCert } from "@/shared/test/selfSignedCert.js"
+import {
+    reserveFreePort,
+    startFakeMqttBroker,
+    type FakeMqttBroker,
+} from "@/shared/test/fakeMqttBroker.js"
 
 const baseConfig = {
     host: "127.0.0.1",
@@ -93,6 +102,7 @@ describe("MqttConnection", () => {
                 disconnecting: boolean
             }
             client.disconnecting = false
+            Object.assign(client, { options: { reconnectPeriod: 1000 } })
             client.end = vi.fn(() => {
                 client.disconnecting = true
             })
@@ -221,5 +231,190 @@ describe("MqttConnection", () => {
         }) as unknown as MessageHandlerHarness
 
         expect(() => connection._handleMessage(Buffer.from('{"voltage":1}'))).not.toThrow()
+    })
+
+    it("connect() rejeita quando o broker fecha a conexão sem responder ao CONNECT", async () => {
+        const server = net.createServer((socket) => socket.end())
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+        const { port } = server.address() as net.AddressInfo
+        let connections = 0
+        server.on("connection", () => (connections += 1))
+        const connection = new MqttConnection({ meterId: "meter-mqtt-close", ...baseConfig, port })
+
+        await expect(connection.connect()).rejects.toThrow("CONNACK")
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+
+        expect(connections).toBe(1)
+        server.close()
+    })
+
+    describe("reconexão depois de já ter conectado", () => {
+        const message = { topic: baseConfig.topic, payload: "{}" }
+        let broker: FakeMqttBroker | null = null
+
+        afterEach(async () => {
+            vi.doUnmock("mqtt")
+            await broker?.stop()
+            broker = null
+        })
+
+        it("disconnect() com o broker fora do ar encerra a reconexão", async () => {
+            const port = await reserveFreePort()
+            broker = await startFakeMqttBroker(port, message)
+            const connection = new MqttConnection({
+                meterId: "meter-mqtt-off",
+                ...baseConfig,
+                port,
+            })
+            await connection.connect()
+            await broker.stop()
+            await vi.waitFor(() => expect(connection.isConnected()).toBe(false))
+
+            await connection.disconnect()
+            broker = await startFakeMqttBroker(port, message)
+            await new Promise((resolve) => setTimeout(resolve, 2500))
+
+            expect(broker.connectionCount()).toBe(0)
+        })
+
+        it("dobra a espera a cada queda, até o teto, e volta a 1 s ao reconectar", async () => {
+            const client = Object.assign(new EventEmitter(), {
+                options: { reconnectPeriod: 1000 },
+                subscribe: vi.fn((_topic: string, cb: () => void) => cb()),
+                end: vi.fn(),
+            })
+            vi.doMock("mqtt", () => ({ connect: () => client }))
+            const connection = new MqttConnection({ meterId: "meter-mqtt-backoff", ...baseConfig })
+            const connectPromise = connection.connect()
+            await vi.waitFor(() => expect(client.listenerCount("connect")).toBe(1))
+            client.emit("connect")
+            await connectPromise
+
+            const periods = [1, 2, 3, 4, 5, 6].map(() => {
+                client.emit("close")
+                return client.options.reconnectPeriod
+            })
+            expect(periods).toEqual([2000, 4000, 8000, 16_000, 30_000, 30_000])
+
+            client.emit("connect")
+            expect(client.options.reconnectPeriod).toBe(1000)
+        })
+    })
+})
+
+describe("MqttConnection com TLS", () => {
+    const certificate = generateSelfSignedCert()
+    const message = { topic: baseConfig.topic, payload: '{"voltage":220}' }
+    const systemCertificates = tls.getCACertificates("default")
+    let broker: FakeMqttBroker
+    let connection: MqttConnection
+
+    async function connectTo(port: number): Promise<Record<string, unknown>[]> {
+        const received: Record<string, unknown>[] = []
+        connection = new MqttConnection({ meterId: "meter-tls", ...baseConfig, port, tls: true })
+        connection.onData((data) => received.push(data))
+        await connection.connect()
+
+        return received
+    }
+
+    afterEach(async () => {
+        tls.setDefaultCACertificates(systemCertificates)
+        await connection.disconnect()
+        await broker.stop()
+    })
+
+    it("recusa um certificado que nenhuma autoridade conhecida assinou", async () => {
+        const port = await reserveFreePort()
+        broker = await startFakeMqttBroker(port, message, certificate)
+
+        await expect(connectTo(port)).rejects.toThrow(/self.signed|certificate/i)
+    })
+
+    it("conecta e recebe leituras quando o certificado é confiável", async () => {
+        const port = await reserveFreePort()
+        broker = await startFakeMqttBroker(port, message, certificate)
+        tls.setDefaultCACertificates([...systemCertificates, certificate.cert])
+
+        const received = await connectTo(port)
+
+        await vi.waitFor(() => expect(received).toEqual([{ voltage: 220 }]))
+    })
+
+    it("não manda a credencial em claro a um servidor que não fala TLS", async () => {
+        const chunks: Buffer[] = []
+        const plain = net.createServer((socket) => {
+            socket.on("data", (chunk: Buffer) => {
+                chunks.push(chunk)
+                socket.destroy()
+            })
+        })
+        await new Promise<void>((resolve) => plain.listen(0, "127.0.0.1", resolve))
+        const { port } = plain.address() as net.AddressInfo
+        broker = { connectionCount: () => 0, stop: async () => void plain.close() }
+        connection = new MqttConnection({
+            meterId: "meter-tls",
+            ...baseConfig,
+            port,
+            tls: true,
+            username: "usuario-do-medidor",
+            password: "senha-do-medidor",
+        })
+
+        await expect(connection.connect()).rejects.toThrow()
+
+        const sent = Buffer.concat(chunks)
+        // 0x16 abre um handshake TLS; um CONNECT do MQTT começaria com 0x10.
+        expect(sent[0]).toBe(0x16)
+        expect(sent.includes("senha-do-medidor")).toBe(false)
+    })
+})
+
+// O nome não existe no DNS: só conecta se o client usar o `lookup` recebido.
+describe("MqttConnection — resolução validada", () => {
+    const message = { topic: "medidor/teste", payload: '{"powerW":1}' }
+    const toLoopback = vi.fn<LookupFunction>((_hostname, options, callback) => {
+        if (options.all) callback(null, [{ address: "127.0.0.1", family: 4 }])
+        else callback(null, "127.0.0.1", 4)
+    })
+
+    it("sem TLS, conecta e reconecta passando pelo lookup", async () => {
+        const port = await reserveFreePort()
+        let broker = await startFakeMqttBroker(port, message)
+        const connection = new MqttConnection({
+            meterId: "meter-mqtt-lookup",
+            host: "broker.invalid",
+            port,
+            topic: message.topic,
+            lookup: toLoopback,
+        })
+
+        try {
+            await connection.connect()
+            expect(toLoopback).toHaveBeenCalledTimes(1)
+
+            await broker.stop()
+            broker = await startFakeMqttBroker(port, message)
+            await vi.waitFor(() => expect(broker.connectionCount()).toBeGreaterThan(0), {
+                timeout: 5000,
+            })
+            expect(toLoopback.mock.calls.length).toBeGreaterThan(1)
+        } finally {
+            await connection.disconnect()
+            await broker.stop()
+        }
+    })
+
+    it.each([false, true])("lookup que recusa impede a conexão (tls=%s)", async (tls) => {
+        const connection = new MqttConnection({
+            meterId: "meter-mqtt-lookup-recusa",
+            host: "broker.invalid",
+            port: 1,
+            topic: message.topic,
+            tls,
+            lookup: createValidatedLookup(undefined, async () => ["10.0.0.5"]),
+        })
+
+        await expect(connection.connect()).rejects.toThrow("endereço interno")
     })
 })

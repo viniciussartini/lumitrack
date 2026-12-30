@@ -40,14 +40,14 @@ interface BrandPanelProps {
  * durante o scroll, caso a coluna irmã fique mais alta que a tela.
  */
 export const BrandPanel = ({ eyebrow, headline, description, extra }: BrandPanelProps) => (
-    <aside className="bg-accent-900 relative hidden flex-col justify-between overflow-hidden p-8 text-[#e6ecf2] lg:sticky lg:top-0 lg:flex lg:h-screen lg:self-start lg:p-14">
+    <aside className="bg-accent-900 text-on-accent-dark relative hidden flex-col justify-between overflow-hidden p-8 lg:sticky lg:top-0 lg:flex lg:h-screen lg:self-start lg:p-14">
         <svg
             viewBox="0 0 400 400"
             preserveAspectRatio="none"
             className="pointer-events-none absolute inset-0 h-full w-full opacity-[.14]"
             aria-hidden="true"
         >
-            <g stroke="#fff" strokeWidth="1" fill="none">
+            <g stroke="white" strokeWidth="1" fill="none">
                 <line x1="0" y1="80" x2="400" y2="80" />
                 <line x1="0" y1="160" x2="400" y2="160" />
                 <line x1="0" y1="240" x2="400" y2="240" />
@@ -71,7 +71,7 @@ export const BrandPanel = ({ eyebrow, headline, description, extra }: BrandPanel
                 {headline}
             </h1>
             {description && (
-                <p className="text-15 mt-18px max-w-[42ch] leading-[1.55] text-[#e6ecf2]/78">
+                <p className="text-15 mt-18px text-on-accent-dark/78 max-w-[42ch] leading-[1.55]">
                     {description}
                 </p>
             )}
@@ -80,7 +80,7 @@ export const BrandPanel = ({ eyebrow, headline, description, extra }: BrandPanel
 
         <div
             data-testid="brand-panel-footer"
-            className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs text-[#e6ecf2]/55"
+            className="text-on-accent-dark/55 relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs"
         >
             <span>© 2026 LumiTrack · Feito no Brasil</span>
             <span className="text-center whitespace-nowrap">
@@ -89,7 +89,7 @@ export const BrandPanel = ({ eyebrow, headline, description, extra }: BrandPanel
                     href="https://www.magnific.com"
                     target="_blank"
                     rel="noopener"
-                    className="text-[#a9c6a2]"
+                    className="text-on-accent-dark-link"
                 >
                     Magnific
                 </a>
@@ -102,7 +102,7 @@ export const BrandPanel = ({ eyebrow, headline, description, extra }: BrandPanel
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Ver o repositório do LumiTrack no GitHub (abre em nova aba)"
-                className="justify-self-end text-[#e6ecf2]/70 hover:text-[#e6ecf2]"
+                className="text-on-accent-dark/70 hover:text-on-accent-dark justify-self-end"
             >
                 <GitHubIcon className="h-4 w-4" />
             </a>

@@ -24,8 +24,8 @@ export class ReportController {
      */
     async generate(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { id: userId } = (req as AuthenticatedRequest).user
-            const report = await this.reportService.generate(userId, req.body)
+            const { id: userId, isDemo } = (req as AuthenticatedRequest).user
+            const report = await this.reportService.generate(userId, req.body, isDemo)
             res.status(201).json({ status: "success", data: report })
 
             // Depois da resposta: `auditService.record` absorve falhas internas, e só

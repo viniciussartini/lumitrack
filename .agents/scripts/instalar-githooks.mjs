@@ -10,17 +10,20 @@
  * Casos:
  * - sem `core.hooksPath`, ou já `.githooks` → define `core.hooksPath=.githooks`;
  * - Husky (`core.hooksPath` em `.husky/...`) → acrescenta a chamada do kit em
- *   `.husky/prepare-commit-msg`, `.husky/pre-applypatch` e `.husky/pre-push`, e copia o
+ *   `.husky/pre-commit`, `.husky/prepare-commit-msg`, `.husky/pre-applypatch` e `.husky/pre-push`, e copia o
  *   `reference-transaction` do kit para a pasta do `core.hooksPath` (o Husky não cria esse hook);
  * - outro gerenciador de hooks → não altera nada e mostra o que acrescentar.
+ *
+ * Nos três casos informa se o gitleaks está instalado: sem ele, commit e push são recusados.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { conferirGitleaks } from '../githooks/verificar-segredos.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const HOOKS_DO_KIT = ['prepare-commit-msg', 'pre-applypatch', 'pre-push', 'reference-transaction'];
+export const HOOKS_DO_KIT = ['pre-commit', 'prepare-commit-msg', 'pre-applypatch', 'pre-push', 'reference-transaction'];
 
 /** Hooks que o Husky não encaminha: vão direto para a pasta do `core.hooksPath`. */
 export const HOOKS_DIRETOS = ['reference-transaction'];
@@ -147,6 +150,8 @@ export function instalar(raiz) {
 }
 
 function principal() {
+  const segredos = conferirGitleaks(process.env);
+  const aviso = segredos.ok ? `Verificação de segredos: ${segredos.mensagem}.` : `ATENÇÃO: commit e push serão recusados — ${segredos.mensagem}`;
   if (process.argv.includes('--verificar')) {
     const estado = diagnosticar(RAIZ);
     const ativo = (estado.modo === 'kit' || estado.modo === 'husky') && estado.faltando.length === 0;
@@ -154,10 +159,12 @@ function principal() {
       ? `Hooks de git do kit ativos (${estado.modo === 'kit' ? 'core.hooksPath=.githooks' : 'via Husky'}).`
       : `Hooks de git do kit INATIVOS neste clone (${estado.modo}${estado.faltando.length ? '; faltando: ' + estado.faltando.join(', ') : ''}). ` +
         'Rode: node .agents/scripts/instalar-githooks.mjs');
-    return ativo ? 0 : 1;
+    console.log(aviso);
+    return ativo && segredos.ok ? 0 : 1;
   }
   const resultado = instalar(RAIZ);
   (resultado.ok ? console.log : console.error)(resultado.mensagem);
+  console.log(aviso);
   return resultado.ok ? 0 : 1;
 }
 

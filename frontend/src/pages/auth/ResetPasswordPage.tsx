@@ -18,7 +18,7 @@ import { resetPasswordSchema, type ResetPasswordFormData } from "@/schemas/reset
  * /reset-password?token=... — passo 3 de LumiTrack Recuperar Senha.dc.html.
  * Caminho fixo em inglês (não segue o padrão em português do resto das
  * rotas) porque o link já sai assim de
- * backend/src/modules/auth/email.service.ts — mudar aqui sem mudar lá
+ * backend/src/shared/email/passwordResetEmail.ts — mudar aqui sem mudar lá
  * quebraria todo link já enviado/pendente.
  */
 export const ResetPasswordPage = () => {

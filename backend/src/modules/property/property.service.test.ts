@@ -7,7 +7,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import type { CreatePropertyInput } from "@/modules/property/property.schema.js"
 import { decryptAddress } from "@/shared/crypto/addressEncryption.js"
 
@@ -636,7 +636,7 @@ describe("PropertyService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError quando a propriedade pertence a outro usuário", async () => {
+        it("deve lançar HiddenResourceError quando a propriedade pertence a outro usuário", async () => {
             const { user: userA, distributor } = await setupUserAndDistributor(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -646,7 +646,7 @@ describe("PropertyService", () => {
             })
 
             await expect(propertyService.findById(property.id, userB.id)).rejects.toThrow(
-                ForbiddenError,
+                HiddenResourceError,
             )
         })
     })
@@ -864,7 +864,7 @@ describe("PropertyService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao tentar atualizar propriedade de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao tentar atualizar propriedade de outro usuário", async () => {
             const { user: userA, distributor } = await setupUserAndDistributor(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -875,7 +875,7 @@ describe("PropertyService", () => {
 
             await expect(
                 propertyService.update(property.id, userB.id, { name: "Tentativa" }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve lançar ValidationError para UF inválida na atualização", async () => {
@@ -1115,7 +1115,7 @@ describe("PropertyService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao tentar deletar propriedade de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao tentar deletar propriedade de outro usuário", async () => {
             const { user: userA, distributor } = await setupUserAndDistributor(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -1125,7 +1125,7 @@ describe("PropertyService", () => {
             })
 
             await expect(propertyService.delete(property.id, userB.id)).rejects.toThrow(
-                ForbiddenError,
+                HiddenResourceError,
             )
         })
     })

@@ -27,9 +27,9 @@ import type {
 } from "@/modules/distributor/distributor.repository.js"
 import type { TariffFlagRepository } from "@/modules/tariff-flag/tariff-flag.repository.js"
 import { toSkipTake, type Paginated } from "@/shared/pagination.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
-import { resolveOwnedRootProperties, resolveRootProperty } from "@/shared/targetResolution.js"
+import { resolveOwnedRootProperties, resolveOwnedRootProperty } from "@/shared/targetResolution.js"
 import { requireDistributor, requireFlagPer100Kwh } from "@/shared/propertyBillingContext.js"
 import { logger } from "@/shared/logger/logger.js"
 import { mapWithConcurrency } from "@/shared/async/mapWithConcurrency.js"
@@ -125,14 +125,11 @@ export class ConsumptionService {
             query,
         )
 
-        const property = await resolveRootProperty(targetType, targetId, {
+        const property = await resolveOwnedRootProperty(targetType, targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         const meter = await this.meterRepository.findByTarget(targetType, targetId)
         if (!meter) {

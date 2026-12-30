@@ -9,7 +9,7 @@ import type {
     DemandAlertResponse,
 } from "@/modules/demand-alert/demand-alert.repository.js"
 import type { MeterRepository } from "@/modules/meter/meter.repository.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import type { Paginated } from "@/shared/pagination.js"
 
@@ -35,7 +35,7 @@ export class DemandAlertService {
             throw new NotFoundError("Alerta não encontrado")
         }
         if (alert.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Alerta não encontrado")
         }
         return alert
     }
@@ -57,7 +57,7 @@ export class DemandAlertService {
             throw new NotFoundError("Medidor não encontrado")
         }
         if (target.property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Medidor não encontrado")
         }
         if (target.property.tariffGroup !== "GROUP_A") {
             throw new ValidationError(

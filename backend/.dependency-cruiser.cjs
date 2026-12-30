@@ -24,15 +24,30 @@ module.exports = {
                 dependencyTypes: ["npm", "npm-no-pkg"],
             },
         },
+        {
+            name: "prisma-only-in-repository",
+            comment:
+                "Nos módulos, só o repository depende do Prisma em runtime (03-arquitetura.md); " +
+                "os demais arquivos usam `import type`. A consulta por um client injetado é " +
+                "barrada pelo ESLint, porque não aparece como import.",
+            severity: "error",
+            from: { path: "^src/modules/", pathNot: "\\.(repository|test)\\.ts$" },
+            to: {
+                path: "^src/generated/prisma|node_modules/@prisma/",
+                dependencyTypesNot: ["type-only"],
+            },
+        },
     ],
     options: {
         tsPreCompilationDeps: true,
         tsConfig: { fileName: "tsconfig.json" },
-        exclude: { path: "^(dist|src/generated/prisma|coverage)" },
+        exclude: { path: "^(dist|coverage)" },
         // Só o próprio código do módulo entra no grafo de ciclo — sem isto,
         // no-circular também reporta ciclos internos de dependências de
         // terceiros (zod, pg-pool, readable-stream...), que não são nosso
         // código pra corrigir.
-        doNotFollow: { path: "node_modules" },
+        // O client gerado fica no grafo, para a regra do Prisma enxergá-lo, sem
+        // ser percorrido por dentro.
+        doNotFollow: { path: "node_modules|^src/generated/prisma" },
     },
 }

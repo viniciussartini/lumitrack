@@ -11,7 +11,11 @@ import type { DistributorRepository } from "@/modules/distributor/distributor.re
 import type { AlertTriggerEventRepository } from "@/modules/alert/alert-trigger-event.repository.js"
 import type { MeterDemandRollupRepository } from "@/modules/meter/meter-demand-rollup.repository.js"
 import type { MeterQualityRepository } from "@/modules/meter/meter-quality.repository.js"
-import type { ReportRepository, ReportResponse } from "@/modules/report/report.repository.js"
+import type {
+    CreateReportInput as NewReportRecord,
+    ReportRepository,
+    ReportResponse,
+} from "@/modules/report/report.repository.js"
 import {
     createReportSchema,
     monthToPeriod,
@@ -35,12 +39,11 @@ import { resolveContractedDemands, resolveMonthMax } from "@/shared/tariff/contr
 import { generateReportCsv } from "@/modules/report/generators/reportCsv.js"
 import { generateReportPdf } from "@/modules/report/generators/reportPdf.js"
 import { buildReportFileName } from "@/modules/report/generators/format.js"
-import { resolveRootProperty } from "@/shared/targetResolution.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { resolveOwnedRootProperty } from "@/shared/targetResolution.js"
+import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { DAY_MS } from "@/shared/time/durations.js"
 
 // Teto do arquivo gerado — o conteúdo mora no banco (ADR-0023), então um
 // relatório fora do esperado precisa falhar em vez de inflar a tabela.
@@ -50,6 +53,10 @@ export const MAX_REPORT_BYTES = 5 * 1024 * 1024
 // conta de demonstração compartilhada) encheria o banco com arquivos de até
 // 5 MB até a retenção expurgá-los.
 export const MAX_MANUAL_REPORTS_PER_USER = 100
+
+// A conta de demonstração é compartilhada e não exclui relatório, então a
+// emissão descarta os manuais mais antigos em vez de recusar no teto.
+export const MAX_DEMO_MANUAL_REPORTS = 10
 
 // O maior período emitido (o anual agendado, 366 dias) tem no máximo 367
 // baldes diários, contando o parcial de uma janela que não começa à meia-noite local.
@@ -152,24 +159,32 @@ export class ReportService {
      *
      * @param userId - Id do usuário autenticado (dono do alvo).
      * @param body - Corpo bruto do pedido, validado aqui.
+     * @param isDemo - Conta de demonstração: guarda só os manuais mais recentes.
      * @returns Os metadados do relatório emitido; o arquivo sai por {@link getFile}.
      */
-    async generate(userId: string, body: unknown): Promise<ReportResponse> {
+    async generate(userId: string, body: unknown, isDemo = false): Promise<ReportResponse> {
         const input = parseOrThrow(createReportSchema, body)
         const rendered = await this.render(userId, input)
+        const manualReport: NewReportRecord = {
+            userId,
+            targetType: input.targetType,
+            targetId: input.targetId,
+            type: input.type,
+            format: input.format,
+            origin: "MANUAL",
+            periodStart: rendered.period.from,
+            periodEnd: rendered.period.to,
+            fileName: rendered.fileName,
+            content: rendered.content,
+        }
+        if (isDemo) {
+            return this.reportRepository.createManualKeepingNewest(
+                manualReport,
+                MAX_DEMO_MANUAL_REPORTS,
+            )
+        }
         const report = await this.reportRepository.createManualIfBelowLimit(
-            {
-                userId,
-                targetType: input.targetType,
-                targetId: input.targetId,
-                type: input.type,
-                format: input.format,
-                origin: "MANUAL",
-                periodStart: rendered.period.from,
-                periodEnd: rendered.period.to,
-                fileName: rendered.fileName,
-                content: rendered.content,
-            },
+            manualReport,
             MAX_MANUAL_REPORTS_PER_USER,
         )
         if (!report) {
@@ -188,8 +203,7 @@ export class ReportService {
      * @param userId - Dono do alvo.
      * @param input - Pedido validado (o teto de período é do chamador).
      * @returns O arquivo e o período que ele cobre.
-     * @throws {ForbiddenError} Alvo de outro usuário.
-     * @throws {NotFoundError} Alvo ou medidor inexistente.
+     * @throws {NotFoundError} Alvo inexistente ou de outro usuário, ou alvo sem medidor.
      * @throws {ValidationError} Arquivo maior que o teto.
      */
     async render(userId: string, input: CreateReportInput): Promise<RenderedReport> {
@@ -259,20 +273,17 @@ export class ReportService {
         }
     }
 
-    // Posse e medidor do alvo — toda falha aqui é fechada: alvo alheio é 403,
-    // alvo sem medidor é 404.
+    // Posse e medidor do alvo — toda falha aqui é fechada: alvo alheio responde
+    // como inexistente, e alvo próprio sem medidor também é 404.
     private async resolveOwnedTarget(
         userId: string,
         input: CreateReportInput,
     ): Promise<{ property: PropertyResponse; meterId: string }> {
-        const property = await resolveRootProperty(input.targetType, input.targetId, {
+        const property = await resolveOwnedRootProperty(input.targetType, input.targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         if (
             input.type === "DEMAND" &&
@@ -388,6 +399,7 @@ export class ReportService {
                 alertName: event.alert.name,
                 referencePowerKw: event.alert.referencePowerKw,
                 tolerancePercent: event.alert.tolerancePercent,
+                onlyAbove: event.alert.onlyAbove,
                 startedAt: event.startedAt,
                 endedAt: event.endedAt,
                 durationSeconds: event.durationSeconds,

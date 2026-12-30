@@ -1,4 +1,4 @@
-import { TariffFlag } from "@/generated/prisma/client.js"
+import type { TariffFlag } from "@/generated/prisma/client.js"
 import type {
     ITariffFlagSource,
     TariffFlagSnapshot,
@@ -35,10 +35,10 @@ const MAX_ATTEMPTS = 2
 const RETRY_DELAY_MS = 500
 
 const FLAG_NAME_MAP: Record<string, TariffFlag> = {
-    Verde: TariffFlag.GREEN,
-    Amarela: TariffFlag.YELLOW,
-    "Vermelha P1": TariffFlag.RED_P1,
-    "Vermelha P2": TariffFlag.RED_P2,
+    Verde: "GREEN",
+    Amarela: "YELLOW",
+    "Vermelha P1": "RED_P1",
+    "Vermelha P2": "RED_P2",
 }
 
 // Modalidades cujo valor vem do recurso "Adicional" — Verde nunca aparece

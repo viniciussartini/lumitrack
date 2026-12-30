@@ -5,7 +5,8 @@ import { NotFoundError } from "@/shared/errors/AppError.js"
 
 function makeInput() {
     return {
-        alertId: "alert-1",
+        sourceId: "alert-1",
+        sourceType: "ALERT" as const,
         alertName: "Pico de potência",
         meterId: "meter-1",
         targetType: "PROPERTY" as const,

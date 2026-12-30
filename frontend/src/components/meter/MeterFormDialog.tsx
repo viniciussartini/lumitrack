@@ -53,12 +53,17 @@ function buildQuantityExtra(data: MeterFormData): Record<string, string> | undef
  * recarrega e mantém a senha cifrada já armazenada quando `password` não
  * vem na chave `extra`.
  */
-function buildMqttExtra(data: MeterFormData): Record<string, string> | undefined {
+function buildMqttExtra(
+    data: MeterFormData,
+    existingExtra?: Meter["extra"],
+): Record<string, unknown> | undefined {
     if (data.protocol !== "MQTT") return undefined
 
-    const extra: Record<string, string> = {}
+    const extra: Record<string, unknown> = {}
     if (data.mqttUsername !== undefined) extra.username = data.mqttUsername
     if (data.mqttPassword !== undefined) extra.password = data.mqttPassword
+    // Desmarcar precisa chegar ao backend quando o medidor já tinha o campo.
+    if (data.mqttTls || existingExtra?.tls !== undefined) extra.tls = data.mqttTls === true
 
     return Object.keys(extra).length > 0 ? extra : undefined
 }
@@ -90,7 +95,7 @@ function stripDerivedExtraFields(extra?: Meter["extra"]): Record<string, unknown
 function buildConnectionFields(data: MeterFormData, existingExtra?: Meter["extra"]) {
     // Mutuamente exclusivos por protocolo (MQTT nunca está em
     // QUANTITY_ADDRESS_PROTOCOLS) — nunca os dois preenchidos ao mesmo tempo.
-    const newExtra = buildQuantityExtra(data) ?? buildMqttExtra(data)
+    const newExtra = buildQuantityExtra(data) ?? buildMqttExtra(data, existingExtra)
     const extra = newExtra ? { ...stripDerivedExtraFields(existingExtra), ...newExtra } : undefined
     return {
         protocol: data.protocol,

@@ -162,7 +162,8 @@ describe("GoalAlertScheduler — aviso do mês", () => {
         const [notification] = store.findAllByUser(ownerId)
         expect(store.findAllByUser(ownerId)).toHaveLength(1)
         expect(notification).toMatchObject({
-            alertId: goal.id,
+            sourceId: goal.id,
+            sourceType: "GOAL",
             alertName: "Meta 2026 · Casa",
             meterId: null,
             targetType: "PROPERTY",

@@ -15,8 +15,8 @@ import {
     reportScheduleIdParamsSchema,
     type ReportScheduleBody,
 } from "@/modules/report-schedule/report-schedule.schema.js"
-import { resolveRootProperty } from "@/shared/targetResolution.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { resolveOwnedRootProperty } from "@/shared/targetResolution.js"
+import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import type { Paginated } from "@/shared/pagination.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 
@@ -127,14 +127,11 @@ export class ReportScheduleService {
     }
 
     private async assertTargetUsable(userId: string, data: ReportScheduleBody): Promise<void> {
-        const property = await resolveRootProperty(data.targetType, data.targetId, {
+        const property = await resolveOwnedRootProperty(data.targetType, data.targetId, userId, {
             propertyRepository: this.propertyRepository,
             areaRepository: this.areaRepository,
             deviceRepository: this.deviceRepository,
         })
-        if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
-        }
 
         if (
             data.type === "DEMAND" &&

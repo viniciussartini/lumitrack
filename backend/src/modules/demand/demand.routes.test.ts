@@ -139,7 +139,7 @@ describe("GET /api/demand/overview", () => {
         expect(response.body.message).toMatch(/Grupo A/)
     })
 
-    it("retorna 403 para a propriedade de outro usuário", async () => {
+    it("retorna 404 para a propriedade de outro usuário", async () => {
         const ownerToken = await registerAndLogin()
         const propertyId = await createProperty(ownerToken, groupA)
         await attachMeter(propertyId)
@@ -149,7 +149,7 @@ describe("GET /api/demand/overview", () => {
             .get(`/api/demand/overview?propertyId=${propertyId}`)
             .set(authed(otherToken))
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
         expect(JSON.stringify(response.body)).not.toContain("Metalúrgica")
     })
 

@@ -1,14 +1,18 @@
-import express, { type NextFunction, type Request, type Response } from "express"
+import express from "express"
 import cors from "cors"
 import helmet from "helmet"
-import { z, ZodError } from "zod"
 import { env } from "@/config/env.js"
-import { logger } from "@/shared/logger.js"
-import { NotFoundError, UnauthorizedError } from "@/shared/errors.js"
 import { createApiRateLimiter } from "@/shared/rateLimiter.js"
-import { requireApiToken } from "@/api/middlewares/apiToken.js"
+import { requireAccess } from "@/api/middlewares/authenticate.js"
+import { errorHandler } from "@/api/middlewares/errorHandler.js"
+import { requirePanelOrigin } from "@/api/middlewares/panelOrigin.js"
+import { servePanel } from "@/api/panel.js"
+import { sessionRoutes } from "@/api/routes/session.routes.js"
+import { createSessionStore, type SessionStore } from "@/api/session/sessionStore.js"
+import { createTokenGuard } from "@/api/session/tokenGuard.js"
 import type { SimulationStore } from "@/simulation/store.js"
 import type { SimulationEngine } from "@/simulation/simulationEngine.js"
+import type { PersistenceStatus } from "@/simulation/statePersistence.js"
 import { networksRoutes } from "@/api/routes/networks.routes.js"
 import { devicesRoutes } from "@/api/routes/devices.routes.js"
 import { statusRoutes } from "@/api/routes/status.routes.js"
@@ -17,17 +21,23 @@ export interface AppDependencies {
     store: SimulationStore
     engine: SimulationEngine
     apiToken?: string
+    persistenceStatus?: () => PersistenceStatus
+    sessions?: SessionStore
+    panelDir?: string
 }
 
 export function createApp({
     store,
     engine,
     apiToken = env.SIMULATOR_API_TOKEN,
+    persistenceStatus = () => "disabled",
+    sessions = createSessionStore(),
+    panelDir,
 }: AppDependencies): express.Express {
     const app = express()
 
-    // API JSON+SSE pura — nunca serve HTML/documento sob esta origem, mesma
-    // CSP restritiva do backend real (backend/src/app.ts).
+    // Esta CSP vale para a API. Os arquivos do painel trocam o cabeçalho pela
+    // deles, em `servePanel`.
     app.use(
         helmet({
             contentSecurityPolicy: {
@@ -38,49 +48,33 @@ export function createApp({
             },
         }),
     )
+    app.use(requirePanelOrigin(env.CORS_ORIGIN))
     app.use(cors({ origin: env.CORS_ORIGIN }))
-    app.use(createApiRateLimiter())
+    // Só na API: os arquivos do painel não contam no limite.
+    app.use("/api", createApiRateLimiter())
     app.use(express.json())
 
+    // Falha de gravação não muda o 200: o simulador segue enviando leituras, e
+    // um código de erro o marcaria como fora do ar.
     app.get("/health", (_req, res) => {
-        res.json({ status: "ok" })
+        res.json({ status: "ok", persistence: persistenceStatus() })
     })
 
-    app.get("/api/broker/info", (_req, res) => {
+    // Fora os arquivos do painel, só /health e o login dispensam credencial.
+    const guard = createTokenGuard(apiToken)
+    const authenticate = requireAccess(guard, sessions)
+    app.use("/api/session", sessionRoutes(guard, sessions))
+    app.get("/api/broker/info", authenticate, (_req, res) => {
         res.json({ host: "localhost", port: env.BROKER_PORT })
     })
-
-    // Token de API só nas rotas de controle — /api/broker/info e
-    // /api/status/stream continuam sem token: o segundo é consumido via
-    // EventSource nativo do browser, que não permite headers customizados.
-    const authenticate = requireApiToken(apiToken)
     app.use("/api/networks", authenticate, networksRoutes(store, engine))
     app.use("/api/devices", authenticate, devicesRoutes(store, engine))
-    app.use("/api/status", statusRoutes(store))
+    app.use("/api/status", authenticate, statusRoutes(store, sessions))
+    app.use(servePanel(panelDir))
 
-    // Express 5 encaminha automaticamente exceções síncronas e rejeições de
-    // handlers async para este middleware — não precisa de try/catch manual
-    // em cada rota (schema.parse() lançando ZodError incluso).
-    app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-        if (err instanceof ZodError) {
-            res.status(422).json({
-                status: "error",
-                message: "Dados inválidos",
-                issues: z.flattenError(err).fieldErrors,
-            })
-            return
-        }
-        if (err instanceof NotFoundError) {
-            res.status(404).json({ status: "error", message: err.message })
-            return
-        }
-        if (err instanceof UnauthorizedError) {
-            res.status(401).json({ status: "error", message: err.message })
-            return
-        }
-        logger.error({ err }, "Erro não tratado")
-        res.status(500).json({ status: "error", message: "Erro interno" })
-    })
+    // Express 5 encaminha exceções síncronas e rejeições de handlers async para
+    // cá, sem try/catch em cada rota.
+    app.use(errorHandler)
 
     return app
 }

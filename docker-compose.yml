@@ -5,11 +5,13 @@
 # Variáveis deste arquivo (${...}) vêm de deploy/.env (copiar de deploy/.env.example).
 # Os serviços de aplicação (backend, simulator) usam seus próprios .env
 # (backend/.env, iot-simulator/server/.env — copiados dos respectivos
-# .env.example) via env_file, nunca variáveis inline aqui.
+# .env.example) via env_file, sem variáveis inline aqui. Exceções:
+# DEMO_BOOTSTRAP_ENABLED e SIMULATOR_STATE_FILE no simulador, fixadas para não
+# depender do servidor.
 
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     restart: unless-stopped
     # `shared_preload_libraries` só tem efeito com o servidor iniciado com a
     # flag — não dá para ativar via `CREATE EXTENSION` depois.
@@ -30,6 +32,23 @@ services:
       ]
     env_file:
       - deploy/.env
+    # A imagem sobe como root só para preparar o volume e trocar para o usuário
+    # `postgres`. Sem DAC_OVERRIDE, SETGID ou SETUID ela não sobe; CHOWN
+    # conserta o dono de um volume restaurado, e FOWNER evita erro de `chmod`
+    # no log a cada início.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    # Sem a variável, não há limite.
+    mem_limit: ${POSTGRES_MEM_LIMIT:-0}
+    cpus: ${POSTGRES_CPUS:-0}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # Rodam uma única vez, no primeiro boot com volume vazio — criam o
@@ -52,14 +71,22 @@ services:
       context: ./backend
     restart: unless-stopped
     stop_grace_period: 30s # folga para o graceful shutdown (flush do MinuteBuffer) em server.ts
-    # Nenhum processo do container ganha privilégio depois de iniciado (bloqueia
-    # binário setuid). Sem `cap_drop`: o deploy roda a migração do Prisma com
-    # `--user root` nesta mesma imagem (deploy/update-production.sh), e o
-    # processo normal já roda como `node`, sem capability efetiva.
+    # Nenhum processo do container ganha privilégio depois de iniciado, nem o
+    # root que o deploy usa para a migração do Prisma
+    # (deploy/update-production.sh): a imagem escuta acima da porta 1024 e não
+    # precisa de capability nenhuma.
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: ${BACKEND_MEM_LIMIT:-0}
+    cpus: ${BACKEND_CPUS:-0}
     env_file:
       - backend/.env
+    # Só as contas de demonstração ligam medidor ao simulador, que nesta
+    # topologia atende pelo nome do serviço. `environment` vence o `env_file`.
+    environment:
+      SIMULATOR_HOSTS: simulator
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,27 +106,44 @@ services:
     restart: unless-stopped
     env_file:
       - iot-simulator/server/.env
+    # A configuração fica no volume `simulator_data` (ADR-0034). O bootstrap age
+    # só sem arquivo gravado, no primeiro boot ou depois de perder o volume.
+    # `environment` vence o `env_file`, então vale mesmo onde o arquivo ainda
+    # diz outra coisa.
+    environment:
+      DEMO_BOOTSTRAP_ENABLED: "true"
+      SIMULATOR_STATE_FILE: /app/data/state.json
+      # O painel é aberto pelo túnel SSH. O padrão dessa variável é o servidor
+      # de desenvolvimento da interface, que não existe aqui.
+      CORS_ORIGIN: http://localhost:4100
+    ports:
+      # API e painel só no loopback do HOST, como o Uptime Kuma: o acesso é por
+      # túnel SSH, na mesma porta dos dois lados (ver DEPLOY.md). O broker MQTT
+      # não tem porta publicada.
+      - "127.0.0.1:4100:4100"
+    volumes:
+      - simulator_data:/app/data
     # Roda sempre como `node` e escuta só em portas acima de 1024 (1883 e
     # 4100): não precisa de nenhuma capability nem de ganhar privilégio.
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    mem_limit: ${SIMULATOR_MEM_LIMIT:-0}
+    cpus: ${SIMULATOR_CPUS:-0}
     # Rede própria (a mesma `lumitrack_default` dos demais serviços, por
     # padrão do compose) — não mais `network_mode: "service:backend"` (ver
     # ADR-0017, que revisa a decisão de co-localização de rede da ADR-0008).
-    # Sem `network_mode` compartilhado, `backend` alcança a API (4100) e o
-    # broker MQTT (1883) do simulador via DNS interno do compose, no
-    # hostname do serviço: `simulator:4100`/`simulator:1883` — exige
+    # Sem `network_mode` compartilhado, `backend` alcança o broker MQTT do
+    # simulador via DNS interno do compose, em `simulator:1883` — exige
     # `BROKER_HOST=0.0.0.0`/`API_HOST=0.0.0.0` no `iot-simulator/server/.env`
-    # de produção (o container escuta em todas as interfaces DELE; o que
-    # continua fechado é a ausência de `ports:` aqui, que impede qualquer
-    # alcance do host ou da internet — só outros containers desta rede
-    # interna chegam nele). Sem `depends_on: backend`: as duas conexões são
-    # independentes agora, e reiniciar uma não derruba a rede da outra.
+    # de produção (o container escuta em todas as interfaces DELE). Fora da
+    # rede interna só existe a porta 4100 no loopback do host, e a API recusa
+    # pedido endereçado a outro nome que não o local. Sem `depends_on: backend`:
+    # reiniciar um não derruba a rede do outro.
 
   caddy:
-    image: caddy:2
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     # A imagem não declara USER: o processo roda como root, mas sem
     # capabilities. Sem `DAC_OVERRIDE`, esse root só lê o Caddyfile e o build
@@ -115,6 +159,8 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    mem_limit: ${CADDY_MEM_LIMIT:-0}
+    cpus: ${CADDY_CPUS:-0}
     ports:
       - "80:80"
       - "443:443"
@@ -130,8 +176,13 @@ services:
       - backend
 
   uptime-kuma:
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:1@sha256:70233f4acb5163fd2a59a49909cf01e44415cecff13dba69e3a86647a2919f83
     restart: unless-stopped
+    # Sem `cap_drop`: o monitor do tipo ping depende de capability de rede.
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${KUMA_MEM_LIMIT:-0}
+    cpus: ${KUMA_CPUS:-0}
     volumes:
       - kuma_data:/app/data
     ports:
@@ -145,3 +196,4 @@ volumes:
   caddy_data:
   caddy_config:
   kuma_data:
+  simulator_data:

@@ -3,32 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <!--
-      CSP do SPA (issue #183). O hash cobre só o script anti-FOUC abaixo,
-      byte a byte — Vite não transforma scripts inline não-module no build
-      (confirmado comparando index.html com dist/index.html), então o hash
-      não muda entre dev e produção. Se o conteúdo desse script mudar,
-      recalcule com:
+      CSP do SPA. O hash cobre só o script anti-FOUC abaixo, byte a byte: o Vite
+      não transforma scripts inline não-module no build, então o hash não muda
+      entre dev e produção. Se o conteúdo desse script mudar, recalcule com:
         node -e "const fs=require('fs'),c=require('crypto');
         const m=fs.readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/);
         console.log('sha256-'+c.createHash('sha256').update(m[1],'utf8').digest('base64'))"
-      `frame-ancestors` não tem efeito via <meta> (só via header HTTP) —
-      mantido aqui para a política ficar igual à dos headers: o
-      deploy/Caddyfile e o render.yaml enviam esta mesma CSP, e
-      src/config/securityHeaders.test.ts trava as três cópias iguais (o hash
-      muda nos três lugares ao mesmo tempo).
-
-      %VITE_CSP_CONNECT_EXTRA% em connect-src — vazio por padrão (dev,
-      self-hosted). Só a demo pública do Render (ADR-0010) define essa
-      variável de build, com a origem da API (lumitrack-api.onrender.com):
-      o stream SSE precisa ir cross-origin direto na API (o rewrite /api/*
-      não sustenta conexão de longa duração), e sem isso aqui o próprio
-      CSP bloqueia a tentativa no navegador antes mesmo de CORS entrar em
-      jogo. Substituição via %ENV% é recurso nativo do Vite (loadEnv),
-      igual em dev server e build.
+      `frame-ancestors` não tem efeito via <meta> (só via header HTTP). Fica
+      aqui para a política ser igual à do header: o deploy/Caddyfile envia esta
+      mesma CSP, e src/config/securityHeaders.test.ts trava as duas cópias (o
+      hash muda nos dois lugares ao mesmo tempo).
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-+up+7C+rtXMLX83AFmz9GUqo6C3J6ptqB1rNLtcKJRM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' %VITE_CSP_CONNECT_EXTRA%; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+      content="default-src 'self'; script-src 'self' 'sha256-+up+7C+rtXMLX83AFmz9GUqo6C3J6ptqB1rNLtcKJRM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { TariffFlagController } from "@/modules/tariff-flag/tariff-flag.controller.js"
 import { TariffFlagRepository } from "@/modules/tariff-flag/tariff-flag.repository.js"
 import { TariffFlagHistoryRepository } from "@/modules/tariff-flag/tariff-flag-history.repository.js"

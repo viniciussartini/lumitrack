@@ -16,7 +16,7 @@ import type { AreaRepository } from "@/modules/area/area.repository.js"
 import type { DeviceRepository } from "@/modules/device/device.repository.js"
 import type { TariffFlagRepository } from "@/modules/tariff-flag/tariff-flag.repository.js"
 import { TariffService } from "@/shared/tariff/tariff.service.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import {
     loadOwnedProperty,
@@ -215,7 +215,7 @@ export class SimulationService {
             }
 
             if (area.propertyId !== propertyId) {
-                throw new ForbiddenError("Área não pertence a esta propriedade")
+                throw new HiddenResourceError("Área não encontrada")
             }
 
             return
@@ -229,7 +229,7 @@ export class SimulationService {
             }
 
             if (area.propertyId !== propertyId) {
-                throw new ForbiddenError("Área não pertence a esta propriedade")
+                throw new HiddenResourceError("Área não encontrada")
             }
 
             const device = await this.deviceRepository.findById(data.target.deviceId)
@@ -239,7 +239,7 @@ export class SimulationService {
             }
 
             if (device.areaId !== data.target.areaId) {
-                throw new ForbiddenError("Dispositivo não pertence a esta área")
+                throw new HiddenResourceError("Dispositivo não encontrado")
             }
         }
     }

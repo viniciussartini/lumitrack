@@ -60,15 +60,15 @@ export const UserMenu = () => {
             >
                 <span
                     aria-hidden="true"
-                    className="font-heading text-15 flex h-9 w-9 shrink-0 items-center justify-center border border-white/26 font-semibold text-[#e6ecf2]"
+                    className="font-heading text-15 text-on-accent-dark flex h-9 w-9 shrink-0 items-center justify-center border border-white/26 font-semibold"
                 >
                     {initials}
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="text-13-5 block truncate font-semibold text-[#e6ecf2]">
+                    <span className="text-13-5 text-on-accent-dark block truncate font-semibold">
                         {name}
                     </span>
-                    <span className="text-11-5 block truncate text-[#d7e0ea]/55">
+                    <span className="text-11-5 text-on-accent-dark-muted/55 block truncate">
                         {accountTypeLabel}
                     </span>
                 </span>

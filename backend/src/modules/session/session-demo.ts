@@ -1,7 +1,5 @@
 import type { SessionItem } from "@/modules/session/session.types.js"
-
-const MINUTE_MS = 60_000
-const HOUR_MS = 60 * MINUTE_MS
+import { HOUR_MS } from "@/shared/time/durations.js"
 
 /**
  * Lista fixa e representativa da conta de demonstração, no formato do desenho.

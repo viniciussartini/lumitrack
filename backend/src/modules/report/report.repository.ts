@@ -1,4 +1,5 @@
 import type {
+    Prisma,
     PrismaClient,
     Report as PrismaReport,
     ReportFormat,
@@ -47,6 +48,17 @@ const METADATA_SELECT = {
     createdAt: true,
 } as const
 
+function insertReport(
+    tx: Prisma.TransactionClient,
+    input: CreateReportInput,
+): Promise<ReportResponse> {
+    const { content, ...metadata } = input
+    return tx.report.create({
+        data: { ...metadata, content: new Uint8Array(content), sizeBytes: content.length },
+        select: METADATA_SELECT,
+    })
+}
+
 /** Acesso à tabela `reports` — relatórios emitidos, imutáveis (só criar e excluir). */
 export class ReportRepository {
     /** @param prisma - Cliente Prisma do processo. */
@@ -81,17 +93,47 @@ export class ReportRepository {
         input: CreateReportInput,
         limit: number,
     ): Promise<ReportResponse | null> {
-        const { content, ...metadata } = input
-        return this.prisma.$transaction(async (tx) => {
-            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.userId}))`
+        return this.withUserLock(input.userId, async (tx) => {
             const stored = await tx.report.count({
                 where: { userId: input.userId, origin: "MANUAL" },
             })
             if (stored >= limit) return null
-            return tx.report.create({
-                data: { ...metadata, content: new Uint8Array(content), sizeBytes: content.length },
-                select: METADATA_SELECT,
+            return insertReport(tx, input)
+        })
+    }
+
+    /**
+     * Grava um relatório manual e apaga os manuais mais antigos do usuário, de
+     * modo que sobrem no máximo `keep`. Usa a mesma trava por usuário de
+     * `createManualIfBelowLimit`.
+     *
+     * @param input - Metadados e conteúdo do arquivo (origem manual).
+     * @param keep - Quantos relatórios manuais ficam guardados, contando o novo.
+     * @returns Os metadados gravados, sem o conteúdo.
+     */
+    async createManualKeepingNewest(
+        input: CreateReportInput,
+        keep: number,
+    ): Promise<ReportResponse> {
+        return this.withUserLock(input.userId, async (tx) => {
+            const surplus = await tx.report.findMany({
+                where: { userId: input.userId, origin: "MANUAL" },
+                select: { id: true },
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                skip: keep - 1,
             })
+            await tx.report.deleteMany({ where: { id: { in: surplus.map(({ id }) => id) } } })
+            return insertReport(tx, input)
+        })
+    }
+
+    private withUserLock<T>(
+        userId: string,
+        work: (tx: Prisma.TransactionClient) => Promise<T>,
+    ): Promise<T> {
+        return this.prisma.$transaction(async (tx) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`
+            return work(tx)
         })
     }
 

@@ -7,6 +7,7 @@
  *
  * Saída: 0 sem erros, 1 com erros, 2 em uso incorreto.
  * Requer Node 18 ou superior, sem dependências. Só --carimbar altera arquivos.
+ * O README-DO-KIT.md, do claude-kit, não é documentação do projeto e fica de fora.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -76,6 +77,7 @@ function globParaRegex(glob) {
 
 const ehDocumento = (a) =>
   /\.md$/i.test(a) &&
+  a !== 'README-DO-KIT.md' &&
   !/^\.(?:claude|agents|cursor|codex|github)\//.test(a) &&
   (/^docs\//.test(a) ||
     /(?:^|\/)readme[^/]*\.md$/i.test(a) ||
@@ -244,7 +246,7 @@ function acharRequisitos(raiz, arquivos, informado) {
     return relativo;
   }
   return (
-    ['.agents/context/02-requisitos.md'].find((a) =>
+    ['.agents/context/02-requisitos.md', '.claude/project_context/02-requisitos.md'].find((a) =>
       existsSync(path.join(raiz, a)),
     ) ?? arquivos.find((a) => /(?:^|\/)[^/]*(?:requisitos|requirements)\.md$/i.test(a))
   );
@@ -331,6 +333,9 @@ function analisar(raiz, arquivos, requisitosInformado) {
     for (const m of conteudo.matchAll(ID_REQUISITO)) {
       const id = normalizarId(m[1], m[2]);
       if (documento === requisitos) {
+        // Exemplo do guia de preenchimento (citação) e modelo ainda vazio não definem requisito.
+        const daLinha = conteudo.slice(conteudo.lastIndexOf('\n', m.index) + 1).split('\n', 1)[0];
+        if (/^\s*>|\[PREENCHER/.test(daLinha)) continue;
         if (!definidos.has(id)) definidos.set(id, m[0]);
       } else {
         cobertos.add(id);

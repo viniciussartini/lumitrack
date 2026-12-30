@@ -40,17 +40,50 @@ Passos imediatos conforme o tipo de incidente:
 
 ### 2.1 Incidente: Credencial comprometida (senha, token, chave)
 
-1. **Imediato:**
-   - Se token de sessão (`auth_tokens`): marcar como revogado via UPDATE com `revokedAt = NOW()` — não deleta, deixa o histórico para auditoria (Art. 48).
-   - Se senha: forçar reset via `password_resets.createdAt = NOW()` (usuário recebe e-mail do link); invalidar qualquer sessão anterior do usuário via bulk UPDATE de `auth_tokens`.
+A ordem é esta:
 
-2. **Curto prazo (1-48h):**
-   - Rotacionar chave de segredo (se aplicável — ex.: JWT_SECRET, chaves de cifra CPF/CNPJ/MFA). Complexo: implica reissuing de JWTs/reencrypting de dados já persistidos. Considerar parar o serviço durante a rotação.
-   - Se chave de SMTP: resetar credencial no provedor, atualizar `SMTP_PASS` no `.env` de produção.
+1. **Revogar ou trocar** o segredo. Enquanto isso não acontece, ele continua valendo, com ou sem o histórico limpo.
+2. **Encerrar as sessões** que ele possa ter aberto.
+3. **Só então limpar o histórico**, se o segredo foi commitado. Reescrever o histórico não recolhe o que já foi clonado, copiado ou guardado em cache, e o repositório é público: trate o segredo como lido. Depois do `git filter-repo` e do push forçado, peça ao suporte do GitHub para descartar as cópias em cache.
 
-3. **Comunicação:**
-   - Notificar DPO internamente.
-   - Se for uma chave de infraestrutura (não token de usuário específico), revisar se há titulares afetados (ex.: se foi a chave de cifra CPF/CNPJ, **todos** os CPFs técnicamente ficaram expostos — escalada para Crítico).
+**Sessões.** A web se renova pelo `refresh_tokens`, então revogar só o `auth_tokens` não encerra nada. Para uma conta, use as duas linhas; para todas, tire o filtro de `userId`:
+
+```sql
+UPDATE auth_tokens SET "revokedAt" = now() WHERE "userId" = '<id>' AND "revokedAt" IS NULL;
+UPDATE refresh_tokens SET "revokedAt" = now() WHERE "userId" = '<id>' AND "revokedAt" IS NULL;
+```
+
+**Senha de conta.** Encerre as sessões e peça ao titular que use "Esqueci minha senha", que também encerra as sessões. Nada no banco dispara esse e-mail, e o envio depende de um provedor configurado. As contas de demonstração não redefinem senha: rode o seed da demo de novo, que as apaga e recria.
+
+**Comunicação.** Notifique o DPO. Se o segredo for de infraestrutura, veja se há titulares afetados: a chave de cifra de CPF/CNPJ exposta junto com o banco expõe **todos** os documentos, e o incidente passa a Crítico.
+
+#### Inventário de segredos
+
+Só o responsável pelo projeto acessa todos. A data da última troca de cada um fica no cofre de senhas dele, fora do repositório.
+
+| Segredo | Onde fica | Troca | O que a troca derruba |
+| --- | --- | --- | --- |
+| `JWT_SECRET` | `backend/.env` | 12 meses | Tokens de acesso. A web se renova sozinha; o mobile precisa de novo login |
+| `CPF_CNPJ_ENCRYPTION_KEY`, `CPF_CNPJ_BLIND_INDEX_KEY`, `MFA_SECRET_ENCRYPTION_KEY`, `ADDRESS_ENCRYPTION_KEY`, `METER_CREDENTIAL_ENCRYPTION_KEY` | `backend/.env` | Só em vazamento | Tudo o que foi cifrado fica ilegível |
+| `POSTGRES_PASSWORD` | `deploy/.env` | 12 meses | Nada em execução; só a migração a usa |
+| `LUMITRACK_APP_PASSWORD` | `deploy/.env` e a `DATABASE_URL` em `backend/.env` | 12 meses | Reinício do backend |
+| `SMTP_PASS` | `backend/.env` e painel do provedor | 12 meses | Envio de e-mail até atualizar |
+| `SIMULATOR_API_TOKEN` | `.env` do simulador | 12 meses | As sessões abertas no painel |
+| `BROKER_USERNAME`, `BROKER_PASSWORD` | `.env` do simulador; cópia cifrada em cada medidor da demo | 12 meses | A ingestão para até o seed da demo rodar de novo |
+| Chave privada do backup (`age`) | Fora do servidor | Só em vazamento | Os dumps antigos continuam abríveis por ela |
+| Chaves SSH de acesso ao servidor | Máquina de quem administra | 12 meses ou ao trocar de máquina | Acesso até instalar a nova |
+| `TERMOS_PRIVADOS` | Segredo do GitHub Actions | Quando a lista mudar | Nada; é uma lista de nomes, não uma credencial |
+
+#### Como trocar
+
+Os comandos rodam na raiz do repositório no servidor. `dc` abrevia `docker compose --env-file deploy/.env`.
+
+- **`JWT_SECRET`, `SMTP_PASS`, `SIMULATOR_API_TOKEN`:** edite o `.env` e rode `dc up -d`, que recria o que mudou. Recriar o `simulator` encerra as sessões do painel, que passa a pedir o token novo.
+- **`LUMITRACK_APP_PASSWORD`:** troque em `deploy/.env` e na `DATABASE_URL`, rode `dc up -d postgres`, depois `dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/10-create-app-role.sql'` e por fim `dc up -d backend`.
+- **`POSTGRES_PASSWORD`:** `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, comando `\password`, e atualize `deploy/.env`. Editar só o arquivo não muda a senha de um volume que já existe.
+- **Broker:** troque no `.env` do simulador e em `SIMULATOR_BROKER_USERNAME`/`SIMULATOR_BROKER_PASSWORD`, rode `dc up -d simulator`, `dc exec --user root backend tsx prisma/seed-demo.ts` e `dc restart backend`.
+- **Chaves de cifra:** não há script de recifragem. Como os dados são sintéticos (ADR-0014), recrie o banco: gere um dump com `deploy/backup-postgres.sh`, que preserva o `audit_logs` para a apuração, troque as chaves, apague **só** o volume do Postgres (`docker volume ls`; `down -v` levaria junto os do Caddy e do monitor) e refaça o passo 7 do `DEPLOY.md`.
+- **Chave do backup:** gere um par novo, troque `BACKUP_ENCRYPTION_PUBLIC_KEY`, rode um backup e apague os dumps antigos.
 
 ### 2.2 Incidente: Acesso não-autorizado a dados (account takeover, bug de autorização)
 
@@ -93,23 +126,23 @@ Use os mecanismos já existentes no sistema para reconstruir o que aconteceu:
 ```sql
 -- Exemplo: todos os acessos de um IP suspeito nos últimos 7 dias
 SELECT * FROM audit_logs
-WHERE created_at > NOW() - INTERVAL '7 days'
-  AND ip_address = '203.0.113.45'
-ORDER BY created_at DESC;
+WHERE "createdAt" > now() - INTERVAL '7 days'
+  AND "ipAddress" = '203.0.113.45'
+ORDER BY "createdAt" DESC;
 
 -- Exemplo: todas as tentativas de login falhadas de um usuário
 SELECT * FROM audit_logs
-WHERE user_id = 'user-xyz'
+WHERE "userId" = 'user-xyz'
   AND action = 'LOGIN'
   AND outcome = 'FAILURE'
-ORDER BY created_at DESC;
+ORDER BY "createdAt" DESC;
 
 -- Exemplo: acessos negados em um endpoint (potencial bug de autorização)
-SELECT action, resource_type, resource_id, COUNT(*) as count
+SELECT action, "resourceType", "resourceId", count(*) AS total
 FROM audit_logs
 WHERE action = 'ACCESS_DENIED'
-  AND created_at > NOW() - INTERVAL '1 hour'
-GROUP BY action, resource_type, resource_id;
+  AND "createdAt" > now() - INTERVAL '1 hour'
+GROUP BY action, "resourceType", "resourceId";
 ```
 
 ### 3.2 Exportar dados do titular afetado (DSAR — Subject Access Request)
@@ -119,10 +152,11 @@ Se há suspeita de exposição de dados de um usuário específico:
 ```bash
 # Endpoint: GET /api/users/me/data-export?format=json
 # (autenticado como o titular)
-# Retorna: identificação, properties, consumo completo, audit log do titular
+# Retorna: identificação, cadastro, configurações, relatórios, sessões e
+# audit log do titular
 ```
 
-O export em JSON traz **todos os `ConsumptionRecord`** do titular (sem paginação), ideal para conferir se houve acesso não-autorizado a dados de consumo durante o período do incidente.
+O export em JSON não traz as leituras de consumo. Para elas, consulte o banco pelos medidores do titular.
 
 ### 3.3 Determinar "risco relevante"
 

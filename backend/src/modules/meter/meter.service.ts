@@ -1,4 +1,4 @@
-import { TargetType } from "@/generated/prisma/client.js"
+import type { TargetType } from "@/generated/prisma/client.js"
 import {
     createMeterSchema,
     updateMeterSchema,
@@ -16,13 +16,19 @@ import type { AreaRepository } from "@/modules/area/area.repository.js"
 import type { DeviceRepository } from "@/modules/device/device.repository.js"
 import {
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationError,
+    HiddenResourceError,
 } from "@/shared/errors/AppError.js"
+import { TARGET_NOT_FOUND_MESSAGE } from "@/shared/targetResolution.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { checkOutboundHost } from "@/shared/security/outboundHost.js"
+import {
+    mayUseSimulator,
+    pointsToSimulator,
+    SIMULATOR_REFUSED_MESSAGE,
+} from "@/shared/security/simulatorHost.js"
 import { env } from "@/config/env.js"
 
 /**
@@ -103,7 +109,7 @@ export class MeterService {
         if (!targetId) throw new NotFoundError("Medidor sem alvo válido")
 
         const ownerId = await this.resolveTargetOwnerId(meter.targetType, targetId)
-        if (ownerId !== userId) throw new ForbiddenError("Acesso negado")
+        if (ownerId !== userId) throw new HiddenResourceError("Medidor não encontrado")
     }
 
     // Proteção SSRF (OWASP A01): só os protocolos de rede (MQTT,
@@ -116,12 +122,26 @@ export class MeterService {
     private async assertOutboundHostAllowed(
         input: CreateMeterInput | UpdateMeterInput,
     ): Promise<void> {
-        if (input.host === undefined || input.port === undefined) return
+        // Quem decide é o host: há protocolo de rede em que a porta é opcional.
+        if (input.host === undefined) return
 
-        const result = await checkOutboundHost(input.host, input.port, env.IOT_ALLOWED_HOSTS)
+        const result = await checkOutboundHost(
+            input.host,
+            input.port ?? null,
+            env.IOT_ALLOWED_HOSTS,
+        )
         if (!result.allowed) {
             throw new ValidationError(result.reason ?? "Destino de conexão não permitido")
         }
+    }
+
+    // Só conta de demonstração liga medidor ao simulador.
+    private async assertSimulatorAllowed(
+        host: string | null | undefined,
+        isDemo: boolean,
+    ): Promise<void> {
+        if (!host || mayUseSimulator(isDemo)) return
+        if (await pointsToSimulator(host)) throw new ValidationError(SIMULATOR_REFUSED_MESSAGE)
     }
 
     /**
@@ -130,17 +150,21 @@ export class MeterService {
      *
      * @param userId - Id do usuário autenticado (deve ser dono do alvo).
      * @param input - Corpo bruto da requisição, validado aqui.
+     * @param isDemo - Conta de demonstração, a única que usa o simulador.
      * @returns O medidor criado.
      */
-    async create(userId: string, input: unknown): Promise<MeterResponse> {
+    async create(userId: string, input: unknown, isDemo = false): Promise<MeterResponse> {
         const data = parseOrThrow(createMeterSchema, input)
 
+        await this.assertSimulatorAllowed(data.host, isDemo)
         await this.assertOutboundHostAllowed(data)
 
         const targetId = this.extractTargetId(data)
         const ownerId = await this.resolveTargetOwnerId(data.targetType, targetId)
 
-        if (ownerId !== userId) throw new ForbiddenError("Acesso negado")
+        if (ownerId !== userId) {
+            throw new HiddenResourceError(TARGET_NOT_FOUND_MESSAGE[data.targetType])
+        }
 
         const existing = await this.meterRepository.findByTarget(data.targetType, targetId)
         if (existing) throw new ConflictError("Este alvo já possui um medidor vinculado")
@@ -172,7 +196,9 @@ export class MeterService {
         const data = parseOrThrow(byTargetQuerySchema, query)
 
         const ownerId = await this.resolveTargetOwnerId(data.targetType, data.targetId)
-        if (ownerId !== userId) throw new ForbiddenError("Acesso negado")
+        if (ownerId !== userId) {
+            throw new HiddenResourceError(TARGET_NOT_FOUND_MESSAGE[data.targetType])
+        }
 
         const meter = await this.meterRepository.findByTarget(data.targetType, data.targetId)
         if (!meter) throw new NotFoundError("Medidor não encontrado para este alvo")
@@ -202,13 +228,21 @@ export class MeterService {
      * @param id - Id do medidor a atualizar.
      * @param userId - Id do usuário autenticado (deve ser dono do alvo do medidor).
      * @param input - Corpo bruto da requisição, validado aqui.
+     * @param isDemo - Conta de demonstração, a única que usa o simulador.
      * @returns O medidor atualizado.
      */
-    async update(id: string, userId: string, input: unknown): Promise<MeterResponse> {
+    async update(
+        id: string,
+        userId: string,
+        input: unknown,
+        isDemo = false,
+    ): Promise<MeterResponse> {
         await this.findById(id, userId)
 
         const data = parseOrThrow(updateMeterSchema, input)
 
+        // Todo protocolo de rede envia o host na edição, mesmo sem trocá-lo.
+        await this.assertSimulatorAllowed(data.host, isDemo)
         await this.assertOutboundHostAllowed(data)
 
         return this.meterRepository.update(id, data)

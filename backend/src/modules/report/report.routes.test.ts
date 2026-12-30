@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest"
 import request from "supertest"
 import { createApp } from "@/app.js"
-import { MAX_MANUAL_REPORTS_PER_USER } from "@/modules/report/report.service.js"
+import {
+    MAX_DEMO_MANUAL_REPORTS,
+    MAX_MANUAL_REPORTS_PER_USER,
+} from "@/modules/report/report.service.js"
+import { DEMO_RESIDENTIAL_EMAIL } from "@/shared/config/demoAccounts.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
 import { waitFor } from "@/shared/test/waitFor.js"
@@ -361,7 +365,7 @@ describe("POST /api/reports", () => {
         expect(JSON.stringify(entry.metadata)).not.toContain("Consumo total")
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupProperty(validUser)
         const { token: tokenB } = await registerAndLogin(anotherUser)
 
@@ -370,7 +374,7 @@ describe("POST /api/reports", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send(monthly(propertyId, "PDF"))
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
         expect(await prismaHttpTest.report.count()).toBe(0)
     })
 
@@ -656,5 +660,78 @@ describe("teto de relatórios guardados", () => {
             .send(monthly(second.propertyId, "CSV"))
 
         expect(response.status).toBe(201)
+    })
+})
+
+describe("conta de demonstração", () => {
+    // O cadastro e a escrita passam por uma conta comum; depois o e-mail vira o
+    // da demonstração, e o novo login emite o token que a identifica como tal.
+    async function setupDemo() {
+        const { propertyId } = await setupProperty()
+        const owner = await prismaHttpTest.user.update({
+            where: { email: validUser.email },
+            data: { email: DEMO_RESIDENTIAL_EMAIL },
+        })
+        const login = await request(app).post("/api/auth/login").send({
+            email: DEMO_RESIDENTIAL_EMAIL,
+            password: validUser.password,
+            channel: "MOBILE",
+        })
+        return { token: login.body.data.token as string, userId: owner.id, propertyId }
+    }
+
+    async function seedHistory(userId: string, propertyId: string, total: number) {
+        await prismaHttpTest.report.createMany({
+            data: Array.from({ length: total }, (_, i) => ({
+                userId,
+                targetType: "PROPERTY" as const,
+                targetId: propertyId,
+                type: "MONTHLY" as const,
+                format: "CSV" as const,
+                origin: "MANUAL" as const,
+                periodStart: new Date("2026-06-01T03:00:00.000Z"),
+                periodEnd: new Date("2026-07-01T03:00:00.000Z"),
+                fileName: `r-${i}.csv`,
+                content: new Uint8Array([1]),
+                sizeBytes: 1,
+                createdAt: new Date(Date.UTC(2026, 6, 1, 0, i)),
+            })),
+        })
+    }
+
+    it("não exclui relatório", async () => {
+        const { token, userId, propertyId } = await setupDemo()
+        await seedHistory(userId, propertyId, 1)
+        const report = await prismaHttpTest.report.findFirstOrThrow({ where: { userId } })
+
+        const response = await request(app)
+            .delete(`/api/reports/${report.id}`)
+            .set("Authorization", `Bearer ${token}`)
+
+        expect(response.status).toBe(403)
+        expect(await prismaHttpTest.report.count()).toBe(1)
+    })
+
+    it("guarda só os relatórios manuais mais recentes, descartando os antigos ao emitir", async () => {
+        const { token, userId, propertyId } = await setupDemo()
+        await seedHistory(userId, propertyId, MAX_DEMO_MANUAL_REPORTS + 2)
+
+        const response = await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "CSV"))
+
+        expect(response.status).toBe(201)
+        const kept = await prismaHttpTest.report.findMany({
+            where: { userId },
+            select: { id: true, fileName: true },
+        })
+        const names = kept.map((report) => report.fileName)
+        expect(kept).toHaveLength(MAX_DEMO_MANUAL_REPORTS)
+        expect(kept.map((report) => report.id)).toContain(response.body.data.id)
+        expect(names).not.toContain("r-0.csv")
+        expect(names).not.toContain("r-2.csv")
+        expect(names).toContain("r-3.csv")
+        expect(names).toContain(`r-${MAX_DEMO_MANUAL_REPORTS + 1}.csv`)
     })
 })

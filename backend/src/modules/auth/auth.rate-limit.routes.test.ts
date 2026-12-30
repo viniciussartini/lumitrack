@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
 import request from "supertest"
 import { createApp } from "@/app.js"
-import { createAuthRateLimiter } from "@/shared/middlewares/rateLimiter.js"
+import { createAuthIpRateLimiter, createAuthRateLimiter } from "@/shared/middlewares/rateLimiter.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
 
@@ -125,5 +125,24 @@ describe("Rate limiting — endpoints de autenticação", () => {
             const res = await request(app).get(`/api/users/${userId}`)
             expect(res.status).toBe(401)
         }
+    })
+})
+
+describe("Rate limiting — teto por IP nas rotas de autenticação", () => {
+    it("bloqueia o IP que troca de e-mail a cada tentativa", async () => {
+        const limited = createApp({
+            prismaClient: prismaHttpTest,
+            authIpRateLimiter: createAuthIpRateLimiter({ limit: 3, skip: () => false }),
+        })
+        const attempt = (n: number) =>
+            request(limited)
+                .post("/api/auth/login")
+                .send({ email: `alvo-${n}@example.com`, password: "Senha@123", channel: "WEB" })
+
+        for (let i = 0; i < 3; i++) {
+            expect((await attempt(i)).status).toBe(401)
+        }
+
+        expect((await attempt(3)).status).toBe(429)
     })
 })

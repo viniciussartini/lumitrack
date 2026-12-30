@@ -3,6 +3,7 @@
 - **Data:** 2026-10-13
 - **Status:** aceita
 - **Branch/Issue relacionada:** `perf/535-meter-readings-medida` (#535); achado A-02 de `2026-10-10-desempenho-audit.md`.
+- **Relação com outras ADRs:** pela ADR-0036, deixou de valer a retenção menor no staging; o restante continua.
 
 ## Contexto
 

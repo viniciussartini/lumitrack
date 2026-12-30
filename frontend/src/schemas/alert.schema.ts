@@ -37,6 +37,8 @@ export const alertFormSchema = z.object({
         z.number().min(0, "Não pode ser negativo").max(100, "Não pode ultrapassar 100"),
     ),
 
+    side: z.enum(["both", "above"]).default("both"),
+
     enabled: z.boolean().default(true),
 })
 

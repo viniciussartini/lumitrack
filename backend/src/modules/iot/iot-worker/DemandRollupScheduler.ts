@@ -29,10 +29,10 @@ import { classifyPost } from "@/shared/tariff/tariffPost.js"
 import { getNationalHolidays } from "@/shared/time/holidays.js"
 import { toSaoPauloLocal, fromSaoPauloLocal } from "@/shared/time/localTime.js"
 import { logger } from "@/shared/logger/logger.js"
+import { MINUTE_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "DemandRollupScheduler" })
 
-const MINUTE_MS = 60 * 1000
 const WINDOW_SIZE_MINUTES = 15
 // Folga entre o minuto cheio e o disparo deste scheduler — dá tempo do
 // MinuteRollupScheduler (que dispara exatamente no :00) terminar o flush.
@@ -44,6 +44,7 @@ const LOOKBACK_MINUTES = 3
 export class DemandRollupScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
+    private running = false
 
     constructor(
         private readonly meterReadingRepository: MeterReadingRepository,
@@ -65,7 +66,7 @@ export class DemandRollupScheduler {
             void this.tick()
             this.flushTimer = setInterval(() => {
                 void this.tick()
-            }, 60_000)
+            }, MINUTE_MS)
         }, delay)
     }
 
@@ -93,9 +94,14 @@ export class DemandRollupScheduler {
      * (`unhandledRejection`). Uma falha de banco no meio do tick é registrada
      * e o minuto seguinte tenta de novo.
      *
+     * Um ciclo que começa antes de o anterior terminar é ignorado, para não
+     * acumular consultas quando o banco está lento.
+     *
      * @param now - Instante de referência (injetável para teste).
      */
     async tick(now: Date = new Date()): Promise<void> {
+        if (this.running) return
+        this.running = true
         try {
             await this.processMinute(now)
         } catch (err) {
@@ -103,6 +109,8 @@ export class DemandRollupScheduler {
                 { err },
                 "Falha ao executar o tick do rollup de demanda — tenta de novo no próximo minuto",
             )
+        } finally {
+            this.running = false
         }
     }
 

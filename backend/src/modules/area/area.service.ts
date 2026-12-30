@@ -1,7 +1,7 @@
 import { createAreaSchema, updateAreaSchema } from "@/modules/area/area.schema.js"
 import type { AreaRepository, AreaResponse } from "@/modules/area/area.repository.js"
 import type { PropertyRepository } from "@/modules/property/property.repository.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { NotFoundError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 
@@ -25,7 +25,7 @@ export class AreaService {
         }
 
         if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Propriedade não encontrada")
         }
     }
 

@@ -13,7 +13,7 @@ import type {
     TariffSubgroup,
     ContractingEnvironment,
 } from "@/generated/prisma/client.js"
-import { NotFoundError, ForbiddenError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 
@@ -293,7 +293,7 @@ export class PropertyService {
         }
 
         if (property.userId !== requestingUserId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Propriedade não encontrada")
         }
 
         return property

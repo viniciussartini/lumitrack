@@ -5,6 +5,8 @@ import { prisma, getPoolStats } from "@/shared/database/prisma.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import { MinuteRollupScheduler } from "@/modules/iot/iot-worker/MinuteRollupScheduler.js"
+import { evaluateIngestionHealth } from "@/modules/iot/ingestionHealth.js"
+import { removeDeletedMeters } from "@/modules/iot/removeDeletedMeters.js"
 import { DemandRollupScheduler } from "@/modules/iot/iot-worker/DemandRollupScheduler.js"
 import { DemandAlertScheduler } from "@/modules/iot/iot-worker/DemandAlertScheduler.js"
 import { DemandAlertRepository } from "@/modules/demand-alert/demand-alert.repository.js"
@@ -29,7 +31,7 @@ import { GoalRepository } from "@/modules/goal/goal.repository.js"
 import { ReportScheduleRepository } from "@/modules/report-schedule/report-schedule.repository.js"
 import { ReportScheduleRunner } from "@/modules/report-schedule/ReportScheduleRunner.js"
 import { ReportScheduleScheduler } from "@/modules/report-schedule/ReportScheduleScheduler.js"
-import { sendScheduledReportEmail } from "@/modules/auth/email.service.js"
+import { sendScheduledReportEmail } from "@/shared/email/scheduledReportEmail.js"
 import { AuditService } from "@/shared/audit/audit.service.js"
 import { RetentionService } from "@/shared/retention/retention.service.js"
 import { RetentionPurgeScheduler } from "@/shared/retention/RetentionPurgeScheduler.js"
@@ -153,6 +155,7 @@ const retentionService = new RetentionService(
     {
         authToken: env.DATA_RETENTION_AUTH_TOKEN_DAYS,
         passwordReset: env.DATA_RETENTION_PASSWORD_RESET_DAYS,
+        emailChange: env.DATA_RETENTION_EMAIL_CHANGE_DAYS,
         auditLog: env.DATA_RETENTION_AUDIT_LOG_DAYS,
         refreshToken: env.DATA_RETENTION_REFRESH_TOKEN_DAYS,
         meterReading: env.DATA_RETENTION_METER_READING_DAYS,
@@ -197,7 +200,28 @@ reportScheduleScheduler.start()
  * processor e userEventHub atravessam a fronteira server→app: a rota SSE
  * (/api/iot/stream) só é montada quando ambos estão presentes.
  */
-const app = createApp({ processor, userEventHub, alertEvaluator, notificationStore })
+const app = createApp({
+    processor,
+    userEventHub,
+    alertEvaluator,
+    notificationStore,
+    ingestionHealth: () =>
+        evaluateIngestionHealth({
+            now: new Date(),
+            monitoringSince: manager.monitoringSince,
+            lastPersistedAt: scheduler.lastPersistedAt,
+            monitoredMeters: manager.monitoredCount(),
+            staleAfterSeconds: env.INGESTION_STALE_AFTER_SECONDS,
+        }),
+    onRecordDeleted: () => {
+        void removeDeletedMeters({ manager, processor, meterRepository, alertEvaluator }).catch(
+            (err: unknown) => {
+                // Sobra para a próxima exclusão ou reinício.
+                logger.error({ err }, "Falha ao encerrar medidores excluídos")
+            },
+        )
+    },
+})
 
 // Os logs de subida usam o endereço que o servidor abriu e um rótulo fixo por ambiente, sem
 // repassar ao log nenhum valor lido das variáveis de ambiente.
@@ -269,14 +293,13 @@ async function restoreIoTConnections(): Promise<void> {
 
         logger.info(`[Boot] Restaurando ${configs.length} conexão(ões) IoT...`)
 
-        const results = await Promise.allSettled(configs.map((config) => manager.start(config)))
+        // start() não rejeita: o que falhou fica em nova tentativa no manager.
+        await Promise.all(configs.map((config) => manager.start(config)))
 
-        const succeeded = results.filter((r) => r.status === "fulfilled").length
-        const failed = results.filter((r) => r.status === "rejected").length
         const skipped = skippedMeterIds.length
 
         logger.info(
-            `[Boot] Conexões restauradas: ${succeeded} ok, ${failed} falha(s)${skipped > 0 ? `, ${skipped} descartada(s) por credencial indecifrável` : ""}.`,
+            `[Boot] Conexões restauradas: ${manager.activeCount()} de ${configs.length}${skipped > 0 ? `, ${skipped} descartada(s) por credencial indecifrável` : ""}.`,
         )
     } catch (err) {
         // Falha na restauração não deve impedir o servidor de responder —

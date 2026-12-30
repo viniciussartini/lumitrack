@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { ReportController } from "@/modules/report/report.controller.js"
 import { ReportRepository } from "@/modules/report/report.repository.js"
 import { ReportService } from "@/modules/report/report.service.js"
@@ -13,6 +13,7 @@ import { DistributorRepository } from "@/modules/distributor/distributor.reposit
 import { AlertTriggerEventRepository } from "@/modules/alert/alert-trigger-event.repository.js"
 import { MeterDemandRollupRepository } from "@/modules/meter/meter-demand-rollup.repository.js"
 import { MeterQualityRepository } from "@/modules/meter/meter-quality.repository.js"
+import { blockDemoWrite } from "@/shared/middlewares/blockDemoWrite.js"
 import type { AuditService } from "@/shared/audit/audit.service.js"
 
 /**
@@ -51,7 +52,9 @@ export function reportRoutes(
 
     router.get("/", authenticate, (req, res, next) => controller.list(req, res, next))
     router.post("/", authenticate, (req, res, next) => controller.generate(req, res, next))
-    router.delete("/:id", authenticate, (req, res, next) => controller.remove(req, res, next))
+    router.delete("/:id", authenticate, blockDemoWrite, (req, res, next) =>
+        controller.remove(req, res, next),
+    )
     router.get("/:id/download", authenticate, (req, res, next) =>
         controller.download(req, res, next),
     )

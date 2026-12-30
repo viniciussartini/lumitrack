@@ -176,7 +176,7 @@ describe("POST /api/demand-alerts", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao vincular medidor de outro usuário", async () => {
+    it("deve retornar 404 ao vincular medidor de outro usuário", async () => {
         const { meterId } = await setupUserWithGroupAMeter(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -185,7 +185,7 @@ describe("POST /api/demand-alerts", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ ...validDemandAlertBody, meterId })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para medidor de propriedade Grupo B", async () => {
@@ -303,7 +303,7 @@ describe("GET /api/demand-alerts/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao acessar alerta de outro usuário", async () => {
+    it("deve retornar 404 ao acessar alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithGroupAMeter(validUser)
         const alert = await createDemandAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -312,7 +312,7 @@ describe("GET /api/demand-alerts/:id", () => {
             .get(`/api/demand-alerts/${alert.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })
 
@@ -346,7 +346,7 @@ describe("PUT /api/demand-alerts/:id", () => {
         expect(response.status).toBe(404)
     })
 
-    it("deve retornar 403 ao atualizar alerta de outro usuário", async () => {
+    it("deve retornar 404 ao atualizar alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithGroupAMeter(validUser)
         const alert = await createDemandAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -356,7 +356,7 @@ describe("PUT /api/demand-alerts/:id", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ name: "Tentativa" })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 422 para dados inválidos", async () => {
@@ -414,7 +414,7 @@ describe("PATCH /api/demand-alerts/:id/enabled", () => {
         expect(response.status).toBe(422)
     })
 
-    it("deve retornar 403 para alerta de outro usuário", async () => {
+    it("deve retornar 404 para alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithGroupAMeter(validUser)
         const alert = await createDemandAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -424,7 +424,7 @@ describe("PATCH /api/demand-alerts/:id/enabled", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ enabled: false })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 })
 
@@ -448,7 +448,7 @@ describe("DELETE /api/demand-alerts/:id", () => {
         expect(getResponse.status).toBe(404)
     })
 
-    it("deve retornar 403 ao deletar alerta de outro usuário", async () => {
+    it("deve retornar 404 ao deletar alerta de outro usuário", async () => {
         const { token: tokenA, meterId } = await setupUserWithGroupAMeter(validUser)
         const alert = await createDemandAlert(tokenA, meterId)
         const tokenB = await registerAndLogin(anotherUser)
@@ -456,7 +456,7 @@ describe("DELETE /api/demand-alerts/:id", () => {
         const response = await request(app)
             .delete(`/api/demand-alerts/${alert.id}`)
             .set("Authorization", `Bearer ${tokenB}`)
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("deve retornar 404 para ID inexistente", async () => {

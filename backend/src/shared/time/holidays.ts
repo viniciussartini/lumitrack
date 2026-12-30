@@ -8,10 +8,10 @@
 // comparação com uma leitura é sempre feita pela data local já convertida
 // (ver tariffPost.ts), nunca pelo instante bruto em UTC.
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000
+import { DAY_MS } from "@/shared/time/durations.js"
 
 function addDays(date: Date, days: number): Date {
-    return new Date(date.getTime() + days * MS_PER_DAY)
+    return new Date(date.getTime() + days * DAY_MS)
 }
 
 /**

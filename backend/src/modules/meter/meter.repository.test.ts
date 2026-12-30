@@ -6,6 +6,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { decryptMeterCredential } from "@/shared/crypto/meterCredentialEncryption.js"
+import { DEMO_RESIDENTIAL_EMAIL } from "@/shared/config/demoAccounts.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
 
@@ -477,4 +478,47 @@ describe("MeterRepository.findByIdWithTarget / findManyByIdsWithTarget — propr
             }
         }
     })
+})
+
+describe("MeterRepository — dono do medidor na configuração de conexão", () => {
+    it.each(["PROPERTY", "AREA", "DEVICE"] as const)(
+        "marca a conta de demonstração quando o alvo é %s",
+        async (targetType) => {
+            const { user, property } = await setupUserAndProperty()
+            const area = await prismaTest.area.create({
+                data: { propertyId: property.id, name: "Sala" },
+            })
+            const device = await prismaTest.device.create({
+                data: { areaId: area.id, name: "Forno" },
+            })
+            const target = {
+                PROPERTY: { propertyId: property.id },
+                AREA: { areaId: area.id },
+                DEVICE: { deviceId: device.id },
+            }[targetType]
+            const meter = await prismaTest.meter.create({
+                data: {
+                    name: "Medidor",
+                    targetType,
+                    ...target,
+                    protocol: "MQTT",
+                    host: "localhost",
+                    port: 1883,
+                    topic: "t",
+                },
+            })
+
+            const common = await meterRepository.findConnectionConfigById(meter.id)
+            await prismaTest.user.update({
+                where: { id: user.id },
+                data: { email: DEMO_RESIDENTIAL_EMAIL },
+            })
+            const demo = await meterRepository.findConnectionConfigById(meter.id)
+            const { configs } = await meterRepository.findAllConnectionConfigs()
+
+            expect(common?.demoAccount).toBe(false)
+            expect(demo?.demoAccount).toBe(true)
+            expect(configs.map((config) => config.demoAccount)).toEqual([true])
+        },
+    )
 })

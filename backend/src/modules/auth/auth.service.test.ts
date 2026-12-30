@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
+import bcrypt from "bcryptjs"
+import jwt from "jsonwebtoken"
+import { env } from "@/config/env.js"
 import { AuthService } from "@/modules/auth/auth.service.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
+import { UserService } from "@/modules/user/user.service.js"
 import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
@@ -1305,5 +1309,53 @@ describe("AuthService", () => {
             expect(auth.deviceLabel).toBeNull()
             expect(refresh.origin).toBeNull()
         })
+    })
+})
+
+describe("AuthService — resposta não revela se a conta existe", () => {
+    it("compara a senha contra um hash mesmo sem conta para o e-mail", async () => {
+        const compare = vi.spyOn(bcrypt, "compare")
+
+        await expect(
+            authService.login({ email: "fantasma@example.com", password: "x", channel: "WEB" }),
+        ).rejects.toThrow(UnauthorizedError)
+
+        expect(compare).toHaveBeenCalledOnce()
+        compare.mockRestore()
+    })
+
+    it("forgotPassword não espera o envio do e-mail", async () => {
+        await new UserService(userRepository).createUser(validUser)
+        const neverSends = vi.fn(() => new Promise<void>(() => {}))
+        const service = new AuthService(authRepository, neverSends)
+
+        await service.forgotPassword({ email: validUser.email })
+
+        expect(neverSends).toHaveBeenCalledOnce()
+    })
+
+    it("forgotPassword não falha quando o envio do e-mail falha", async () => {
+        await new UserService(userRepository).createUser(validUser)
+        const fails = vi.fn().mockRejectedValue(new Error("smtp fora"))
+        const service = new AuthService(authRepository, fails)
+
+        await expect(service.forgotPassword({ email: validUser.email })).resolves.toBeUndefined()
+    })
+})
+
+describe("AuthService — token intermediário do MFA", () => {
+    it("recusa um mfaToken assinado sem emissor e audiência", async () => {
+        const forged = jwt.sign(
+            { purpose: "mfa-pending", userId: "qualquer", channel: "WEB" },
+            env.JWT_SECRET,
+        )
+        const findUser = vi.spyOn(authRepository, "findUserByIdWithPassword")
+
+        await expect(
+            authService.completeMfaLogin({ mfaToken: forged, code: "000000" }),
+        ).rejects.toThrow("Sessão de MFA inválida ou expirada")
+
+        expect(findUser).not.toHaveBeenCalled()
+        findUser.mockRestore()
     })
 })

@@ -50,6 +50,41 @@ export interface ElectricalSample {
     thdCurrentPhaseC: number
 }
 
+export interface FixedRule {
+    type: "fixed"
+    days: number[]
+    start: string
+    end: string
+}
+
+export interface RandomRule {
+    type: "random"
+    days: number[]
+    start: string
+    end: string
+    count: number
+    minMinutes: number
+    maxMinutes: number
+}
+
+export type ScheduleRule = FixedRule | RandomRule
+
+export type Schedule = { mode: "always" } | { mode: "scheduled"; rules: ScheduleRule[] }
+
+/** Período com a carga ligada, do instante inicial ao final. */
+export type Activation = [start: number, end: number]
+
+export interface DayPlan {
+    date: string
+    rules: Record<string, Activation[]>
+    carried: Activation[]
+}
+
+export interface Aggregate {
+    baseLoadW: number
+    sourceIds: string[]
+}
+
 export interface VirtualDevice {
     id: string
     networkId: string
@@ -58,6 +93,10 @@ export interface VirtualDevice {
     poweredOn: boolean
     params: DeviceParams
     anomaly: AnomalyState
+    schedule: Schedule
+    dayPlans: DayPlan[]
+    manualUntil: number | null
+    aggregate: Aggregate | null
     lastSample: ElectricalSample | null
     lastPublishedAt: number | null
     publishCount: number
@@ -75,9 +114,8 @@ export interface BrokerInfo {
     port: number
 }
 
-export const DEVICE_PROFILES: DeviceProfile[] = [
-    "RESIDENTIAL_STEADY",
-    "COMMERCIAL_HVAC",
-    "INDUSTRIAL_MOTOR",
-    "CUSTOM",
-]
+/** Sessão do painel neste navegador. */
+export interface Session {
+    /** Instante em que vence, em milissegundos. */
+    expiresAt: number
+}

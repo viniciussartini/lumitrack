@@ -252,7 +252,7 @@ export class AuthController {
                 throw new UnauthorizedError("Token CSRF de refresh inválido")
             }
 
-            const { token, refreshToken, channel, userId } = await this.authService.refresh(
+            const { token, refreshToken, channel } = await this.authService.refresh(
                 rawRefreshToken,
                 async (affectedUserId, kind) => {
                     await this.auditService.record({
@@ -267,16 +267,6 @@ export class AuthController {
                 },
                 getRequestContext(req),
             )
-
-            await this.auditService.record({
-                userId,
-                action: "LOGIN",
-                outcome: "SUCCESS",
-                resourceType: "User",
-                resourceId: userId,
-                metadata: { channel, refreshed: true },
-                ...getRequestContext(req),
-            })
 
             this.respondWithSession(res, channel, token, refreshToken)
         } catch (error) {

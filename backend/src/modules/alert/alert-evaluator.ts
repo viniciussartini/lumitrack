@@ -31,9 +31,13 @@ interface EpisodeState {
     userId: string
     meterId: string
     alertName: string
+    /** Lado vigiado quando a contagem começou. */
+    onlyAbove: boolean
     outsideStreak: number
     insideStreak: number
     firing: boolean
+    /** Gravação do evento em andamento: o episódio não aceita amostras nem outro fechamento. */
+    closing: boolean
     startedAt: Date | undefined
     minPowerW: number
     maxPowerW: number
@@ -74,9 +78,10 @@ export class AlertEvaluator {
     }
 
     // Recarrega só os alertas de um medidor — chamado pelo AlertService após
-    // create/update/delete/toggle. Se um alerta em disparo for desabilitado
-    // ou excluído, o episódio é encerrado imediatamente (persiste o evento e
-    // notifica), em vez de ficar "preso" em firing para sempre.
+    // create/update/delete/toggle. Se um alerta em disparo for desabilitado ou
+    // trocar o lado vigiado, o episódio é encerrado imediatamente (persiste o
+    // evento e notifica), em vez de continuar sob uma regra que não vale mais.
+    // A contagem feita sob essa regra é descartada junto.
     async invalidateMeter(meterId: string): Promise<void> {
         const alerts = await this.alertRepository.findAllEnabledByMeter(meterId)
         if (alerts.length === 0) {
@@ -85,12 +90,27 @@ export class AlertEvaluator {
             this.cache.set(meterId, alerts)
         }
 
-        const stillEnabledIds = new Set(alerts.map((a) => a.id))
+        const sides = new Map(alerts.map((a) => [a.id, a.onlyAbove]))
         for (const [alertId, state] of this.episodes) {
-            if (state.meterId === meterId && state.firing && !stillEnabledIds.has(alertId)) {
-                await this.closeEpisode(state, new Date())
+            if (state.meterId === meterId && sides.get(alertId) !== state.onlyAbove) {
+                if (state.firing) await this.closeEpisode(state, new Date())
                 this.episodes.delete(alertId)
             }
+        }
+    }
+
+    // Alerta excluído: os eventos saíram do banco junto com ele, então o
+    // episódio é descartado sem persistir o encerramento.
+    forgetAlert(alertId: string): void {
+        this.episodes.delete(alertId)
+    }
+
+    // Medidor excluído: os alertas e os eventos saíram do banco junto com ele,
+    // então os episódios são descartados sem persistir o encerramento.
+    forgetMeter(meterId: string): void {
+        this.cache.delete(meterId)
+        for (const [alertId, state] of this.episodes) {
+            if (state.meterId === meterId) this.episodes.delete(alertId)
         }
     }
 
@@ -132,31 +152,41 @@ export class AlertEvaluator {
         return result
     }
 
+    // Devolve o acompanhamento do alerta, criando um na primeira amostra.
+    private episodeFor(alert: AlertResponse, powerW: number): EpisodeState {
+        const existing = this.episodes.get(alert.id)
+        if (existing) return existing
+
+        const state: EpisodeState = {
+            alertId: alert.id,
+            userId: alert.userId,
+            meterId: alert.meterId,
+            alertName: alert.name,
+            onlyAbove: alert.onlyAbove,
+            outsideStreak: 0,
+            insideStreak: 0,
+            firing: false,
+            closing: false,
+            startedAt: undefined,
+            minPowerW: powerW,
+            maxPowerW: powerW,
+            sumPowerW: 0,
+            sampleCount: 0,
+        }
+        this.episodes.set(alert.id, state)
+        return state
+    }
+
     private async evaluateAlert(alert: AlertResponse, powerW: number, at: Date): Promise<void> {
         const referenceW = alert.referencePowerKw * 1000
         const tolerance = alert.tolerancePercent / 100
         const minW = referenceW * (1 - tolerance)
         const maxW = referenceW * (1 + tolerance)
-        const outside = powerW < minW || powerW > maxW
+        const outside = powerW > maxW || (!alert.onlyAbove && powerW < minW)
 
-        let state = this.episodes.get(alert.id)
-        if (!state) {
-            state = {
-                alertId: alert.id,
-                userId: alert.userId,
-                meterId: alert.meterId,
-                alertName: alert.name,
-                outsideStreak: 0,
-                insideStreak: 0,
-                firing: false,
-                startedAt: undefined,
-                minPowerW: powerW,
-                maxPowerW: powerW,
-                sumPowerW: 0,
-                sampleCount: 0,
-            }
-            this.episodes.set(alert.id, state)
-        }
+        const state = this.episodeFor(alert, powerW)
+
+        if (state.closing) return
 
         // Mantém o snapshot do nome atualizado (pode ter sido renomeado).
         state.alertName = alert.name
@@ -203,6 +233,8 @@ export class AlertEvaluator {
     // Fecha o episódio: persiste o AlertTriggerEvent, emite alert-firing (end)
     // e SÓ ENTÃO cria a notificação — ordem exigida pelo plano (4.1).
     private async closeEpisode(state: EpisodeState, endedAt: Date): Promise<void> {
+        if (state.closing) return
+
         const startedAt = state.startedAt!
         const durationSeconds = Math.max(
             0,
@@ -210,16 +242,31 @@ export class AlertEvaluator {
         )
         const avgPowerW = state.sumPowerW / state.sampleCount
 
-        await this.alertTriggerEventRepository.create({
-            alertId: state.alertId,
-            startedAt,
-            endedAt,
-            durationSeconds,
-            minPowerW: state.minPowerW,
-            maxPowerW: state.maxPowerW,
-            avgPowerW,
-            sampleCount: state.sampleCount,
-        })
+        // Se a gravação falhar, o episódio segue em disparo e a próxima amostra
+        // dentro da faixa tenta de novo.
+        state.closing = true
+        try {
+            await this.alertTriggerEventRepository.create({
+                alertId: state.alertId,
+                startedAt,
+                endedAt,
+                durationSeconds,
+                minPowerW: state.minPowerW,
+                maxPowerW: state.maxPowerW,
+                avgPowerW,
+                sampleCount: state.sampleCount,
+            })
+        } finally {
+            state.closing = false
+        }
+
+        // Reseta o episódio assim que o evento existe, para uma falha adiante
+        // não o gravar outra vez. O alerta não desarma: um novo ciclo pode
+        // abrir a qualquer momento enquanto o medidor continuar reportando.
+        state.firing = false
+        state.outsideStreak = 0
+        state.insideStreak = 0
+        state.startedAt = undefined
 
         this.userEventHub.emit(state.userId, "alert-firing", {
             type: "end",
@@ -232,7 +279,8 @@ export class AlertEvaluator {
 
         const target = await resolveMeterTarget(this.meterTargetRepos, state.meterId)
         const notification = this.notificationStore.add(state.userId, {
-            alertId: state.alertId,
+            sourceId: state.alertId,
+            sourceType: "ALERT",
             alertName: state.alertName,
             meterId: state.meterId,
             targetType: target?.targetType ?? "PROPERTY",
@@ -240,12 +288,5 @@ export class AlertEvaluator {
             message: `Alerta "${state.alertName}" foi disparado. Clique aqui para ver.`,
         })
         this.userEventHub.emit(state.userId, "notification", notification)
-
-        // Reseta o episódio — o alerta não desarma, um novo ciclo pode abrir
-        // a qualquer momento enquanto o medidor continuar reportando.
-        state.firing = false
-        state.outsideStreak = 0
-        state.insideStreak = 0
-        state.startedAt = undefined
     }
 }

@@ -4,6 +4,7 @@ import type { Server } from "http"
 import { SimulationStore } from "@/simulation/store.js"
 import { SimulationEngine } from "@/simulation/simulationEngine.js"
 import { createApp } from "@/api/app.js"
+import { createSessionStore } from "@/api/session/sessionStore.js"
 import type { InternalPublisher } from "@/mqtt/internalPublisher.js"
 import type { ElectricalSample } from "@/simulation/types.js"
 
@@ -11,6 +12,14 @@ import type { ElectricalSample } from "@/simulation/types.js"
 // teste é sobre o SSE de status coalescido, não sobre os valores elétricos,
 // então um objeto completo com valores fixos evita repetir os 21 campos
 // novos.
+const API_TOKEN = "token-de-teste-para-o-stream"
+
+const AUTH = { headers: { Authorization: `Bearer ${API_TOKEN}` } }
+
+function streamUrl(port: number): string {
+    return `http://localhost:${port}/api/status/stream`
+}
+
 const FAKE_SAMPLE: ElectricalSample = {
     voltage: 220,
     current: 1,
@@ -59,7 +68,7 @@ describe("statusRoutes — GET /api/status/stream", () => {
     it("responde com content-type text/event-stream e o primeiro chunk é o snapshot", async () => {
         const store = new SimulationStore()
         const engine = new SimulationEngine(store, createFakePublisher())
-        const app = createApp({ store, engine })
+        const app = createApp({ store, engine, apiToken: API_TOKEN })
 
         const port = await new Promise<number>((resolve) => {
             server = app.listen(0, () => {
@@ -68,13 +77,14 @@ describe("statusRoutes — GET /api/status/stream", () => {
             })
         })
 
+        const url = streamUrl(port)
         const { contentType, firstChunk } = await new Promise<{
             contentType: string | undefined
             firstChunk: string
         }>((resolve, reject) => {
             let firstChunkReceived = false
 
-            const req = httpGet(`http://localhost:${port}/api/status/stream`, (res) => {
+            const req = httpGet(url, AUTH, (res) => {
                 res.once("data", (chunk: Buffer) => {
                     firstChunkReceived = true
                     resolve({
@@ -98,7 +108,7 @@ describe("statusRoutes — GET /api/status/stream", () => {
     it("coalesce múltiplos devices atualizando no mesmo tick numa única notificação por cliente (issue #312)", async () => {
         const store = new SimulationStore()
         const engine = new SimulationEngine(store, createFakePublisher())
-        const app = createApp({ store, engine })
+        const app = createApp({ store, engine, apiToken: API_TOKEN })
 
         const network = store.createNetwork("Rede Teste")
         const deviceIds = ["d1", "d2", "d3"].map(
@@ -115,10 +125,14 @@ describe("statusRoutes — GET /api/status/stream", () => {
         // Conecta 2 clientes (C=2) ANTES da rajada — cada um só resolve
         // depois de receber o primeiro chunk (o snapshot inicial), pra não
         // contar esse chunk junto com os disparados pela rajada abaixo.
-        function openStreamAndWaitFirstChunk(): Promise<{ buffer: string[]; destroy: () => void }> {
+        async function openStreamAndWaitFirstChunk(): Promise<{
+            buffer: string[]
+            destroy: () => void
+        }> {
+            const url = streamUrl(port)
             return new Promise((resolve, reject) => {
                 const buffer: string[] = []
-                const req = httpGet(`http://localhost:${port}/api/status/stream`, (res) => {
+                const req = httpGet(url, AUTH, (res) => {
                     res.setEncoding("utf8")
                     res.once("data", (chunk: string) => {
                         buffer.push(chunk)
@@ -159,5 +173,28 @@ describe("statusRoutes — GET /api/status/stream", () => {
         // 1 notificação por cliente para as 3 amostras da rajada, não 3.
         expect(countSnapshotEvents(clientA.buffer)).toBe(1)
         expect(countSnapshotEvents(clientB.buffer)).toBe(1)
+    })
+
+    it.each(["encerrada pelo painel", "vencida"])("fecha o stream da sessão %s", async (how) => {
+        const store = new SimulationStore()
+        const engine = new SimulationEngine(store, createFakePublisher())
+        const sessions = createSessionStore(how === "vencida" ? 100 : undefined)
+        const app = createApp({ store, engine, apiToken: API_TOKEN, sessions })
+        const port = await new Promise<number>((resolve) => {
+            server = app.listen(0, () => {
+                const address = server!.address()
+                resolve(typeof address === "object" && address !== null ? address.port : 0)
+            })
+        })
+        const { id } = sessions.create()
+        const res = await fetch(streamUrl(port), {
+            headers: { Cookie: `__Host-sim_session=${id}` },
+        })
+        expect(res.status).toBe(200)
+
+        if (how !== "vencida") sessions.end(id)
+
+        // `text()` só resolve quando o servidor encerra a resposta.
+        await expect(res.text()).resolves.toContain("event: snapshot")
     })
 })

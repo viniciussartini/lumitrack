@@ -162,3 +162,41 @@ describe("MeterFormDialog — credencial MQTT", () => {
         )
     })
 })
+
+describe("MeterFormDialog — conexão cifrada", () => {
+    it("envia extra.tls quando a caixa é marcada", async () => {
+        const user = userEvent.setup()
+        vi.mocked(meterService.create).mockResolvedValue(mockMqttMeter)
+
+        renderDialog()
+
+        await user.type(screen.getByLabelText(/nome do medidor/i), "Medidor Novo")
+        await user.type(screen.getByLabelText(/host/i), "localhost")
+        await user.type(screen.getByLabelText(/porta/i), "8883")
+        await user.type(screen.getByLabelText(/tópico mqtt/i), "lumitrack/teste")
+        await user.click(screen.getByLabelText(/conexão cifrada/i))
+        await user.click(screen.getByRole("button", { name: /vincular medidor/i }))
+
+        expect(meterService.create).toHaveBeenCalledWith(
+            expect.objectContaining({ extra: { tls: true } }),
+        )
+    })
+
+    it("envia tls false quando a caixa de um medidor cifrado é desmarcada", async () => {
+        const user = userEvent.setup()
+        vi.mocked(meterService.update).mockResolvedValue(mockMqttMeter)
+        const meter = { ...mockMqttMeter, extra: { tls: true, passwordSet: false } }
+
+        renderDialog({ mode: { kind: "edit", meter } })
+
+        const checkbox = screen.getByLabelText(/conexão cifrada/i)
+        expect(checkbox).toBeChecked()
+        await user.click(checkbox)
+        await user.click(screen.getByRole("button", { name: /salvar/i }))
+
+        expect(meterService.update).toHaveBeenCalledWith(
+            meter.id,
+            expect.objectContaining({ extra: { tls: false } }),
+        )
+    })
+})

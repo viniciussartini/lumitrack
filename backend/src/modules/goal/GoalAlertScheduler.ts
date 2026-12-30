@@ -137,7 +137,9 @@ export class GoalAlertScheduler {
         const bySource = new Map<string, GoalWithProperty[]>()
         for (const goal of goals) {
             const key = `${goal.propertyId}:${goal.unit}`
-            bySource.set(key, [...(bySource.get(key) ?? []), goal])
+            const group = bySource.get(key)
+            if (group) group.push(goal)
+            else bySource.set(key, [goal])
         }
 
         // Um grupo de cada vez: o custo em R$ roda várias consultas por mês, e
@@ -213,7 +215,8 @@ export class GoalAlertScheduler {
 
     private notify(goal: GoalWithProperty, what: string): void {
         const notification = this.notificationStore.add(goal.userId, {
-            alertId: goal.id,
+            sourceId: goal.id,
+            sourceType: "GOAL",
             alertName: `Meta ${goal.year} · ${goal.property.name}${WORDING[goal.unit].nameSuffix}`,
             meterId: null,
             targetType: "PROPERTY",

@@ -1,0 +1,2277 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T23:07:58.317Z"
+ },
+ "title": "LumiTrack · Telas implementadas",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "publico",
+   "name": "Público"
+  },
+  {
+   "id": "acesso",
+   "name": "Login e cadastro"
+  },
+  {
+   "id": "painel",
+   "name": "Painel"
+  },
+  {
+   "id": "analise",
+   "name": "Análise"
+  },
+  {
+   "id": "historico",
+   "name": "Histórico e relatórios"
+  },
+  {
+   "id": "alertas",
+   "name": "Alertas"
+  },
+  {
+   "id": "config",
+   "name": "Configurações"
+  },
+  {
+   "id": "pdf",
+   "name": "Relatório PDF"
+  },
+  {
+   "id": "email",
+   "name": "E-mail"
+  },
+  {
+   "id": "sim",
+   "name": "Simulador IoT"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 3190,
+   "title": "Desktop · Landing pública",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/celular/Landing.dc.html": {
+   "x": 0,
+   "y": 3550,
+   "w": 390,
+   "h": 5423,
+   "title": "Celular · Landing pública",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/Privacidade.dc.html": {
+   "x": 0,
+   "y": 9413,
+   "w": 1440,
+   "h": 3729,
+   "title": "Desktop · Política de Privacidade",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/Termos.dc.html": {
+   "x": 1520,
+   "y": 9413,
+   "w": 1440,
+   "h": 2082,
+   "title": "Desktop · Termos de Uso",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/celular/Privacidade.dc.html": {
+   "x": 0,
+   "y": 13262,
+   "w": 390,
+   "h": 7900,
+   "title": "Celular · Política de Privacidade",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/celular/Termos.dc.html": {
+   "x": 470,
+   "y": 13262,
+   "w": 390,
+   "h": 7580,
+   "title": "Celular · Termos de Uso",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/Landing-Escuro.dc.html": {
+   "x": 0,
+   "y": 21602,
+   "w": 1440,
+   "h": 3190,
+   "title": "Desktop · Landing pública · escuro",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "publico/celular/Landing-Escuro.dc.html": {
+   "x": 0,
+   "y": 24912,
+   "w": 390,
+   "h": 5423,
+   "title": "Celular · Landing pública · escuro",
+   "page": "publico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Login.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Entrar",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Login-Erros.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Entrar · campos obrigatórios",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Login-Credenciais.dc.html": {
+   "x": 3040,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Entrar · credenciais inválidas",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Login-MFA.dc.html": {
+   "x": 4560,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Verificação em duas etapas",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Login.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Entrar",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Login-Erros.dc.html": {
+   "x": 470,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Entrar · campos obrigatórios",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Login-Credenciais.dc.html": {
+   "x": 940,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Entrar · credenciais inválidas",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Login-MFA.dc.html": {
+   "x": 1410,
+   "y": 1260,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Verificação em duas etapas",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Registro.dc.html": {
+   "x": 0,
+   "y": 2544,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Nova conta · Pessoa Física",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Registro-PJ.dc.html": {
+   "x": 1520,
+   "y": 2544,
+   "w": 1440,
+   "h": 949,
+   "title": "Desktop · Nova conta · Pessoa Jurídica",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Registro-Erros.dc.html": {
+   "x": 3040,
+   "y": 2544,
+   "w": 1440,
+   "h": 1026,
+   "title": "Desktop · Nova conta · erros de validação",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Registro.dc.html": {
+   "x": 0,
+   "y": 3690,
+   "w": 390,
+   "h": 930,
+   "title": "Celular · Nova conta · Pessoa Física",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Registro-PJ.dc.html": {
+   "x": 470,
+   "y": 3690,
+   "w": 390,
+   "h": 932,
+   "title": "Celular · Nova conta · Pessoa Jurídica",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Registro-Erros.dc.html": {
+   "x": 940,
+   "y": 3690,
+   "w": 390,
+   "h": 1123,
+   "title": "Celular · Nova conta · erros de validação",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Esqueci-Senha.dc.html": {
+   "x": 0,
+   "y": 5253,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Esqueci a senha",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Esqueci-Enviado.dc.html": {
+   "x": 1520,
+   "y": 5253,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Link de recuperação enviado",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Redefinir-Senha.dc.html": {
+   "x": 3040,
+   "y": 5253,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Definir nova senha",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Redefinir-Invalido.dc.html": {
+   "x": 4560,
+   "y": 5253,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Link inválido ou expirado",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Esqueci-Senha.dc.html": {
+   "x": 0,
+   "y": 6273,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Esqueci a senha",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Esqueci-Enviado.dc.html": {
+   "x": 470,
+   "y": 6273,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Link de recuperação enviado",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Redefinir-Senha.dc.html": {
+   "x": 940,
+   "y": 6273,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Definir nova senha",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Redefinir-Invalido.dc.html": {
+   "x": 1410,
+   "y": 6273,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Link inválido ou expirado",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Confirmar-Email.dc.html": {
+   "x": 0,
+   "y": 7557,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · E-mail confirmado",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Confirmar-Email-Erro.dc.html": {
+   "x": 1520,
+   "y": 7557,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Link de confirmação inválido",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Confirmar-Email.dc.html": {
+   "x": 0,
+   "y": 8577,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · E-mail confirmado",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Confirmar-Email-Erro.dc.html": {
+   "x": 470,
+   "y": 8577,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Link de confirmação inválido",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/Login-Escuro.dc.html": {
+   "x": 0,
+   "y": 9861,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Entrar · escuro",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "acesso/celular/Login-Escuro.dc.html": {
+   "x": 0,
+   "y": 10881,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Entrar · escuro",
+   "page": "acesso",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 2250,
+   "title": "Desktop · Painel · pessoa física",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel-Empresa.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 2876,
+   "title": "Desktop · Painel · empresa (Grupo A)",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel-Hierarquia.dc.html": {
+   "x": 3040,
+   "y": 240,
+   "w": 1440,
+   "h": 2250,
+   "title": "Desktop · Painel · consumo de hoje por área",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel.dc.html": {
+   "x": 0,
+   "y": 3236,
+   "w": 390,
+   "h": 3474,
+   "title": "Celular · Painel · pessoa física",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel-Empresa.dc.html": {
+   "x": 470,
+   "y": 3236,
+   "w": 390,
+   "h": 4266,
+   "title": "Celular · Painel · empresa (Grupo A)",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel-Hierarquia.dc.html": {
+   "x": 940,
+   "y": 3236,
+   "w": 390,
+   "h": 3684,
+   "title": "Celular · Painel · consumo de hoje por área",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel-Vazio.dc.html": {
+   "x": 0,
+   "y": 7942,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Painel · sem propriedade cadastrada",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel-Carregando.dc.html": {
+   "x": 1520,
+   "y": 7942,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Painel · carregando",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel-Erro.dc.html": {
+   "x": 3040,
+   "y": 7942,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Painel · erro ao carregar",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel-Vazio.dc.html": {
+   "x": 0,
+   "y": 8962,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Painel · sem propriedade cadastrada",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel-Carregando.dc.html": {
+   "x": 470,
+   "y": 8962,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Painel · carregando",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel-Erro.dc.html": {
+   "x": 940,
+   "y": 8962,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Painel · erro ao carregar",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Notificacoes.dc.html": {
+   "x": 0,
+   "y": 10246,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Notificações e alerta disparando",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Menu-Usuario.dc.html": {
+   "x": 1520,
+   "y": 10246,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Menu do usuário",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Notificacoes.dc.html": {
+   "x": 0,
+   "y": 11266,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Notificações e alerta disparando",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Menu-Celular.dc.html": {
+   "x": 470,
+   "y": 11266,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Menu lateral aberto",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Sobre.dc.html": {
+   "x": 0,
+   "y": 12550,
+   "w": 1440,
+   "h": 1206,
+   "title": "Desktop · Sobre o projeto",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Sobre.dc.html": {
+   "x": 0,
+   "y": 13876,
+   "w": 390,
+   "h": 2027,
+   "title": "Celular · Sobre o projeto",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/Painel-Escuro.dc.html": {
+   "x": 0,
+   "y": 16343,
+   "w": 1440,
+   "h": 2250,
+   "title": "Desktop · Painel · pessoa física · escuro",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "painel/celular/Painel-Escuro.dc.html": {
+   "x": 0,
+   "y": 18713,
+   "w": 390,
+   "h": 3474,
+   "title": "Celular · Painel · pessoa física · escuro",
+   "page": "painel",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Analise-Vazia.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Análise · selecione um item",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Propriedade.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 3206,
+   "title": "Desktop · Propriedade · consumo e custos",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Propriedade-Grandezas.dc.html": {
+   "x": 3040,
+   "y": 240,
+   "w": 1440,
+   "h": 2516,
+   "title": "Desktop · Propriedade · grandezas elétricas",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Propriedade-GrupoA.dc.html": {
+   "x": 4560,
+   "y": 240,
+   "w": 1440,
+   "h": 1909,
+   "title": "Desktop · Propriedade · Grupo A no mercado livre",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Analise-Vazia.dc.html": {
+   "x": 0,
+   "y": 3566,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Análise · selecione um item",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Propriedade.dc.html": {
+   "x": 470,
+   "y": 3566,
+   "w": 390,
+   "h": 4578,
+   "title": "Celular · Propriedade · consumo e custos",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Propriedade-Grandezas.dc.html": {
+   "x": 940,
+   "y": 3566,
+   "w": 390,
+   "h": 3978,
+   "title": "Celular · Propriedade · grandezas elétricas",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Propriedade-GrupoA.dc.html": {
+   "x": 1410,
+   "y": 3566,
+   "w": 390,
+   "h": 2650,
+   "title": "Celular · Propriedade · Grupo A no mercado livre",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Area.dc.html": {
+   "x": 0,
+   "y": 8584,
+   "w": 1440,
+   "h": 2762,
+   "title": "Desktop · Área · consumo e custos",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Area-Grandezas.dc.html": {
+   "x": 1520,
+   "y": 8584,
+   "w": 1440,
+   "h": 2516,
+   "title": "Desktop · Área · grandezas elétricas",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Dispositivo.dc.html": {
+   "x": 3040,
+   "y": 8584,
+   "w": 1440,
+   "h": 1130,
+   "title": "Desktop · Dispositivo",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Dispositivo-Grandezas.dc.html": {
+   "x": 4560,
+   "y": 8584,
+   "w": 1440,
+   "h": 2516,
+   "title": "Desktop · Dispositivo · grandezas elétricas",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Area.dc.html": {
+   "x": 0,
+   "y": 11466,
+   "w": 390,
+   "h": 4300,
+   "title": "Celular · Área · consumo e custos",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Area-Grandezas.dc.html": {
+   "x": 470,
+   "y": 11466,
+   "w": 390,
+   "h": 3978,
+   "title": "Celular · Área · grandezas elétricas",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Dispositivo.dc.html": {
+   "x": 940,
+   "y": 11466,
+   "w": 390,
+   "h": 2093,
+   "title": "Celular · Dispositivo",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Dispositivo-Grandezas.dc.html": {
+   "x": 1410,
+   "y": 11466,
+   "w": 390,
+   "h": 4003,
+   "title": "Celular · Dispositivo · grandezas elétricas",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Comparacao-ACL.dc.html": {
+   "x": 0,
+   "y": 16206,
+   "w": 1440,
+   "h": 1135,
+   "title": "Desktop · Comparação ACR × ACL",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Comparacao-Branca.dc.html": {
+   "x": 1520,
+   "y": 16206,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Comparação Convencional × Branca",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Comparacao-ACL.dc.html": {
+   "x": 0,
+   "y": 17461,
+   "w": 390,
+   "h": 1550,
+   "title": "Celular · Comparação ACR × ACL",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Comparacao-Branca.dc.html": {
+   "x": 470,
+   "y": 17461,
+   "w": 390,
+   "h": 1094,
+   "title": "Celular · Comparação Convencional × Branca",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Editar-Propriedade.dc.html": {
+   "x": 0,
+   "y": 19451,
+   "w": 1440,
+   "h": 3206,
+   "title": "Desktop · Editar propriedade",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Editar-Area.dc.html": {
+   "x": 1520,
+   "y": 19451,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Editar área",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Editar-Dispositivo.dc.html": {
+   "x": 3040,
+   "y": 19451,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Editar dispositivo",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Editar-Medidor.dc.html": {
+   "x": 4560,
+   "y": 19451,
+   "w": 1440,
+   "h": 2867,
+   "title": "Desktop · Editar medidor",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Excluir-Medidor.dc.html": {
+   "x": 6080,
+   "y": 19451,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Desvincular medidor",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Editar-Propriedade.dc.html": {
+   "x": 0,
+   "y": 22777,
+   "w": 390,
+   "h": 4578,
+   "title": "Celular · Editar propriedade",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Editar-Area.dc.html": {
+   "x": 470,
+   "y": 22777,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Editar área",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Editar-Dispositivo.dc.html": {
+   "x": 940,
+   "y": 22777,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Editar dispositivo",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Editar-Medidor.dc.html": {
+   "x": 1410,
+   "y": 22777,
+   "w": 390,
+   "h": 4069,
+   "title": "Celular · Editar medidor",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Excluir-Medidor.dc.html": {
+   "x": 1880,
+   "y": 22777,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Desvincular medidor",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/Propriedade-Escuro.dc.html": {
+   "x": 0,
+   "y": 27795,
+   "w": 1440,
+   "h": 3206,
+   "title": "Desktop · Propriedade · consumo e custos · escuro",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "analise/celular/Propriedade-Escuro.dc.html": {
+   "x": 0,
+   "y": 31121,
+   "w": 390,
+   "h": 4578,
+   "title": "Celular · Propriedade · consumo e custos · escuro",
+   "page": "analise",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Historico.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Histórico · montar comparação",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Historico-Comparacao.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 1194,
+   "title": "Desktop · Histórico · comparação criada",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Historico.dc.html": {
+   "x": 0,
+   "y": 1554,
+   "w": 390,
+   "h": 903,
+   "title": "Celular · Histórico · montar comparação",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Historico-Comparacao.dc.html": {
+   "x": 470,
+   "y": 1554,
+   "w": 390,
+   "h": 1824,
+   "title": "Celular · Histórico · comparação criada",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Relatorios.dc.html": {
+   "x": 0,
+   "y": 3818,
+   "w": 1440,
+   "h": 1381,
+   "title": "Desktop · Relatórios",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Relatorios-Empresa.dc.html": {
+   "x": 1520,
+   "y": 3818,
+   "w": 1440,
+   "h": 1258,
+   "title": "Desktop · Relatórios · empresa com demanda",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Relatorios-Vazio.dc.html": {
+   "x": 3040,
+   "y": 3818,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Relatórios · nenhum gerado",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Relatorios-Excluir.dc.html": {
+   "x": 4560,
+   "y": 3818,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Excluir relatório",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Relatorios-Carregando.dc.html": {
+   "x": 6080,
+   "y": 3818,
+   "w": 1440,
+   "h": 961,
+   "title": "Desktop · Relatórios · carregando",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Relatorios.dc.html": {
+   "x": 0,
+   "y": 5319,
+   "w": 390,
+   "h": 1967,
+   "title": "Celular · Relatórios",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Relatorios-Empresa.dc.html": {
+   "x": 470,
+   "y": 5319,
+   "w": 390,
+   "h": 1708,
+   "title": "Celular · Relatórios · empresa com demanda",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Relatorios-Vazio.dc.html": {
+   "x": 940,
+   "y": 5319,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Relatórios · nenhum gerado",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Relatorios-Excluir.dc.html": {
+   "x": 1410,
+   "y": 5319,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Excluir relatório",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Relatorios-Carregando.dc.html": {
+   "x": 1880,
+   "y": 5319,
+   "w": 390,
+   "h": 923,
+   "title": "Celular · Relatórios · carregando",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/Relatorios-Escuro.dc.html": {
+   "x": 0,
+   "y": 7726,
+   "w": 1440,
+   "h": 1381,
+   "title": "Desktop · Relatórios · escuro",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "historico/celular/Relatorios-Escuro.dc.html": {
+   "x": 0,
+   "y": 9227,
+   "w": 390,
+   "h": 1967,
+   "title": "Celular · Relatórios · escuro",
+   "page": "historico",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alertas.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 1267,
+   "title": "Desktop · Alertas e histórico de disparos",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alertas-Empresa.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 1386,
+   "title": "Desktop · Alertas · empresa",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alertas-Vazio.dc.html": {
+   "x": 3040,
+   "y": 240,
+   "w": 1440,
+   "h": 951,
+   "title": "Desktop · Alertas · nenhum configurado",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alertas-Erro.dc.html": {
+   "x": 4560,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Alertas · erro ao carregar",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alertas-Disparando.dc.html": {
+   "x": 6080,
+   "y": 240,
+   "w": 1440,
+   "h": 1267,
+   "title": "Desktop · Alertas · em disparo agora",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alertas.dc.html": {
+   "x": 0,
+   "y": 1746,
+   "w": 390,
+   "h": 1677,
+   "title": "Celular · Alertas e histórico de disparos",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alertas-Empresa.dc.html": {
+   "x": 470,
+   "y": 1746,
+   "w": 390,
+   "h": 1957,
+   "title": "Celular · Alertas · empresa",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alertas-Vazio.dc.html": {
+   "x": 940,
+   "y": 1746,
+   "w": 390,
+   "h": 1167,
+   "title": "Celular · Alertas · nenhum configurado",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alertas-Erro.dc.html": {
+   "x": 1410,
+   "y": 1746,
+   "w": 390,
+   "h": 919,
+   "title": "Celular · Alertas · erro ao carregar",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alertas-Disparando.dc.html": {
+   "x": 1880,
+   "y": 1746,
+   "w": 390,
+   "h": 1693,
+   "title": "Celular · Alertas · em disparo agora",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alerta-Novo.dc.html": {
+   "x": 0,
+   "y": 4143,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Criar alerta",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alerta-Menu.dc.html": {
+   "x": 1520,
+   "y": 4143,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Opções do alerta",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alerta-Novo.dc.html": {
+   "x": 0,
+   "y": 5163,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Criar alerta",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alerta-Menu.dc.html": {
+   "x": 470,
+   "y": 5163,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Opções do alerta",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/Alertas-Escuro.dc.html": {
+   "x": 0,
+   "y": 6447,
+   "w": 1440,
+   "h": 1267,
+   "title": "Desktop · Alertas e histórico de disparos · escuro",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "alertas/celular/Alertas-Escuro.dc.html": {
+   "x": 0,
+   "y": 7834,
+   "w": 390,
+   "h": 1677,
+   "title": "Celular · Alertas e histórico de disparos · escuro",
+   "page": "alertas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Cadastro.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Cadastro · hierarquia",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Cadastro-Vazio.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Cadastro · vazio",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Nova-Propriedade.dc.html": {
+   "x": 3040,
+   "y": 240,
+   "w": 1440,
+   "h": 1700,
+   "title": "Desktop · Nova propriedade",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Nova-Area.dc.html": {
+   "x": 4560,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Nova área",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Novo-Dispositivo.dc.html": {
+   "x": 6080,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Novo dispositivo",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Excluir-Area.dc.html": {
+   "x": 7600,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Excluir área",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Cadastro-Expandido.dc.html": {
+   "x": 9120,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Cadastro · áreas abertas",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Cadastro.dc.html": {
+   "x": 0,
+   "y": 2060,
+   "w": 390,
+   "h": 1239,
+   "title": "Celular · Cadastro · hierarquia",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Cadastro-Vazio.dc.html": {
+   "x": 470,
+   "y": 2060,
+   "w": 390,
+   "h": 1273,
+   "title": "Celular · Cadastro · vazio",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Nova-Propriedade.dc.html": {
+   "x": 940,
+   "y": 2060,
+   "w": 390,
+   "h": 2100,
+   "title": "Celular · Nova propriedade",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Nova-Area.dc.html": {
+   "x": 1410,
+   "y": 2060,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Nova área",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Novo-Dispositivo.dc.html": {
+   "x": 1880,
+   "y": 2060,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Novo dispositivo",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Excluir-Area.dc.html": {
+   "x": 2350,
+   "y": 2060,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Excluir área",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Cadastro-Expandido.dc.html": {
+   "x": 2820,
+   "y": 2060,
+   "w": 390,
+   "h": 1574,
+   "title": "Celular · Cadastro · áreas abertas",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Agendamentos.dc.html": {
+   "x": 0,
+   "y": 4600,
+   "w": 1440,
+   "h": 962,
+   "title": "Desktop · Relatórios agendados",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Metas.dc.html": {
+   "x": 1520,
+   "y": 4600,
+   "w": 1440,
+   "h": 940,
+   "title": "Desktop · Metas",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Metas-Empresa.dc.html": {
+   "x": 3040,
+   "y": 4600,
+   "w": 1440,
+   "h": 998,
+   "title": "Desktop · Metas · empresa",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Nova-Meta.dc.html": {
+   "x": 4560,
+   "y": 4600,
+   "w": 1440,
+   "h": 1700,
+   "title": "Desktop · Nova meta",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Metas-Vazio.dc.html": {
+   "x": 6080,
+   "y": 4600,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Metas · nenhuma",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Agendamentos.dc.html": {
+   "x": 0,
+   "y": 6420,
+   "w": 390,
+   "h": 1215,
+   "title": "Celular · Relatórios agendados",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Metas.dc.html": {
+   "x": 470,
+   "y": 6420,
+   "w": 390,
+   "h": 1428,
+   "title": "Celular · Metas",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Metas-Empresa.dc.html": {
+   "x": 940,
+   "y": 6420,
+   "w": 390,
+   "h": 1482,
+   "title": "Celular · Metas · empresa",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Nova-Meta.dc.html": {
+   "x": 1410,
+   "y": 6420,
+   "w": 390,
+   "h": 2100,
+   "title": "Celular · Nova meta",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Metas-Vazio.dc.html": {
+   "x": 1880,
+   "y": 6420,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Metas · nenhuma",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Distribuidoras.dc.html": {
+   "x": 0,
+   "y": 8960,
+   "w": 1440,
+   "h": 1293,
+   "title": "Desktop · Distribuidoras",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Distribuidoras-Busca.dc.html": {
+   "x": 1520,
+   "y": 8960,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Distribuidoras · busca sem resultado",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Distribuidoras.dc.html": {
+   "x": 0,
+   "y": 10373,
+   "w": 390,
+   "h": 3488,
+   "title": "Celular · Distribuidoras",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Distribuidoras-Busca.dc.html": {
+   "x": 470,
+   "y": 10373,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Distribuidoras · busca sem resultado",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Perfil.dc.html": {
+   "x": 0,
+   "y": 14301,
+   "w": 1440,
+   "h": 1260,
+   "title": "Desktop · Perfil",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Perfil-Editar.dc.html": {
+   "x": 1520,
+   "y": 14301,
+   "w": 1440,
+   "h": 1260,
+   "title": "Desktop · Perfil · edição",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Excluir-Conta.dc.html": {
+   "x": 3040,
+   "y": 14301,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Excluir conta",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Seguranca.dc.html": {
+   "x": 4560,
+   "y": 14301,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Segurança e sessões",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Ativar-2FA.dc.html": {
+   "x": 6080,
+   "y": 14301,
+   "w": 1440,
+   "h": 985,
+   "title": "Desktop · Ativar 2FA",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/Encerrar-Sessoes.dc.html": {
+   "x": 7600,
+   "y": 14301,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Encerrar sessões",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Perfil.dc.html": {
+   "x": 0,
+   "y": 15681,
+   "w": 390,
+   "h": 1788,
+   "title": "Celular · Perfil",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Perfil-Editar.dc.html": {
+   "x": 470,
+   "y": 15681,
+   "w": 390,
+   "h": 1788,
+   "title": "Celular · Perfil · edição",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Excluir-Conta.dc.html": {
+   "x": 940,
+   "y": 15681,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Excluir conta",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Seguranca.dc.html": {
+   "x": 1410,
+   "y": 15681,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Segurança e sessões",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Ativar-2FA.dc.html": {
+   "x": 1880,
+   "y": 15681,
+   "w": 390,
+   "h": 1155,
+   "title": "Celular · Ativar 2FA",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "config/celular/Encerrar-Sessoes.dc.html": {
+   "x": 2350,
+   "y": 15681,
+   "w": 390,
+   "h": 844,
+   "title": "Celular · Encerrar sessões",
+   "page": "config",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "pdf/Mensal-1.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 794,
+   "h": 1123,
+   "title": "Mensal · página 1",
+   "page": "pdf"
+  },
+  "pdf/Mensal-2.dc.html": {
+   "x": 874,
+   "y": 240,
+   "w": 794,
+   "h": 1123,
+   "title": "Mensal · página 2",
+   "page": "pdf"
+  },
+  "pdf/Consumo-1.dc.html": {
+   "x": 0,
+   "y": 1803,
+   "w": 794,
+   "h": 1123,
+   "title": "Consumo · página 1",
+   "page": "pdf"
+  },
+  "pdf/Consumo-2.dc.html": {
+   "x": 874,
+   "y": 1803,
+   "w": 794,
+   "h": 1123,
+   "title": "Consumo · página 2",
+   "page": "pdf"
+  },
+  "pdf/Qualidade-1.dc.html": {
+   "x": 0,
+   "y": 3366,
+   "w": 794,
+   "h": 1123,
+   "title": "Qualidade de energia · página 1",
+   "page": "pdf"
+  },
+  "pdf/Qualidade-2.dc.html": {
+   "x": 874,
+   "y": 3366,
+   "w": 794,
+   "h": 1123,
+   "title": "Qualidade de energia · página 2",
+   "page": "pdf"
+  },
+  "pdf/Alertas.dc.html": {
+   "x": 0,
+   "y": 4929,
+   "w": 794,
+   "h": 1123,
+   "title": "Alertas",
+   "page": "pdf"
+  },
+  "pdf/Demanda.dc.html": {
+   "x": 874,
+   "y": 4929,
+   "w": 794,
+   "h": 1123,
+   "title": "Demanda",
+   "page": "pdf"
+  },
+  "pdf/Mensal-Empresa-1.dc.html": {
+   "x": 0,
+   "y": 6492,
+   "w": 794,
+   "h": 1123,
+   "title": "Mensal empresa · página 1",
+   "page": "pdf"
+  },
+  "pdf/Mensal-Empresa-2.dc.html": {
+   "x": 874,
+   "y": 6492,
+   "w": 794,
+   "h": 1123,
+   "title": "Mensal empresa · página 2",
+   "page": "pdf"
+  },
+  "email/Redefinicao-Senha.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 760,
+   "h": 602,
+   "title": "Redefinição de senha",
+   "page": "email"
+  },
+  "email/Confirmar-Novo-Email.dc.html": {
+   "x": 840,
+   "y": 240,
+   "w": 760,
+   "h": 602,
+   "title": "Confirme seu novo e-mail",
+   "page": "email"
+  },
+  "email/Aviso-Troca-Email.dc.html": {
+   "x": 1680,
+   "y": 240,
+   "w": 760,
+   "h": 602,
+   "title": "Alteração de e-mail solicitada",
+   "page": "email"
+  },
+  "email/Relatorio-Mensal.dc.html": {
+   "x": 2520,
+   "y": 240,
+   "w": 760,
+   "h": 602,
+   "title": "Relatório mensal de consumo",
+   "page": "email"
+  },
+  "sim/Simulador.dc.html": {
+   "x": 0,
+   "y": 240,
+   "w": 1440,
+   "h": 6158,
+   "title": "Desktop · Simulador",
+   "page": "sim",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "sim/Simulador-Anomalia.dc.html": {
+   "x": 1520,
+   "y": 240,
+   "w": 1440,
+   "h": 6146,
+   "title": "Desktop · Anomalia ativa",
+   "page": "sim",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "sim/Simulador-Vazio.dc.html": {
+   "x": 3040,
+   "y": 240,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Nenhuma rede",
+   "page": "sim",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "sim/Simulador-Celular.dc.html": {
+   "x": 0,
+   "y": 6518,
+   "w": 390,
+   "h": 7900,
+   "title": "Celular · Simulador",
+   "page": "sim",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "publico/celular/Landing.dc.html",
+  "publico/Privacidade.dc.html",
+  "publico/Termos.dc.html",
+  "publico/celular/Privacidade.dc.html",
+  "publico/celular/Termos.dc.html",
+  "publico/Landing-Escuro.dc.html",
+  "publico/celular/Landing-Escuro.dc.html",
+  "acesso/Login.dc.html",
+  "acesso/Login-Erros.dc.html",
+  "acesso/Login-Credenciais.dc.html",
+  "acesso/Login-MFA.dc.html",
+  "acesso/celular/Login.dc.html",
+  "acesso/celular/Login-Erros.dc.html",
+  "acesso/celular/Login-Credenciais.dc.html",
+  "acesso/celular/Login-MFA.dc.html",
+  "acesso/Registro.dc.html",
+  "acesso/Registro-PJ.dc.html",
+  "acesso/Registro-Erros.dc.html",
+  "acesso/celular/Registro.dc.html",
+  "acesso/celular/Registro-PJ.dc.html",
+  "acesso/celular/Registro-Erros.dc.html",
+  "acesso/Esqueci-Senha.dc.html",
+  "acesso/Esqueci-Enviado.dc.html",
+  "acesso/Redefinir-Senha.dc.html",
+  "acesso/Redefinir-Invalido.dc.html",
+  "acesso/celular/Esqueci-Senha.dc.html",
+  "acesso/celular/Esqueci-Enviado.dc.html",
+  "acesso/celular/Redefinir-Senha.dc.html",
+  "acesso/celular/Redefinir-Invalido.dc.html",
+  "acesso/Confirmar-Email.dc.html",
+  "acesso/Confirmar-Email-Erro.dc.html",
+  "acesso/celular/Confirmar-Email.dc.html",
+  "acesso/celular/Confirmar-Email-Erro.dc.html",
+  "acesso/Login-Escuro.dc.html",
+  "acesso/celular/Login-Escuro.dc.html",
+  "painel/Painel.dc.html",
+  "painel/Painel-Empresa.dc.html",
+  "painel/Painel-Hierarquia.dc.html",
+  "painel/celular/Painel.dc.html",
+  "painel/celular/Painel-Empresa.dc.html",
+  "painel/celular/Painel-Hierarquia.dc.html",
+  "painel/Painel-Vazio.dc.html",
+  "painel/Painel-Carregando.dc.html",
+  "painel/Painel-Erro.dc.html",
+  "painel/celular/Painel-Vazio.dc.html",
+  "painel/celular/Painel-Carregando.dc.html",
+  "painel/celular/Painel-Erro.dc.html",
+  "painel/Notificacoes.dc.html",
+  "painel/Menu-Usuario.dc.html",
+  "painel/celular/Notificacoes.dc.html",
+  "painel/celular/Menu-Celular.dc.html",
+  "painel/Sobre.dc.html",
+  "painel/celular/Sobre.dc.html",
+  "painel/Painel-Escuro.dc.html",
+  "painel/celular/Painel-Escuro.dc.html",
+  "analise/Analise-Vazia.dc.html",
+  "analise/Propriedade.dc.html",
+  "analise/Propriedade-Grandezas.dc.html",
+  "analise/Propriedade-GrupoA.dc.html",
+  "analise/celular/Analise-Vazia.dc.html",
+  "analise/celular/Propriedade.dc.html",
+  "analise/celular/Propriedade-Grandezas.dc.html",
+  "analise/celular/Propriedade-GrupoA.dc.html",
+  "analise/Area.dc.html",
+  "analise/Area-Grandezas.dc.html",
+  "analise/Dispositivo.dc.html",
+  "analise/Dispositivo-Grandezas.dc.html",
+  "analise/celular/Area.dc.html",
+  "analise/celular/Area-Grandezas.dc.html",
+  "analise/celular/Dispositivo.dc.html",
+  "analise/celular/Dispositivo-Grandezas.dc.html",
+  "analise/Comparacao-ACL.dc.html",
+  "analise/Comparacao-Branca.dc.html",
+  "analise/celular/Comparacao-ACL.dc.html",
+  "analise/celular/Comparacao-Branca.dc.html",
+  "analise/Editar-Propriedade.dc.html",
+  "analise/Editar-Area.dc.html",
+  "analise/Editar-Dispositivo.dc.html",
+  "analise/Editar-Medidor.dc.html",
+  "analise/Excluir-Medidor.dc.html",
+  "analise/celular/Editar-Propriedade.dc.html",
+  "analise/celular/Editar-Area.dc.html",
+  "analise/celular/Editar-Dispositivo.dc.html",
+  "analise/celular/Editar-Medidor.dc.html",
+  "analise/celular/Excluir-Medidor.dc.html",
+  "analise/Propriedade-Escuro.dc.html",
+  "analise/celular/Propriedade-Escuro.dc.html",
+  "historico/Historico.dc.html",
+  "historico/Historico-Comparacao.dc.html",
+  "historico/celular/Historico.dc.html",
+  "historico/celular/Historico-Comparacao.dc.html",
+  "historico/Relatorios.dc.html",
+  "historico/Relatorios-Empresa.dc.html",
+  "historico/Relatorios-Vazio.dc.html",
+  "historico/Relatorios-Excluir.dc.html",
+  "historico/Relatorios-Carregando.dc.html",
+  "historico/celular/Relatorios.dc.html",
+  "historico/celular/Relatorios-Empresa.dc.html",
+  "historico/celular/Relatorios-Vazio.dc.html",
+  "historico/celular/Relatorios-Excluir.dc.html",
+  "historico/celular/Relatorios-Carregando.dc.html",
+  "historico/Relatorios-Escuro.dc.html",
+  "historico/celular/Relatorios-Escuro.dc.html",
+  "alertas/Alertas.dc.html",
+  "alertas/Alertas-Empresa.dc.html",
+  "alertas/Alertas-Vazio.dc.html",
+  "alertas/Alertas-Erro.dc.html",
+  "alertas/Alertas-Disparando.dc.html",
+  "alertas/celular/Alertas.dc.html",
+  "alertas/celular/Alertas-Empresa.dc.html",
+  "alertas/celular/Alertas-Vazio.dc.html",
+  "alertas/celular/Alertas-Erro.dc.html",
+  "alertas/celular/Alertas-Disparando.dc.html",
+  "alertas/Alerta-Novo.dc.html",
+  "alertas/Alerta-Menu.dc.html",
+  "alertas/celular/Alerta-Novo.dc.html",
+  "alertas/celular/Alerta-Menu.dc.html",
+  "alertas/Alertas-Escuro.dc.html",
+  "alertas/celular/Alertas-Escuro.dc.html",
+  "config/Cadastro.dc.html",
+  "config/Cadastro-Vazio.dc.html",
+  "config/Nova-Propriedade.dc.html",
+  "config/Nova-Area.dc.html",
+  "config/Novo-Dispositivo.dc.html",
+  "config/Excluir-Area.dc.html",
+  "config/Cadastro-Expandido.dc.html",
+  "config/celular/Cadastro.dc.html",
+  "config/celular/Cadastro-Vazio.dc.html",
+  "config/celular/Nova-Propriedade.dc.html",
+  "config/celular/Nova-Area.dc.html",
+  "config/celular/Novo-Dispositivo.dc.html",
+  "config/celular/Excluir-Area.dc.html",
+  "config/celular/Cadastro-Expandido.dc.html",
+  "config/Agendamentos.dc.html",
+  "config/Metas.dc.html",
+  "config/Metas-Empresa.dc.html",
+  "config/Nova-Meta.dc.html",
+  "config/Metas-Vazio.dc.html",
+  "config/celular/Agendamentos.dc.html",
+  "config/celular/Metas.dc.html",
+  "config/celular/Metas-Empresa.dc.html",
+  "config/celular/Nova-Meta.dc.html",
+  "config/celular/Metas-Vazio.dc.html",
+  "config/Distribuidoras.dc.html",
+  "config/Distribuidoras-Busca.dc.html",
+  "config/celular/Distribuidoras.dc.html",
+  "config/celular/Distribuidoras-Busca.dc.html",
+  "config/Perfil.dc.html",
+  "config/Perfil-Editar.dc.html",
+  "config/Excluir-Conta.dc.html",
+  "config/Seguranca.dc.html",
+  "config/Ativar-2FA.dc.html",
+  "config/Encerrar-Sessoes.dc.html",
+  "config/celular/Perfil.dc.html",
+  "config/celular/Perfil-Editar.dc.html",
+  "config/celular/Excluir-Conta.dc.html",
+  "config/celular/Seguranca.dc.html",
+  "config/celular/Ativar-2FA.dc.html",
+  "config/celular/Encerrar-Sessoes.dc.html",
+  "pdf/Mensal-1.dc.html",
+  "pdf/Mensal-2.dc.html",
+  "pdf/Consumo-1.dc.html",
+  "pdf/Consumo-2.dc.html",
+  "pdf/Qualidade-1.dc.html",
+  "pdf/Qualidade-2.dc.html",
+  "pdf/Alertas.dc.html",
+  "pdf/Demanda.dc.html",
+  "pdf/Mensal-Empresa-1.dc.html",
+  "pdf/Mensal-Empresa-2.dc.html",
+  "email/Redefinicao-Senha.dc.html",
+  "email/Confirmar-Novo-Email.dc.html",
+  "email/Aviso-Troca-Email.dc.html",
+  "email/Relatorio-Mensal.dc.html",
+  "sim/Simulador.dc.html",
+  "sim/Simulador-Anomalia.dc.html",
+  "sim/Simulador-Vazio.dc.html",
+  "sim/Simulador-Celular.dc.html"
+ ],
+ "notes": {
+  "n1": {
+   "x": 0,
+   "y": 0,
+   "text": "Landing",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "publico"
+  },
+  "n2": {
+   "x": 0,
+   "y": 9173,
+   "text": "Documentos legais",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "publico"
+  },
+  "n3": {
+   "x": 0,
+   "y": 21362,
+   "text": "Tema escuro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "publico"
+  },
+  "n4": {
+   "x": 0,
+   "y": 0,
+   "text": "Login",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "acesso"
+  },
+  "n5": {
+   "x": 0,
+   "y": 2304,
+   "text": "Cadastro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "acesso"
+  },
+  "n6": {
+   "x": 0,
+   "y": 5013,
+   "text": "Recuperação de senha",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "acesso"
+  },
+  "n7": {
+   "x": 0,
+   "y": 7317,
+   "text": "Troca de e-mail",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "acesso"
+  },
+  "n8": {
+   "x": 0,
+   "y": 9621,
+   "text": "Tema escuro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "acesso"
+  },
+  "n9": {
+   "x": 0,
+   "y": 0,
+   "text": "Painel",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "painel"
+  },
+  "n10": {
+   "x": 0,
+   "y": 7702,
+   "text": "Estados do painel",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "painel"
+  },
+  "n11": {
+   "x": 0,
+   "y": 10006,
+   "text": "Cabeçalho e menu",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "painel"
+  },
+  "n12": {
+   "x": 0,
+   "y": 12310,
+   "text": "Sobre",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "painel"
+  },
+  "n13": {
+   "x": 0,
+   "y": 16103,
+   "text": "Tema escuro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "painel"
+  },
+  "n14": {
+   "x": 0,
+   "y": 0,
+   "text": "Propriedade",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "analise"
+  },
+  "n15": {
+   "x": 0,
+   "y": 8344,
+   "text": "Área e dispositivo",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "analise"
+  },
+  "n16": {
+   "x": 0,
+   "y": 15966,
+   "text": "Comparações de tarifa",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "analise"
+  },
+  "n17": {
+   "x": 0,
+   "y": 19211,
+   "text": "Edição",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "analise"
+  },
+  "n18": {
+   "x": 0,
+   "y": 27555,
+   "text": "Tema escuro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "analise"
+  },
+  "n19": {
+   "x": 0,
+   "y": 0,
+   "text": "Histórico",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "historico"
+  },
+  "n20": {
+   "x": 0,
+   "y": 3578,
+   "text": "Relatórios",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "historico"
+  },
+  "n21": {
+   "x": 0,
+   "y": 7486,
+   "text": "Tema escuro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "historico"
+  },
+  "n22": {
+   "x": 0,
+   "y": 0,
+   "text": "Alertas",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "alertas"
+  },
+  "n23": {
+   "x": 0,
+   "y": 3903,
+   "text": "Ações",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "alertas"
+  },
+  "n24": {
+   "x": 0,
+   "y": 6207,
+   "text": "Tema escuro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "alertas"
+  },
+  "n25": {
+   "x": 0,
+   "y": 0,
+   "text": "Cadastro",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "config"
+  },
+  "n26": {
+   "x": 0,
+   "y": 4360,
+   "text": "Relatórios agendados e metas",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "config"
+  },
+  "n27": {
+   "x": 0,
+   "y": 8720,
+   "text": "Distribuidoras",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "config"
+  },
+  "n28": {
+   "x": 0,
+   "y": 14061,
+   "text": "Conta e segurança",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "config"
+  },
+  "n29": {
+   "x": 0,
+   "y": 0,
+   "text": "Relatório mensal · residência",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "pdf"
+  },
+  "n30": {
+   "x": 0,
+   "y": 1563,
+   "text": "Relatório de consumo · residência",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "pdf"
+  },
+  "n31": {
+   "x": 0,
+   "y": 3126,
+   "text": "Qualidade de energia · residência",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "pdf"
+  },
+  "n32": {
+   "x": 0,
+   "y": 4689,
+   "text": "Alertas e demanda",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "pdf"
+  },
+  "n33": {
+   "x": 0,
+   "y": 6252,
+   "text": "Relatório mensal · empresa",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "pdf"
+  },
+  "pdfaviso": {
+   "x": 1800,
+   "y": 240,
+   "w": 360,
+   "page": "pdf",
+   "text": "Observado no gerador atual:\n• o rodapé cria páginas em branco extras (omitidas aqui);\n• nas tabelas de demanda e qualidade de energia, cabeçalhos com texto quebrado se sobrepõem."
+  },
+  "n34": {
+   "x": 0,
+   "y": 0,
+   "text": "E-mails enviados pelo sistema",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "email"
+  },
+  "n35": {
+   "x": 0,
+   "y": 0,
+   "text": "Redes e dispositivos virtuais",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "sim"
+  }
+ },
+ "designSystems": []
+}

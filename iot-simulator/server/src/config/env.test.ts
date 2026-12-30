@@ -93,4 +93,11 @@ describe("envSchema", () => {
 
         expect(result.success).toBe(false)
     })
+
+    it("trata SIMULATOR_STATE_FILE em branco como ausente", () => {
+        const result = envSchema.safeParse({ ...requiredEnv, SIMULATOR_STATE_FILE: "  " })
+
+        expect(result.success).toBe(true)
+        if (result.success) expect(result.data.SIMULATOR_STATE_FILE).toBeUndefined()
+    })
 })

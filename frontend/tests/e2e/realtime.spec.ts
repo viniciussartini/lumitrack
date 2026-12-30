@@ -212,7 +212,8 @@ test.describe("SSE — RealtimeContext (reading, alert-firing, notification)", (
 
         const notification = {
             id: "notif-1",
-            alertId: ALERT_1.id,
+            sourceId: ALERT_1.id,
+            sourceType: "ALERT",
             alertName: ALERT_1.name,
             meterId: PROPERTY_METER.id,
             targetType: "PROPERTY" as const,

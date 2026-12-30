@@ -36,6 +36,7 @@ import type { NotificationStore } from "@/shared/notifications/notification-stor
 import { toSaoPauloLocal, fromSaoPauloLocal } from "@/shared/time/localTime.js"
 import { logger } from "@/shared/logger/logger.js"
 import type { TariffPost } from "@/generated/prisma/client.js"
+import { MINUTE_MS } from "@/shared/time/durations.js"
 
 const log = logger.child({ module: "DemandAlertScheduler" })
 
@@ -55,6 +56,7 @@ const POST_LABELS: Record<TariffPost, string> = {
 export class DemandAlertScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
+    private running = false
 
     constructor(
         private readonly demandAlertRepository: DemandAlertRepository,
@@ -78,7 +80,7 @@ export class DemandAlertScheduler {
             void this.tick()
             this.flushTimer = setInterval(() => {
                 void this.tick()
-            }, 60_000)
+            }, MINUTE_MS)
         }, delay)
     }
 
@@ -104,9 +106,14 @@ export class DemandAlertScheduler {
      * (`unhandledRejection`). Uma falha de banco no meio do tick é registrada
      * e o minuto seguinte tenta de novo.
      *
+     * Um ciclo que começa antes de o anterior terminar é ignorado: os dois
+     * leriam o alerta como ainda não notificado e avisariam em dobro.
+     *
      * @param now - Instante de referência (injetável para teste).
      */
     async tick(now: Date = new Date()): Promise<void> {
+        if (this.running) return
+        this.running = true
         try {
             await this.evaluateAlerts(now)
         } catch (err) {
@@ -114,6 +121,8 @@ export class DemandAlertScheduler {
                 { err },
                 "Falha ao executar o tick dos alertas de demanda — tenta de novo no próximo minuto",
             )
+        } finally {
+            this.running = false
         }
     }
 
@@ -238,7 +247,8 @@ export class DemandAlertScheduler {
         const target = await resolveMeterTarget(this.meterTargetRepos, alert.meterId)
         const postLabel = post ? ` (posto ${POST_LABELS[post]})` : ""
         const notification = this.notificationStore.add(alert.userId, {
-            alertId: alert.id,
+            sourceId: alert.id,
+            sourceType: "DEMAND_ALERT",
             alertName: alert.name,
             meterId: alert.meterId,
             targetType: target?.targetType ?? "PROPERTY",

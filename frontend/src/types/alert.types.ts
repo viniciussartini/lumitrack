@@ -10,7 +10,8 @@ import type { TargetType } from "@/types/meter.types"
  *
  * Lifecycle (contínuo, não one-shot):
  *   - Potência sai da faixa [ref×1000×(1−tol%), ref×1000×(1+tol%)] por 3
- *     amostras consecutivas → episódio ABRE (status "firing").
+ *     amostras consecutivas → episódio ABRE (status "firing"). Com
+ *     `onlyAbove`, só o limite superior conta.
  *   - Volta pra dentro da faixa por 5 amostras consecutivas → episódio
  *     FECHA (status "normal"), gera um AlertTriggerEvent no histórico e
  *     uma notificação efêmera.
@@ -26,6 +27,8 @@ export interface Alert {
     name: string
     referencePowerKw: number
     tolerancePercent: number
+    /** Dispara só acima da faixa; desligado, o medidor não gera alerta. */
+    onlyAbove: boolean
     enabled: boolean
     createdAt: string
     updatedAt: string
@@ -51,6 +54,7 @@ export interface CreateAlertInput {
     meterId: string
     referencePowerKw: number
     tolerancePercent: number
+    onlyAbove?: boolean
     enabled?: boolean
 }
 

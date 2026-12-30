@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Hook de git do kit: recusa commit, merge, rebase, cherry-pick, revert, am e push
- * quando o processo vem de um agente de IA. No `pre-push` do usuário, roda em seguida
- * a etapa rápida do CI local (`.agents/scripts/ci-local.mjs rapida`).
+ * quando o processo vem de um agente de IA. No `pre-commit` e no `pre-push` do usuário, procura
+ * segredos em seguida (`verificar-segredos.mjs`). O CI local não roda em nenhum hook: é a
+ * skill `preparar-pr` que o executa, antes de abrir o PR.
  *
  * O `reference-transaction` fecha o que os demais não veem: `git commit-tree` + `update-ref`,
  * `git am --no-verify` e qualquer outro caminho que grave numa branch um commit que nenhuma
@@ -24,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { verificarCommit, verificarPush } from './verificar-segredos.mjs';
 
 /**
  * Sinais de que o processo foi aberto por um agente: [variável, teste, ferramenta].
@@ -54,6 +56,7 @@ export function detectarAgente(env) {
 
 /** Operação bloqueada por hook, para a mensagem. */
 const OPERACAO = {
+  'pre-commit': 'commit',
   'prepare-commit-msg': 'commit (inclui merge, rebase, cherry-pick, revert e --amend)',
   'pre-applypatch': 'git am',
   'pre-push': 'push',
@@ -73,7 +76,7 @@ const SHA_ZERO = /^0+$/;
 export function atualizacoesDeBranch(entrada) {
   return String(entrada || '').split(/\r?\n/).map((l) => l.trim().split(/\s+/)).filter((p) => p.length === 3)
     .map(([, novo, referencia]) => ({ novo, referencia }))
-        .filter(({ novo, referencia }) => !SHA_ZERO.test(novo) && !novo.startsWith('ref:') && (referencia === 'HEAD' || referencia.startsWith('refs/heads/')));
+    .filter(({ novo, referencia }) => !SHA_ZERO.test(novo) && !novo.startsWith('ref:') && (referencia === 'HEAD' || referencia.startsWith('refs/heads/')));
 }
 
 /**
@@ -132,38 +135,6 @@ export function executar(hook, env) {
   return 1;
 }
 
-/** SHA nulo: no `pre-push`, indica que a referência está sendo apagada no remoto. */
-const SHA_NULO = /^0+$/;
-
-/**
- * Decide se o push do usuário passa pela etapa rápida do CI local.
- * Não passa quando o usuário pediu para pular (`KIT_PULAR_CI_LOCAL=1`), quando o push só
- * apaga referências remotas ou quando o repositório não tem o script.
- *
- * @param {string} entrada Linhas que o git envia ao `pre-push`: `<ref local> <sha local> <ref remota> <sha remoto>`.
- * @param {Record<string, string|undefined>} env Variáveis de ambiente.
- * @param {boolean} temScript Se `.agents/scripts/ci-local.mjs` existe.
- * @returns {boolean} true para rodar.
- */
-export function deveRodarCiNoPush(entrada, env, temScript) {
-  if (!temScript || env.KIT_PULAR_CI_LOCAL === '1') return false;
-  const linhas = entrada.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (linhas.length === 0) return true;
-  return linhas.some((l) => !SHA_NULO.test(l.split(/\s+/)[1] || ''));
-}
-
-/**
- * Roda a etapa rápida do CI local no diretório atual (a raiz do repositório, onde o git executa os hooks).
- *
- * @returns {number} Código de saída do CI local.
- */
-function rodarCiRapida() {
-  process.stderr.write('kit: rodando o CI local (etapa rápida) antes do push. Para pular uma vez: KIT_PULAR_CI_LOCAL=1 git push ...\n');
-  const r = spawnSync(process.execPath, ['.agents/scripts/ci-local.mjs', 'rapida'], { stdio: 'inherit' });
-  if (r.status !== 0) process.stderr.write('kit: push recusado — a etapa rápida do CI local falhou (detalhes acima).\n');
-  return r.status === null ? 1 : r.status;
-}
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const hook = process.argv[2] || '';
   if (hook === 'reference-transaction') {
@@ -175,9 +146,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = executarReferencias(process.argv[3] || '', entrada, process.env, git);
   } else {
     let codigo = executar(hook, process.env);
+    if (codigo === 0 && hook === 'pre-commit') codigo = verificarCommit(process.env);
     if (codigo === 0 && hook === 'pre-push') {
       const entrada = process.stdin.isTTY ? '' : fs.readFileSync(0, 'utf8');
-      if (deveRodarCiNoPush(entrada, process.env, fs.existsSync(path.join('.agents', 'scripts', 'ci-local.mjs')))) codigo = rodarCiRapida();
+      codigo = verificarPush(entrada, process.argv[3] || '', process.env);
     }
     process.exitCode = codigo;
   }

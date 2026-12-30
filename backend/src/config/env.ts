@@ -1,5 +1,15 @@
 import { z } from "zod"
 import "dotenv/config"
+import { isDatabaseTransportSecure } from "@/config/databaseTransport.js"
+import { JWT_EXPIRY_PATTERN } from "@/shared/time/parseJwtExpiry.js"
+
+// Um formato não reconhecido daria ao cookie e ao banco uma validade diferente
+// da que se quis configurar, então a aplicação não sobe com ele.
+const expiry = (fallback: string) =>
+    z
+        .string()
+        .regex(JWT_EXPIRY_PATTERN, "Use um número seguido de s, m, h ou d (ex.: 15m, 7d)")
+        .default(fallback)
 
 // Schema de validação das variáveis de ambiente.
 // Exportado (além de `env`) para permitir teste unitário do schema em
@@ -26,13 +36,11 @@ export const envSchema = z
             .optional(),
 
         JWT_SECRET: z.string().min(32, { message: "JWT_SECRET deve ter ao menos 32 caracteres" }),
-        // Render não define esta env var (fora do render.yaml) — o default
-        // abaixo é o que efetivamente vale em produção.
-        JWT_WEB_EXPIRES_IN: z.string().default("1h"),
+        JWT_WEB_EXPIRES_IN: expiry("1h"),
         // Tokens MOBILE não tinham expiração por tempo (apenas revogação manual
         // via logout) — um token vazado tinha validade indefinida. Agora expiram
         // após um período mais longo que o WEB, adequado a sessões mobile.
-        MOBILE_TOKEN_EXPIRES_IN: z.string().default("90d"),
+        MOBILE_TOKEN_EXPIRES_IN: expiry("90d"),
 
         SMTP_HOST: z.string(),
         SMTP_PORT: z.coerce.number().default(587),
@@ -64,6 +72,7 @@ export const envSchema = z
         // Rate limiting estrito para endpoints públicos de autenticação (brute force).
         AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000),
         AUTH_RATE_LIMIT_MAX: z.coerce.number().default(10),
+        AUTH_IP_RATE_LIMIT_MAX: z.coerce.number().default(30),
 
         // Cookies de sessão (canal WEB).
         AUTH_COOKIE_NAME: z.string().default("lumitrack_session"),
@@ -99,6 +108,7 @@ export const envSchema = z
         // variável mal configurada.
         DATA_RETENTION_AUTH_TOKEN_DAYS: z.coerce.number().int().positive().default(30),
         DATA_RETENTION_PASSWORD_RESET_DAYS: z.coerce.number().int().positive().default(30),
+        DATA_RETENTION_EMAIL_CHANGE_DAYS: z.coerce.number().int().positive().default(30),
         DATA_RETENTION_AUDIT_LOG_DAYS: z.coerce.number().int().positive().default(730), // ~2 anos
 
         // Extensão que deixou de ser Art. 15/16 (sem titular real, sem prazo
@@ -164,7 +174,7 @@ export const envSchema = z
 
         // Refresh token da sessão WEB (A06).
         // Canal MOBILE não usa refresh (token de 90 dias já cobre a UX).
-        JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+        JWT_REFRESH_EXPIRES_IN: expiry("7d"),
         // Janela de graça após rotação — tolera corrida entre abas do mesmo browser.
         REFRESH_TOKEN_GRACE_PERIOD_MS: z.coerce.number().default(5000),
         REFRESH_COOKIE_NAME: z.string().default("lumitrack_refresh"),
@@ -204,6 +214,17 @@ export const envSchema = z
         // exceção liberada, só destino público de fato alcançável na internet.
         IOT_ALLOWED_HOSTS: z.string().optional(),
 
+        // Nomes e IPs do simulador, separados por vírgula. Só conta de
+        // demonstração liga medidor a eles. O padrão cobre desenvolvimento e
+        // Docker Compose, e vale também com a variável em branco, para a regra
+        // não sumir por falta de configuração.
+        SIMULATOR_HOSTS: z
+            .string()
+            .default("")
+            .transform((hosts) => hosts.trim() || "localhost,simulator"),
+        // Libera a conta comum, para desenvolver sem as contas de demonstração.
+        SIMULATOR_ALLOW_REGULAR_ACCOUNTS: z.stringbool().default(false),
+
         // Instrumentação de desempenho — conta quantas queries Prisma cada
         // requisição de /api/alerts e /api/consumption dispara, via
         // prisma.$on('query') + AsyncLocalStorage (ver
@@ -224,6 +245,10 @@ export const envSchema = z
         // rodando simultâneos) mostrou o pool se estabilizando neste teto
         // (o default implícito do driver `pg`) sem nunca saturar sob essa carga.
         DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+        // INGESTION_STALE_AFTER_SECONDS: silêncio a partir do qual
+        // /health/ingestion responde 503. O mínimo cobre o intervalo entre duas
+        // gravações por minuto; abaixo disso o alerta dispararia sozinho.
+        INGESTION_STALE_AFTER_SECONDS: z.coerce.number().int().min(120).default(300),
         // DB_POOL_CONNECTION_TIMEOUT_MS: o default do `pg` é 0 (espera
         // indefinidamente por uma conexão livre) — sob saturação real isso
         // trava a requisição em vez de falhar visivelmente, incoerente com o
@@ -279,6 +304,14 @@ export const envSchema = z
             path: ["PUBLIC_API_ORIGIN"],
         },
     )
+    .refine(
+        (data) => data.NODE_ENV !== "production" || isDatabaseTransportSecure(data.DATABASE_URL),
+        {
+            message:
+                "DATABASE_URL de um banco fora desta máquina precisa de sslmode=require ou sslmode=verify-full em produção",
+            path: ["DATABASE_URL"],
+        },
+    )
     .refine((data) => data.NODE_ENV !== "test" || data.DATABASE_TEST_URL !== undefined, {
         message: "DATABASE_TEST_URL é obrigatória quando NODE_ENV=test",
         path: ["DATABASE_TEST_URL"],
@@ -300,6 +333,11 @@ export const envSchema = z
             path: ["DATABASE_HTTP_TEST_URL"],
         },
     )
+    .refine((data) => !(data.NODE_ENV === "production" && data.SIMULATOR_ALLOW_REGULAR_ACCOUNTS), {
+        message:
+            "SIMULATOR_ALLOW_REGULAR_ACCOUNTS não pode ser true em produção: o simulador é exclusivo das contas de demonstração",
+        path: ["SIMULATOR_ALLOW_REGULAR_ACCOUNTS"],
+    })
     .refine((data) => !(data.NODE_ENV === "production" && data.DEBUG_QUERY_LOGGING_ENABLED), {
         message:
             "DEBUG_QUERY_LOGGING_ENABLED não pode ser true em produção — contar/logar toda query Prisma em caminho quente é o próprio gargalo que a instrumentação deveria medir",

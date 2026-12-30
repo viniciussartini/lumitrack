@@ -1,14 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// reconnectBackoff — reconexão automática com backoff exponencial, acionada
-// quando um adaptador detecta que o transporte caiu depois de já ter
-// conectado (polling ficando "não saudável" via PollingLoop, ou o próprio
-// evento de close/error do transporte nos protocolos orientados a evento).
-//
-// Antes desta issue, nenhum adaptador reconectava sozinho — uma queda de
-// rede/dispositivo exigia reiniciar o processo ou chamar restart() na mão.
+// reconnectBackoff — novas tentativas de conexão com backoff exponencial.
+// Cobre a conexão inicial que falhou (IoTConnectionManager) e o transporte que
+// caiu depois de conectado (polling ficando "não saudável" via PollingLoop, ou
+// o evento de close/error nos protocolos orientados a evento).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { logger } from "@/shared/logger/logger.js"
+
+// No teto de 30 s, um aviso a cada vinte falhas dá um a cada dez minutos.
+const ATTEMPTS_PER_WARNING = 20
 
 export interface ReconnectBackoffOptions {
     meterId: string
@@ -45,7 +45,9 @@ export function scheduleReconnect(options: ReconnectBackoffOptions): void {
             }
 
             options.reconnect().catch((err: unknown) => {
-                logger.error(
+                // A queda já foi registrada como erro por quem agendou.
+                const level = attempt % ATTEMPTS_PER_WARNING === 1 ? "warn" : "debug"
+                logger[level](
                     { module: options.moduleTag, meterId: options.meterId, attempt, err },
                     "Tentativa de reconexão falhou",
                 )

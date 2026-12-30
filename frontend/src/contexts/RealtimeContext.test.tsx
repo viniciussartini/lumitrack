@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { useEffect } from "react"
 import { act, render, waitFor } from "@testing-library/react"
-import { MemoryRouter } from "react-router"
+import { MemoryRouter, useNavigate } from "react-router"
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query"
 import {
     RealtimeProvider,
@@ -130,10 +130,38 @@ describe("RealtimeContext — isolamento entre conexão e leituras", () => {
     })
 })
 
+describe("RealtimeContext — vida da conexão", () => {
+    it("trocar de página não derruba nem reabre o stream", async () => {
+        let goTo: (path: string) => void = () => {}
+        const NavigationProbe = () => {
+            const navigate = useNavigate()
+            useEffect(() => {
+                goTo = (path) => void navigate(path)
+            }, [navigate])
+            return null
+        }
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter>
+                    <RealtimeProvider>
+                        <NavigationProbe />
+                    </RealtimeProvider>
+                </MemoryRouter>
+            </QueryClientProvider>,
+        )
+        await waitFor(() => expect(mockedCreateAppStream).toHaveBeenCalledTimes(1))
+
+        act(() => goTo("/propriedades"))
+
+        expect(mockedCreateAppStream).toHaveBeenCalledTimes(1)
+    })
+})
+
 describe("RealtimeContext — notificação durante a hidratação da lista", () => {
     const notification: Notification = {
         id: "notif-1",
-        alertId: "alert-1",
+        sourceId: "alert-1",
+        sourceType: "ALERT",
         alertName: "Geladeira fora da faixa",
         meterId: "meter-1",
         targetType: "PROPERTY",

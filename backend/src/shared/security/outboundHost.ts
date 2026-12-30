@@ -1,4 +1,5 @@
 import { promises as dns } from "dns"
+import type { LookupFunction } from "net"
 import ipaddr from "ipaddr.js"
 
 // Portas comumente associadas a serviços internos sensíveis (SSH, RDP,
@@ -87,6 +88,12 @@ export async function resolveHostAddresses(host: string): Promise<string[]> {
 export interface OutboundHostCheckResult {
     allowed: boolean
     reason?: string
+    // true quando a recusa veio de o DNS não responder pelo host, o que pode
+    // ser passageiro, e não de um destino proibido.
+    unresolved?: boolean
+    // Só em destino permitido: true quando a allowlist o cobre por inteiro, ou
+    // seja, a conexão não sai para a rede pública.
+    internal?: boolean
 }
 
 // Ponto único de validação SSRF para destinos de saída de medidor —
@@ -95,13 +102,15 @@ export interface OutboundHostCheckResult {
 // sem depender de DNS real (mesmo padrão de `resolveLogLevel`/
 // `resolveTransport` em `shared/logger/logger.ts`: função pura recebe o que
 // precisa por parâmetro em vez de acoplar no I/O real).
+// `port` nula é de protocolo cuja biblioteca fixa a própria porta: não há o
+// que conferir nela, e o host é validado do mesmo jeito.
 export async function checkOutboundHost(
     host: string,
-    port: number,
+    port: number | null,
     allowlistRaw: string | undefined,
     resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
 ): Promise<OutboundHostCheckResult> {
-    if (!isPortAllowed(port)) {
+    if (port !== null && !isPortAllowed(port)) {
         return { allowed: false, reason: `Porta ${port} não é permitida para conexão de saída` }
     }
 
@@ -111,25 +120,35 @@ export async function checkOutboundHost(
     // via DNS para decidir (é exatamente o caso legítimo de medidor em rede
     // local que a allowlist existe para cobrir).
     if (isHostAllowlisted(host, allowlist)) {
-        return { allowed: true }
+        return { allowed: true, internal: true }
     }
 
     let addresses: string[]
     try {
         addresses = await resolveFn(host)
     } catch {
-        return { allowed: false, reason: `Não foi possível resolver o host "${host}"` }
+        return {
+            allowed: false,
+            reason: `Não foi possível resolver o host "${host}"`,
+            unresolved: true,
+        }
     }
 
     if (addresses.length === 0) {
-        return { allowed: false, reason: `Não foi possível resolver o host "${host}"` }
+        return {
+            allowed: false,
+            reason: `Não foi possível resolver o host "${host}"`,
+            unresolved: true,
+        }
     }
 
     // Nega se QUALQUER endereço resolvido for inseguro — um DNS controlado
     // pelo atacante pode devolver um IP público "de fachada" junto de um IP
     // interno real; negar por padrão vale para o conjunto inteiro.
+    let internal = true
     for (const address of addresses) {
         if (isAddressAllowlisted(address, allowlist)) continue
+        internal = false
         if (!isPublicUnicast(address)) {
             return {
                 allowed: false,
@@ -138,5 +157,90 @@ export async function checkOutboundHost(
         }
     }
 
-    return { allowed: true }
+    return { allowed: true, internal }
+}
+
+export interface ValidatedDestinationOptions {
+    requireInternal?: boolean
+    /** Outro motivo para recusar um destino que resolve e passa pela proteção. */
+    refusal?: (host: string, addresses: string[]) => Promise<string | undefined>
+}
+
+/**
+ * Diz se o destino depende de uma resolução de DNS que pode mudar depois de
+ * validada. IP literal não muda, e nome listado pelo operador é confiado.
+ *
+ * @param host - Host configurado no medidor.
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ */
+export function needsDnsValidation(host: string, allowlistRaw: string | undefined): boolean {
+    return !ipaddr.isValid(host) && !isHostAllowlisted(host, parseAllowlist(allowlistRaw))
+}
+
+/**
+ * Resolve o nome e recusa o conjunto se algum endereço for proibido. O
+ * resultado é o que deve ser discado: resolver de novo na hora de conectar
+ * abriria espaço para o nome passar a apontar para a rede interna.
+ *
+ * @param host - Nome que passa por {@link needsDnsValidation}.
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ * @param resolveFn - Resolução de DNS.
+ * @param options - `requireInternal` recusa endereço fora da allowlist, para
+ * a conexão que não pode sair para a rede pública.
+ * @returns Os endereços validados, na ordem da resolução.
+ * @throws {Error} Destino proibido ou que não resolve.
+ */
+export async function resolveValidatedAddresses(
+    host: string,
+    allowlistRaw: string | undefined,
+    resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
+    { requireInternal = false, refusal }: ValidatedDestinationOptions = {},
+): Promise<[string, ...string[]]> {
+    let addresses: string[] = []
+    const result = await checkOutboundHost(host, null, allowlistRaw, async (name) => {
+        addresses = await resolveFn(name)
+        return addresses
+    })
+
+    const [first, ...others] = addresses
+    if (!result.allowed || first === undefined) {
+        throw new Error(result.reason ?? `Não foi possível resolver o host "${host}"`)
+    }
+    if (requireInternal && !result.internal) {
+        throw new Error(`Destino "${host}" saiu da rede permitida para conexão sem TLS`)
+    }
+    const refused = await refusal?.(host, addresses)
+    if (refused) throw new Error(refused)
+    return [first, ...others]
+}
+
+/**
+ * `lookup` para `net`/`tls` que só entrega endereço validado. O nome continua
+ * sendo o da conexão, então o certificado segue conferido por ele.
+ *
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ * @param resolveFn - Resolução de DNS.
+ * @param options - As mesmas de {@link resolveValidatedAddresses}.
+ */
+export function createValidatedLookup(
+    allowlistRaw: string | undefined,
+    resolveFn: (host: string) => Promise<string[]> = resolveHostAddresses,
+    destination: ValidatedDestinationOptions = {},
+): LookupFunction {
+    return (hostname, options, callback) => {
+        resolveValidatedAddresses(hostname, allowlistRaw, resolveFn, destination).then(
+            (addresses) => {
+                const records = addresses.map((address) => ({
+                    address,
+                    family: ipaddr.parse(address).kind() === "ipv6" ? 6 : 4,
+                }))
+                const [first] = records
+                if (options.all) callback(null, records)
+                else callback(null, first!.address, first!.family)
+            },
+            // O client MQTT só repassa erro de socket que traga `code`; sem ele, o
+            // motivo da recusa se perde.
+            (error: Error) => callback(Object.assign(error, { code: "EOUTBOUND" }), ""),
+        )
+    }
 }

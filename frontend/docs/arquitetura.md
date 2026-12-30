@@ -101,14 +101,12 @@ O cliente usa `@microsoft/fetch-event-source`, que mantém a conexão aberta com
 
 O indicador "ao vivo" só aparece com a conexão de fato aberta. Queda de rede reconecta sozinha; resposta inválida na abertura, como sessão expirada, encerra as tentativas.
 
-Quando `VITE_SSE_URL` aponta para outra origem, o cookie não acompanha a conexão. Nesse caso, cada tentativa pede antes um ticket de uso único. O fluxo está na [arquitetura do backend](../../backend/docs/arquitetura.md#stream-a-partir-de-outra-origem).
-
 ## Design system
 
 O visual segue o design system Industry, com os tokens em `src/styles/industry.css`. O tema é aplicado pelo atributo `data-theme` no `<html>`, e um script no `index.html` o define antes de o React carregar, para a tela não piscar. As fontes Barlow e Barlow Condensed são servidas pela própria aplicação.
 
 ## Política de segurança de conteúdo
 
-A mesma política existe em três lugares: `index.html`, `deploy/Caddyfile` (produção) e `render.yaml` (staging). O teste `src/config/securityHeaders.test.ts` mantém as três iguais.
+A mesma política existe em dois lugares: `index.html` e `deploy/Caddyfile` (produção). O teste `src/config/securityHeaders.test.ts` mantém as duas iguais.
 
-O único script embutido é o do tema, liberado pelo hash do conteúdo. Ao mudar o script, recalcule o hash nos três lugares. `style-src` permite estilo embutido porque a biblioteca de avisos o exige.
+O único script embutido é o do tema, liberado pelo hash do conteúdo. Ao mudar o script, recalcule o hash nos dois lugares. `style-src` permite estilo embutido porque a biblioteca de avisos o exige.

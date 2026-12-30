@@ -1,9 +1,6 @@
 import { TargetComparison } from "@/components/consumption/TargetComparison"
 import { useDevices } from "@/hooks/queries/useDevices"
-
-// Teto do backend por página e, ao mesmo tempo, dentro do limite de ids do
-// resumo de consumo — todos os dispositivos de uma área cabem numa página.
-const DEVICES_PAGE_SIZE = 31
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 interface DeviceComparisonProps {
     propertyId: string
@@ -15,7 +12,8 @@ interface DeviceComparisonProps {
  * dispositivo com medidor — não estimado pela potência nominal.
  */
 export const DeviceComparison = ({ propertyId, areaId }: DeviceComparisonProps) => {
-    const devicesQuery = useDevices(propertyId, areaId, 1, DEVICES_PAGE_SIZE)
+    // Também cabe no limite de ids do resumo de consumo.
+    const devicesQuery = useDevices(propertyId, areaId, 1, MAX_PAGE_SIZE)
 
     return (
         <TargetComparison

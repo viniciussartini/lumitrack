@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Demanda</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Barlow';src:url('../_assets/barlow-400-latin.woff2') format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'Barlow';src:url('../_assets/barlow-700-latin.woff2') format('woff2');font-weight:700;font-style:normal}
+@font-face{font-family:'Barlow Condensed';src:url('../_assets/barlow-condensed-600-latin.woff2') format('woff2');font-weight:600;font-style:normal}
+body{margin:0;background:#FFFFFF}
+.rp,.rp *{box-sizing:border-box}
+.rp table{border-collapse:collapse;width:100%}
+.rp th,.rp td{padding:0 6px;height:24px;border-bottom:1px solid #D4D4D7;font-size:13px;line-height:1.2;text-align:left;font-weight:400;font-variant-numeric:tabular-nums}
+.rp thead th{height:28px;padding:5px 6px;color:#416180;font-weight:700;vertical-align:bottom;border-bottom:2px solid #5980A6}
+.rp .num{text-align:right}
+.rp h2{margin:0;font-family:'Barlow Condensed',system-ui,sans-serif;font-size:21px;line-height:1.2;font-weight:600;color:#1D2D3D}
+</style>
+</helmet>
+<div class="rp" style="width:794px;height:1123px;padding:56px 64px 40px;background:#FFFFFF;color:#1D1F20;font-family:'Barlow',system-ui,sans-serif;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+<header style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:12px;border-bottom:2px solid #1D2D3D">
+<div style="display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-family:'Barlow Condensed',system-ui,sans-serif;font-size:28px;line-height:1.1;font-weight:600;color:#1D2D3D">Relatório de demanda</h1>
+<p style="margin:0;font-size:14px;line-height:1.35;color:#424244;font-variant-numeric:tabular-nums">Galpão Industrial, 01/11/2026 a 30/11/2026</p>
+</div>
+<div style="display:flex;align-items:center;gap:8px"><img src="../_assets/lumitrack-logo.svg" alt="" style="display:block;width:28px;height:32px"><p style="margin:0;font-size:20px;line-height:1.1;font-weight:700;letter-spacing:-.01em">Lumi<span style="color:transparent;background-image:linear-gradient(to right,#5980A6,#96B18F,#D4E277);-webkit-background-clip:text;background-clip:text">Track</span></p></div>
+</header>
+<section aria-label="Resumo do período" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="border:1px solid #9EBBD8;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><p style="margin:0;font-size:13px;line-height:1.3;font-weight:700;color:#416180">Postos acima da contratada</p><p style="margin:0;font-size:20px;line-height:1.25;font-weight:700;color:#1D2D3D;font-variant-numeric:tabular-nums">1</p></div>
+<div style="border:1px solid #9EBBD8;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><p style="margin:0;font-size:13px;line-height:1.3;font-weight:700;color:#416180">Excesso sobre a contratada</p><p style="margin:0;font-size:20px;line-height:1.25;font-weight:700;color:#1D2D3D;font-variant-numeric:tabular-nums">3,3 kW</p></div>
+<div style="border:1px solid #9EBBD8;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><p style="margin:0;font-size:13px;line-height:1.3;font-weight:700;color:#416180">Folga até o limite de tolerância</p><p style="margin:0;font-size:20px;line-height:1.25;font-weight:700;color:#1D2D3D;font-variant-numeric:tabular-nums">5,7 kW</p></div>
+</section>
+<section style="display:flex;gap:12px;align-items:flex-start;border:1px solid #C2700A;background:#FDF5EA;padding:10px 12px"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="flex:none"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.01"/></svg><p style="margin:0;font-size:13px;line-height:1.4"><strong>A demanda passou da contratada em 3,3 kW.</strong> O excesso foi de 1,8% e ficou dentro da tolerância de 5%, sem cobrança de ultrapassagem.</p></section>
+<section style="display:flex;flex-direction:column;gap:8px;min-width:0">
+<div style="display:flex;flex-direction:column;gap:2px"><h2>Demanda contratada e medida</h2>
+<p style="margin:0;font-size:13px;line-height:1.4;color:#424244">O pico do mês foi de 183,3 kW, em 25/11/2026 às 19:54:13.</p>
+</div>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Demanda medida de 183,3 kW, contratada de 180 kW e limite de tolerância de 189 kW." width="666" height="104" viewBox="0 0 666 104" style="display:block;font-variant-numeric:tabular-nums"><rect x="0" y="40" width="650.0" height="24" fill="#E7EDF4" rx="3"/><path d="M0.0 40.0H592.7Q595.7 40.0 595.7 43.0V61.0Q595.7 64.0 592.7 64.0H0.0Z" fill="#3F79B3"/><line x1="585.0" x2="585.0" y1="30" y2="72" stroke="#1D2D3D" stroke-width="2"/><line x1="614.2" x2="614.2" y1="30" y2="72" stroke="#C2700A" stroke-width="2" stroke-dasharray="4 3"/><text x="585.0" y="20.0" text-anchor="end" font-size="12" font-weight="700" fill="#1D2D3D">Contratada: 180 kW</text><text x="666.0" y="88.0" text-anchor="end" font-size="12" font-weight="400" fill="#424244">Tolerância: 189 kW</text><text x="10.0" y="56.0" text-anchor="start" font-size="13" font-weight="700" fill="#FFFFFF">Medida: 183,3 kW</text><text x="0.0" y="88.0" text-anchor="start" font-size="12" font-weight="400" fill="#424244">0 kW</text><text x="162.5" y="88.0" text-anchor="middle" font-size="12" font-weight="400" fill="#424244">50</text><text x="325.0" y="88.0" text-anchor="middle" font-size="12" font-weight="400" fill="#424244">100</text><text x="487.5" y="88.0" text-anchor="middle" font-size="12" font-weight="400" fill="#424244">150</text></svg>
+<table aria-label="Demanda contratada e medida" style="table-layout:fixed">
+<thead><tr><th scope="col" style="width:15%">Posto tarifário</th><th scope="col" class="num" style="width:17%">Contratada (kW)</th><th scope="col" class="num" style="width:13%">Medida (kW)</th><th scope="col" class="num" style="width:13%">Utilizado (%)</th><th scope="col" style="width:19%">Situação</th><th scope="col" style="width:23%">Data e hora do pico</th></tr></thead>
+<tbody>
+<tr><th scope="row">Único</th><td class="num">180,0</td><td class="num">183,3</td><td class="num">101,8</td><td>Dentro da tolerância</td><td>25/11/2026 às 19:54:13</td></tr>
+</tbody>
+</table>
+</section>
+<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:#424244">
+<p style="margin:0">A demanda medida é a maior potência média em um intervalo de 15 minutos no mês, calculada para cada posto.</p>
+<p style="margin:0">A cobrança por ultrapassagem só se aplica quando a medida excede a contratada em mais de 5% (REN ANEEL 1.000/2021, art. 301).</p>
+<p style="margin:0">O traço (-) indica que o mês não teve nenhum intervalo de 15 minutos com medição completa.</p>
+</div>
+<footer style="margin-top:auto;display:flex;justify-content:space-between;gap:16px;padding-top:10px;border-top:1px solid #B7B7BA;font-size:12px;line-height:1.3;color:#424244;font-variant-numeric:tabular-nums"><span>Emitido em 27/12/2026 às 20:04:22</span><span>Página 2 de 2</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic { renderVals(){ return {} } }
+</script>
+</body>
+</html>

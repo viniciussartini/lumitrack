@@ -32,7 +32,7 @@ Artefatos de governança LGPD produzidos pela remediação da Fase 11
 
 - `roadmap.md` — documento vivo mantido pela skill `planejar-roadmap`: fases em fatias verticais, prioridade e tamanho (XS–XL), agrupadas em **entregas (milestones)**.
 - `onboarding.md` — guia de entrada no projeto, gerado pela skill `onboarding` (setup verificado, ordem de leitura do contexto, mapa dos módulos, armadilhas e primeira tarefa). **Ainda não gerado.**
-- `DEPLOY.md` — procedimento de go-live: os dois caminhos de deploy (Render+Neon e self-hosted/VPS), checklist de `.env` de produção e restauração de backup testada. Produzido pela Fase 13.5 do roadmap; referenciado por `04-tech-stack.md`, `render.yaml`, `Dockerfile` e pela ADR-0011.
+- `DEPLOY.md` — procedimento de go-live da produção (VPS), checklist de `.env` e restauração de backup testada. Produzido pela Fase 13.5 do roadmap; referenciado por `04-tech-stack.md`.
 - `SEGURANCA-VPS.md` — companheiro do `DEPLOY.md` para a **máquina** em vez da aplicação: endurecimento de SSH, firewall, separação de privilégio, atualizações, backup cifrado e TLS, cada configuração explicada para quem nunca administrou servidor. Inclui o bloco de comandos de **auditoria periódica**, as decisões deliberadamente não adotadas (com o porquê) e a varredura de dados sensíveis num repositório público. Produzido na Fase 13.7.
 
 ## Relatórios de auditoria
@@ -58,12 +58,12 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0005-industry-como-design-system.md` | Industry como design system do produto | aceita |
 | `0006-migracao-incremental-por-fase.md` | Migração para o Industry incremental, por fase do roadmap | aceita |
 | `0007-bandeira-tarifaria-fonte-oficial-aneel.md` | Bandeira tarifária sincronizada da fonte oficial da ANEEL | aceita |
-| `0008-hospedagem-brasil-oracle-always-free.md` | Hospedagem no Brasil, máquina única, sem operador estrangeiro (Caminho B). Continuam vigentes as restrições técnicas, a condição de validade (cadastro público fechado) e os gates de go-live | parcialmente substituída pela 0010 (provedor e conclusão de conformidade) |
+| `0008-hospedagem-brasil-oracle-always-free.md` | Hospedagem no Brasil, máquina única, sem operador estrangeiro (Caminho B). Continuam vigentes as restrições técnicas, a condição de validade (cadastro público fechado) e os gates de go-live | parcialmente substituída pela 0010 (provedor e conclusão de conformidade); a conclusão voltou a valer pela 0012, e a 0010 foi substituída pela 0036 |
 | `0009-observabilidade-uptime-kuma-autohospedado.md` | Uptime Kuma auto-hospedado (Caminho B) | aceita |
-| `0010-demo-publica-free-tier-render-neon.md` | Demo pública em Render + Neon, escopo restrito a demonstração (Caminho A) | aceita |
+| `0010-demo-publica-free-tier-render-neon.md` | Demo pública em Render + Neon, escopo restrito a demonstração (Caminho A) | substituída pela 0036 |
 | `0011-keep-alive-monitor-externo-uptimerobot.md` | Keep-alive da demo via UptimeRobot (monitor externo); o raciocínio sobre ping externo e transferência internacional segue como precedente | substituída pela 0013 |
-| `0012-separacao-producao-vps-staging-render-neon.md` | Separação de ambientes — produção na VPS (`main`), Render+Neon rebaixado a staging (`staging`) | aceita |
-| `0013-fim-do-keep-alive-staging-hiberna-por-desenho.md` | Fim do keep-alive — o staging hiberna por desenho | aceita |
+| `0012-separacao-producao-vps-staging-render-neon.md` | Separação de ambientes — produção na VPS (`main`), Render+Neon rebaixado a staging (`staging`) | substituída em parte pela 0036 (ambiente de staging) |
+| `0013-fim-do-keep-alive-staging-hiberna-por-desenho.md` | Fim do keep-alive — o staging hiberna por desenho | substituída pela 0036 |
 | `0014-ambientes-permanentemente-demonstracao.md` | Ambientes permanentemente de demonstração — nunca dado real de titular; `REGISTRATION_ENABLED` com default `false` | aceita |
 | `0015-monitor-externo-producao-vps.md` | Monitor externo de disponibilidade para a produção (VPS) — `/health` exposto via Caddy | aceita |
 | `0016-service-le-repository-de-outro-modulo.md` | `*.service.ts` pode importar o `*.repository.ts` de outro módulo diretamente | aceita |
@@ -78,6 +78,15 @@ Decisões arquiteturais relevantes, numeradas sequencialmente a partir do templa
 | `0025-sessoes-ativas-dispositivo-reduzido-e-ip-mascarado.md` | Sessões ativas: dispositivo reduzido e IP mascarado, ligados por `sessionId` | aceita |
 | `0026-caches-em-processo-com-ttl.md` | Caches em processo com TTL de 5 min para bandeira tarifária e catálogos de tarifa (ADR retroativa) | aceita |
 | `0027-meter-readings-manter-com-ajustes-baratos.md` | `meter_readings`: manter 365 dias e as 22 colunas; expurgo em lotes e retenção menor só no staging | aceita |
+| `0028-sinal-de-ingestao-parada.md` | `/health/ingestion`, rota pública que responde 503 quando a ingestão para por completo | aceita |
+| `0029-mqtt-com-tls-fora-da-rede-interna.md` | MQTT: TLS obrigatório fora da rede da allowlist, opcional dentro dela, certificado sempre verificado | aceita |
+| `0030-recurso-de-outra-conta-responde-404.md` | Recurso de outra conta responde 404 com a mesma mensagem do inexistente, e a tentativa fica na auditoria | aceita |
+| `0031-renovacao-de-sessao-nao-grava-login.md` | A renovação de sessão não grava `LOGIN` na trilha de auditoria; reuso e token revogado seguem registrados | aceita |
+| `0032-copia-do-implementado-rege-telas-prontas.md` | O canvas capturado do app rege as telas já implementadas; o bundle de 2026-09-06 segue para o que falta, o A4 e os tokens | substituída em parte pela 0035 |
+| `0033-modbus-tcp-rtu-no-simulador.md` | Modbus TCP e RTU embutidos no simulador, com a linha serial levada por TCP até o backend | aceita |
+| `0034-simulador-grava-configuracao-em-arquivo.md` | O simulador grava a configuração num arquivo em volume e a lê ao iniciar | aceita |
+| `0035-canvas-de-2026-12-28-e-o-alvo-das-telas.md` | A cópia de 2026-12-28 do canvas é o alvo das telas, dos e-mails e do relatório PDF | aceita |
+| `0036-encerramento-do-ambiente-hospedado.md` | O ambiente de demonstração no Render e no Neon é encerrado; a `staging` continua como branch de integração | aceita |
 
 Um ADR nunca é apagado — se a decisão mudar, crie um novo e marque o antigo como "substituída por" (aqui e no próprio arquivo).
 

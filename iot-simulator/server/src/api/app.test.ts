@@ -26,11 +26,29 @@ describe("createApp", () => {
     it("GET /health retorna status ok", async () => {
         const res = await request(createTestApp()).get("/health")
         expect(res.status).toBe(200)
-        expect(res.body).toEqual({ status: "ok" })
+        expect(res.body).toEqual({ status: "ok", persistence: "disabled" })
+    })
+
+    it("GET /health informa a falha de gravação sem mudar o código 200", async () => {
+        const store = new SimulationStore()
+        const engine = new SimulationEngine(store, createFakePublisher())
+        const app = createApp({
+            store,
+            engine,
+            apiToken: API_TOKEN,
+            persistenceStatus: () => "failing",
+        })
+
+        const res = await request(app).get("/health")
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({ status: "ok", persistence: "failing" })
     })
 
     it("GET /api/broker/info retorna host/port do broker configurado", async () => {
-        const res = await request(createTestApp()).get("/api/broker/info")
+        const res = await request(createTestApp())
+            .get("/api/broker/info")
+            .set("Authorization", `Bearer ${API_TOKEN}`)
         expect(res.status).toBe(200)
         expect(res.body).toEqual({ host: "localhost", port: 1883 })
     })
@@ -41,13 +59,17 @@ describe("createApp", () => {
             expect(res.headers["x-content-type-options"]).toBe("nosniff")
         })
 
-        it("GET /health e /api/broker/info continuam acessíveis sem token", async () => {
-            const app = createTestApp()
-            const health = await request(app).get("/health")
-            const brokerInfo = await request(app).get("/api/broker/info")
+        it("GET /health continua acessível sem token", async () => {
+            const res = await request(createTestApp()).get("/health")
+            expect(res.status).toBe(200)
+        })
 
-            expect(health.status).toBe(200)
-            expect(brokerInfo.status).toBe(200)
+        it.each([
+            ["get", "/api/broker/info"],
+            ["get", "/api/status/stream"],
+        ] as const)("%s %s sem credencial retorna 401", async (method, path) => {
+            const res = await request(createTestApp())[method](path)
+            expect(res.status).toBe(401)
         })
 
         it("POST /api/networks sem Authorization retorna 401", async () => {

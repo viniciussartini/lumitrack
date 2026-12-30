@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { Select } from "@/components/ui/Select"
+import { AlertSideField } from "@/components/alert/AlertSideField"
 import { alertFormSchema, type AlertFormData, type AlertFormInput } from "@/schemas/alert.schema"
 import type { AlertWithStatus } from "@/types/alert.types"
 import type { Meter } from "@/types/meter.types"
@@ -43,6 +44,7 @@ export const AlertForm = ({
 
     const {
         register,
+        control,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<AlertFormInput, unknown, AlertFormData>({
@@ -54,6 +56,7 @@ export const AlertForm = ({
                   meterId: initialData.meterId,
                   referencePowerKw: initialData.referencePowerKw,
                   tolerancePercent: initialData.tolerancePercent,
+                  side: initialData.onlyAbove ? "above" : "both",
                   enabled: initialData.enabled,
               }
             : {
@@ -61,6 +64,7 @@ export const AlertForm = ({
                   meterId: "",
                   referencePowerKw: undefined,
                   tolerancePercent: 10,
+                  side: "both",
                   enabled: true,
               },
     })
@@ -120,12 +124,14 @@ export const AlertForm = ({
                     min="0"
                     max="100"
                     placeholder="10"
-                    helperText="Ex.: 10 kW ± 2% dispara fora de [9,8 – 10,2] kW."
+                    helperText="Margem em torno da referência."
                     error={errors.tolerancePercent?.message}
                     data-testid="alert-form-tolerancePercent"
                     {...register("tolerancePercent")}
                 />
             </div>
+
+            <AlertSideField control={control} inputProps={register("side")} />
 
             <label className="flex items-center gap-2 text-sm">
                 <input

@@ -24,7 +24,7 @@ import { countQueries } from "@/shared/database/queryCounter.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
 import { TariffService } from "@/shared/tariff/tariff.service.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 const meterRepository = new MeterRepository(prismaTest)
 const propertyRepository = new PropertyRepository(prismaTest)
@@ -396,7 +396,7 @@ describe("PropertyComparisonService.compareAclToAcr — comparação ACR × ACL"
         expect(comparison.months[0]!.monthStart).toEqual(new Date("2026-08-01"))
     })
 
-    it("lança ForbiddenError para propriedade de outro usuário", async () => {
+    it("lança HiddenResourceError para propriedade de outro usuário", async () => {
         const { propertyAcl } = await setupComparisonFixture()
         const otherUser = await userService.createUser({
             email: "outra@example.com",
@@ -414,7 +414,7 @@ describe("PropertyComparisonService.compareAclToAcr — comparação ACR × ACL"
                 from: new Date("2026-08-01"),
                 to: new Date("2026-08-01"),
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 
     it("lança ValidationError para propriedade que não está em ACL", async () => {
@@ -672,7 +672,7 @@ describe("PropertyComparisonService.compareBrancaToConvencional — comparação
         expect(queryCount).toBeLessThanOrEqual(6)
     })
 
-    it("lança ForbiddenError para propriedade de outro usuário", async () => {
+    it("lança HiddenResourceError para propriedade de outro usuário", async () => {
         const { property } = await setupBrancaComparisonFixture()
         const otherUser = await userService.createUser({
             email: "outra.branca@example.com",
@@ -690,7 +690,7 @@ describe("PropertyComparisonService.compareBrancaToConvencional — comparação
                 from: new Date("2026-08-01"),
                 to: new Date("2026-08-01"),
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 
     it("lança ValidationError para propriedade que não está na Tarifa Branca", async () => {

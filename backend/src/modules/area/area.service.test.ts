@@ -9,7 +9,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
 
@@ -113,14 +113,14 @@ describe("AreaService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao criar área em propriedade de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao criar área em propriedade de outro usuário", async () => {
             // A cadeia de posse: usuário → propriedade → área.
             // Mesmo que o usuário B conheça o propertyId de A, não pode criar áreas nela.
             const { property } = await setupUserAndProperty(validUserA)
             const userB = await userService.createUser(validUserB)
 
             await expect(areaService.create(property.id, userB.id, validAreaInput)).rejects.toThrow(
-                ForbiddenError,
+                HiddenResourceError,
             )
         })
 
@@ -165,14 +165,14 @@ describe("AreaService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError quando a propriedade pertence a outro usuário", async () => {
+        it("deve lançar HiddenResourceError quando a propriedade pertence a outro usuário", async () => {
             const { property } = await setupUserAndProperty(validUserA)
             const userB = await userService.createUser(validUserB)
 
             // userB tenta acessar uma área passando o propertyId de A
             await expect(
                 areaService.findById("00000000-0000-0000-0000-000000000000", property.id, userB.id),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve lançar NotFoundError quando a área não pertence à propriedade informada", async () => {
@@ -257,12 +257,12 @@ describe("AreaService", () => {
             expect(result.total).toBe(3)
         })
 
-        it("deve lançar ForbiddenError ao listar áreas de propriedade de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao listar áreas de propriedade de outro usuário", async () => {
             const { property } = await setupUserAndProperty(validUserA)
             const userB = await userService.createUser(validUserB)
 
             await expect(areaService.findAll(property.id, userB.id, {})).rejects.toThrow(
-                ForbiddenError,
+                HiddenResourceError,
             )
         })
 
@@ -301,7 +301,7 @@ describe("AreaService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao tentar atualizar área de propriedade de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao tentar atualizar área de propriedade de outro usuário", async () => {
             const { property } = await setupUserAndProperty(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -309,7 +309,7 @@ describe("AreaService", () => {
                 areaService.update("00000000-0000-0000-0000-000000000000", property.id, userB.id, {
                     name: "X",
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve lançar ValidationError para nome vazio na atualização", async () => {
@@ -344,13 +344,13 @@ describe("AreaService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("deve lançar ForbiddenError ao tentar deletar área de propriedade de outro usuário", async () => {
+        it("deve lançar HiddenResourceError ao tentar deletar área de propriedade de outro usuário", async () => {
             const { property } = await setupUserAndProperty(validUserA)
             const userB = await userService.createUser(validUserB)
 
             await expect(
                 areaService.delete("00000000-0000-0000-0000-000000000000", property.id, userB.id),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve cascatear e deletar a propriedade junto com suas áreas", async () => {

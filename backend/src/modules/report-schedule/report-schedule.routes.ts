@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express"
-import { PrismaClient } from "@/generated/prisma/client.js"
+import type { PrismaClient } from "@/generated/prisma/client.js"
 import { ReportScheduleController } from "@/modules/report-schedule/report-schedule.controller.js"
 import { ReportScheduleRepository } from "@/modules/report-schedule/report-schedule.repository.js"
 import { ReportScheduleService } from "@/modules/report-schedule/report-schedule.service.js"

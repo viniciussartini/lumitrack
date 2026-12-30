@@ -118,19 +118,19 @@ export const LoginPage = () => {
                         <div className="px-18px min-w-[120px] border border-white/22 py-3.5">
                             <LiveBadge
                                 label="Ao vivo"
-                                className="font-heading text-11 flex gap-[7px] leading-none font-semibold tracking-[.08em] text-[#e6ecf2]/66 uppercase"
+                                className="font-heading text-11 text-on-accent-dark/66 flex gap-[7px] leading-none font-semibold tracking-[.08em] uppercase"
                             />
                             <div
                                 data-testid="login-live-kwh"
                                 className="font-heading text-30 mt-2 font-features-['tnum'_1] leading-none font-semibold"
                             >
                                 {numberFormatter.format(kwh)}
-                                <span className="ml-1 text-sm text-[#e6ecf2]/60">kW</span>
+                                <span className="text-on-accent-dark/60 ml-1 text-sm">kW</span>
                             </div>
                         </div>
                         {tariffFlag && (
                             <div className="px-18px min-w-[120px] border border-white/22 py-3.5">
-                                <div className="font-heading text-11 leading-none font-semibold tracking-[.08em] text-[#e6ecf2]/66 uppercase">
+                                <div className="font-heading text-11 text-on-accent-dark/66 leading-none font-semibold tracking-[.08em] uppercase">
                                     Bandeira
                                 </div>
                                 <div

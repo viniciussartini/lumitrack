@@ -5,6 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh"
 import tseslint from "typescript-eslint"
 import jsdoc from "eslint-plugin-jsdoc"
 import noCommentReqRefs from "./eslint-rules/no-comment-req-refs.js"
+import noDangerousHtml from "./eslint-rules/no-dangerous-html.js"
 
 export default tseslint.config(
     { ignores: ["dist", "playwright-report", "test-results"] },
@@ -25,7 +26,7 @@ export default tseslint.config(
         plugins: {
             "react-hooks": reactHooks,
             "react-refresh": reactRefresh,
-            local: noCommentReqRefs,
+            local: { rules: { ...noCommentReqRefs.rules, ...noDangerousHtml.rules } },
         },
         rules: {
             ...reactHooks.configs.recommended.rules,
@@ -44,6 +45,7 @@ export default tseslint.config(
             "@typescript-eslint/no-misused-promises": "error",
             // RF/RN/RNF/FNC seguido de número — ver eslint-rules/no-comment-req-refs.js.
             "local/no-comment-req-refs": "error",
+            "local/no-dangerous-html": "error",
             // Mecaniza a proibição de comentário de rastreabilidade
             // (06-code-quality-standards.md) — referências a issue, PR e
             // revisão pertencem ao git, aos ADRs, ao CHANGELOG e às issues,
@@ -160,16 +162,6 @@ export default tseslint.config(
             "max-lines-per-function": [
                 "error",
                 { max: 180, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/property/PropertyForm.tsx"],
-        rules: {
-            complexity: ["error", 30],
-            "max-lines-per-function": [
-                "error",
-                { max: 190, skipBlankLines: true, skipComments: true },
             ],
         },
     },
@@ -545,39 +537,27 @@ export default tseslint.config(
             ],
         },
     },
-    // Débito catalogado ao ligar a trava (Fase 18, item 7) — 34 arquivos com
-    // valor arbitrário sem token equivalente na escala atual (majoritariamente
-    // espaçamento fora da grade de --spacing, ver CHANGELOG "resto agrupado")
-    // e 15 com hex sem token correspondente. Catalogado por arquivo: o grupo
-    // abaixo tem as duas dívidas ao mesmo tempo, por isso desliga a regra
-    // inteira; os dois grupos seguintes têm só uma das duas e desligam
-    // apenas o seletor correspondente, preservando o outro ativo. Mesmo
-    // padrão já usado para complexidade/JSDoc — sem exceção, nenhum arquivo
-    // fora desta lista pode introduzir a dívida. Revisar ao decidir uma 2ª
-    // leva de tokens de espaçamento/cor.
-    {
-        files: [
-            "src/components/auth/RecoverySteps.tsx",
-            "src/components/consumption/ComparisonBars.tsx",
-            "src/components/layout/Sidebar.tsx",
-            "src/components/layout/UserMenu.tsx",
-            "src/pages/auth/LoginPage.tsx",
-            "src/pages/auth/RegisterPage.tsx",
-            "src/pages/landing/LandingPage.tsx",
-        ],
-        rules: { "no-restricted-syntax": "off" },
-    },
+    // Débito catalogado de valor arbitrário sem token equivalente na escala
+    // atual (majoritariamente espaçamento fora da grade de --spacing). Os
+    // arquivos abaixo desligam só esse seletor; a regra de hex continua
+    // valendo neles e em todo o resto. Nenhum arquivo fora desta lista pode
+    // introduzir a dívida. Revisar ao decidir uma 2ª leva de tokens de
+    // espaçamento.
     {
         files: [
             "src/components/alert/AlertEventTable.tsx",
             "src/components/alert/AlertTable.tsx",
             "src/components/area/AreaCard.tsx",
+            "src/components/auth/RecoverySteps.tsx",
+            "src/components/consumption/ComparisonBars.tsx",
             "src/components/consumption/ConsumptionSection.tsx",
             "src/components/dashboard/ConsumptionHistorySection.tsx",
             "src/components/dashboard/PropertyComparisonSection.tsx",
             "src/components/dashboard/PropertySelector.tsx",
             "src/components/device/DeviceCard.tsx",
             "src/components/layout/Header.tsx",
+            "src/components/layout/Sidebar.tsx",
+            "src/components/layout/UserMenu.tsx",
             "src/components/meter/MeterSection.tsx",
             "src/components/property/PropertyCard.tsx",
             "src/components/ui/FormDialog.tsx",
@@ -589,9 +569,12 @@ export default tseslint.config(
             "src/pages/area/AreaDetailsPage.tsx",
             "src/pages/auth/ConfirmEmailChangePage.tsx",
             "src/pages/auth/ForgotPasswordPage.tsx",
+            "src/pages/auth/LoginPage.tsx",
+            "src/pages/auth/RegisterPage.tsx",
             "src/pages/auth/ResetPasswordPage.tsx",
             "src/pages/device/DeviceDetailsPage.tsx",
             "src/pages/distributor/DistributorsPage.tsx",
+            "src/pages/landing/LandingPage.tsx",
             "src/pages/legal/LegalDocumentPage.tsx",
             "src/pages/profile/ProfilePage.tsx",
             "src/pages/property/PropertiesPage.tsx",
@@ -605,20 +588,6 @@ export default tseslint.config(
                         "Literal[value=/#([0-9a-fA-F]{3}){1,2}\\b/], TemplateElement[value.raw=/#([0-9a-fA-F]{3}){1,2}\\b/]",
                     message:
                         "Cor hexadecimal hardcoded. Use um token de cor existente (industry.css) ou promova a um novo — não driblar inline (10-design-system.md).",
-                },
-            ],
-        },
-    },
-    {
-        files: ["src/components/auth/BrandPanel.tsx"],
-        rules: {
-            "no-restricted-syntax": [
-                "error",
-                {
-                    selector:
-                        "Literal[value=/\\[\\d+(\\.\\d+)?(px|rem|em|%)\\]/], TemplateElement[value.raw=/\\[\\d+(\\.\\d+)?(px|rem|em|%)\\]/]",
-                    message:
-                        "Valor arbitrário do Tailwind sem token equivalente. Se o valor já existe na escala (industry.css), use a classe nomeada; se não existe, é uma decisão de token nova — não driblar inline (10-design-system.md).",
                 },
             ],
         },

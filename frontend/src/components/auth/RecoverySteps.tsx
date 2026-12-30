@@ -31,14 +31,15 @@ export const RecoverySteps = ({ current }: RecoveryStepsProps) => {
                 return (
                     <li
                         key={step.key}
-                        className="flex items-center gap-[13px] text-sm text-[#e6ecf2]/88"
+                        className="text-on-accent-dark/88 flex items-center gap-[13px] text-sm"
                     >
                         <span
                             className={cn(
                                 "lt-step",
                                 status === "active" &&
                                     "text-status-highlight border-status-highlight",
-                                status === "done" && "border-[#8fd0a0] text-[#8fd0a0]",
+                                status === "done" &&
+                                    "border-on-accent-dark-success text-on-accent-dark-success",
                                 status === "idle" && "border-white/34 text-white/34",
                             )}
                         >

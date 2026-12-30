@@ -9,7 +9,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
 
@@ -98,14 +98,14 @@ describe("AclContractService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao vincular propriedade de outro usuário", async () => {
+        it("lança HiddenResourceError ao vincular propriedade de outro usuário", async () => {
             const { property } = await setupUserAndAclProperty("joao@example.com")
             const { user: userB } = await setupUserAndAclProperty("maria@example.com")
             const service = new AclContractService(aclContractRepository, propertyRepository)
 
             await expect(
                 service.create(userB.id, { ...validInput, propertyId: property.id }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("lança ValidationError para propriedade ainda no ambiente cativo (ACR)", async () => {
@@ -235,7 +235,7 @@ describe("AclContractService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError quando o contrato pertence a outro usuário", async () => {
+        it("lança HiddenResourceError quando o contrato pertence a outro usuário", async () => {
             const { user: userA, property: propertyA } =
                 await setupUserAndAclProperty("joao@example.com")
             const { user: userB } = await setupUserAndAclProperty("maria@example.com")
@@ -245,7 +245,9 @@ describe("AclContractService", () => {
                 propertyId: propertyA.id,
             })
 
-            await expect(service.findById(contract.id, userB.id)).rejects.toThrow(ForbiddenError)
+            await expect(service.findById(contract.id, userB.id)).rejects.toThrow(
+                HiddenResourceError,
+            )
         })
     })
 
@@ -276,7 +278,7 @@ describe("AclContractService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao atualizar contrato de outro usuário", async () => {
+        it("lança HiddenResourceError ao atualizar contrato de outro usuário", async () => {
             const { user: userA, property: propertyA } =
                 await setupUserAndAclProperty("joao@example.com")
             const { user: userB } = await setupUserAndAclProperty("maria@example.com")
@@ -288,7 +290,7 @@ describe("AclContractService", () => {
 
             await expect(
                 service.update(contract.id, userB.id, { energyPricePerMwh: 300 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("lança ValidationError para corpo vazio — PUT sem nenhum campo não é um no-op silencioso", async () => {
@@ -326,7 +328,7 @@ describe("AclContractService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao deletar contrato de outro usuário", async () => {
+        it("lança HiddenResourceError ao deletar contrato de outro usuário", async () => {
             const { user: userA, property: propertyA } =
                 await setupUserAndAclProperty("joao@example.com")
             const { user: userB } = await setupUserAndAclProperty("maria@example.com")
@@ -336,7 +338,7 @@ describe("AclContractService", () => {
                 propertyId: propertyA.id,
             })
 
-            await expect(service.delete(contract.id, userB.id)).rejects.toThrow(ForbiddenError)
+            await expect(service.delete(contract.id, userB.id)).rejects.toThrow(HiddenResourceError)
         })
     })
 })

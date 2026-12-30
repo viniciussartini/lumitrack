@@ -9,7 +9,7 @@ import type {
     PropertyRepository,
     PropertyResponse,
 } from "@/modules/property/property.repository.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import {
     resolveContractedDemands,
     resolveMonthMax,
@@ -24,9 +24,8 @@ import { classifyPost, type PeakWindowConfig } from "@/shared/tariff/tariffPost.
 import { getNationalHolidays } from "@/shared/time/holidays.js"
 import { fromSaoPauloLocal, toSaoPauloLocal } from "@/shared/time/localTime.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
+import { DAY_MS, MINUTE_MS } from "@/shared/time/durations.js"
 
-const MINUTE_MS = 60 * 1000
-const DAY_MS = 24 * 60 * MINUTE_MS
 const WINDOW_MINUTES = 15
 
 export type DemandOverviewPoint = {
@@ -184,7 +183,7 @@ export class DemandOverviewService {
     ): Promise<{ property: PropertyResponse; modality: "GREEN" | "BLUE" }> {
         const property = await this.propertyRepository.findById(propertyId)
         if (!property) throw new NotFoundError("Propriedade não encontrada")
-        if (property.userId !== userId) throw new ForbiddenError("Acesso negado")
+        if (property.userId !== userId) throw new HiddenResourceError("Propriedade não encontrada")
         if (property.tariffGroup !== "GROUP_A") {
             throw new ValidationError("A demanda contratada só se aplica a propriedades do Grupo A")
         }

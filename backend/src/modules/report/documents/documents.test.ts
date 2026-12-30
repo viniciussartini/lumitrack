@@ -67,6 +67,7 @@ describe("buildAlertsDocument", () => {
             alertName: "Chuveiro",
             referencePowerKw: 5.5,
             tolerancePercent: 2,
+            onlyAbove: false,
             startedAt: new Date("2026-07-10T13:00:00Z"),
             endedAt: new Date("2026-07-10T13:10:00Z"),
             durationSeconds: 600,

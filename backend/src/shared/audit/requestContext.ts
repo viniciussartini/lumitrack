@@ -15,11 +15,14 @@ export function getRequestContext(req: Request): RequestContext {
     }
 }
 
-// Heurística best-effort para inferir o recurso de um 403 capturado
-// genericamente no errorHandler (sem instrumentar cada um dos ~17 pontos
-// que lançam ForbiddenError). Não é 100% precisa para rotas profundamente
-// aninhadas (ex.: /properties/:propertyId/areas/:id) — nesses casos o
-// `path`/`method` originais ficam em `metadata` para reconstrução manual.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// Heurística best-effort para inferir o recurso de um acesso negado capturado
+// genericamente no errorHandler. O Express restaura `req.params` ao sair do
+// router, então no handler da aplicação o id vem do caminho. Não é 100% precisa
+// para rotas profundamente aninhadas (ex.: /properties/:propertyId/areas/:id):
+// vale o id da raiz, e o `path`/`method` originais ficam em `metadata` para
+// reconstrução manual.
 export function inferResource(req: Request): {
     resourceType: string | null
     resourceId: string | null
@@ -28,9 +31,9 @@ export function inferResource(req: Request): {
     const apiIndex = segments.indexOf("api")
     const resourceType = apiIndex >= 0 ? (segments[apiIndex + 1] ?? null) : null
     const rawResourceId = req.params["id"] ?? Object.values(req.params)[0]
-    const resourceId = Array.isArray(rawResourceId)
-        ? (rawResourceId[0] ?? null)
-        : (rawResourceId ?? null)
+    const paramId = Array.isArray(rawResourceId) ? rawResourceId[0] : rawResourceId
+    const pathId = apiIndex >= 0 ? segments[apiIndex + 2] : undefined
+    const resourceId = paramId ?? (pathId && UUID_PATTERN.test(pathId) ? pathId : null)
 
     return { resourceType, resourceId }
 }

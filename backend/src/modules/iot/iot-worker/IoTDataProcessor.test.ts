@@ -15,6 +15,20 @@ function callProcess(
     ).process(meterId, rawData)
 }
 
+const logMock = vi.hoisted(() => ({
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+}))
+
+vi.mock("@/shared/logger/logger.js", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/shared/logger/logger.js")>()
+    const patched = Object.create(actual.logger) as typeof actual.logger
+    patched.child = (() => logMock) as unknown as typeof actual.logger.child
+    return { ...actual, logger: patched }
+})
+
 describe("IoTDataProcessor", () => {
     let processor: IoTDataProcessor
 
@@ -25,6 +39,44 @@ describe("IoTDataProcessor", () => {
 
     afterEach(() => {
         vi.useRealTimers()
+    })
+
+    describe("registro de leitura inválida", () => {
+        const valid = { voltage: 220, current: 1, powerW: 100, powerFactor: 0.9 }
+        const invalid = { ...valid, voltage: -1, thdVoltagePhaseA: 500, serial: "ABC-123" }
+
+        beforeEach(() => {
+            logMock.warn.mockClear()
+            logMock.debug.mockClear()
+        })
+
+        it("registra só o nome dos campos que falharam, sem o conteúdo recebido", () => {
+            callProcess(processor, "meter-1", invalid)
+
+            expect(logMock.warn).toHaveBeenCalledExactlyOnceWith(
+                { meterId: "meter-1", invalidFields: ["voltage", "thdVoltagePhaseA"] },
+                "Leitura inválida descartada",
+            )
+        })
+
+        it("avisa uma vez por sequência de inválidas e volta a avisar depois de uma válida", () => {
+            callProcess(processor, "meter-1", invalid)
+            callProcess(processor, "meter-1", invalid)
+            expect(logMock.warn).toHaveBeenCalledTimes(1)
+            expect(logMock.debug).toHaveBeenCalledTimes(1)
+
+            callProcess(processor, "meter-1", valid)
+            callProcess(processor, "meter-1", invalid)
+
+            expect(logMock.warn).toHaveBeenCalledTimes(2)
+        })
+
+        it("conta a sequência de cada medidor em separado", () => {
+            callProcess(processor, "meter-1", invalid)
+            callProcess(processor, "meter-2", invalid)
+
+            expect(logMock.warn).toHaveBeenCalledTimes(2)
+        })
     })
 
     describe("validação de payload", () => {

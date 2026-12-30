@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 /**
- * CI local do kit: roda, na máquina, as mesmas verificações que o CI do GitHub — antes do
- * push (etapa `rapida`) e antes do PR (etapa `completa`). O workflow do GitHub chama este
+ * CI local do kit: roda, na máquina, as mesmas verificações que o CI do GitHub, antes de o PR
+ * ser aberto (skill `preparar-pr`). Nenhum hook de git o chama. O workflow do GitHub usa este
  * mesmo script, então uma falha aparece aqui antes de gastar minutos lá.
+ *
+ * Só é obrigatório em repositório **privado**, em que o GitHub Actions consome a cota da conta.
+ * Em repositório público, com `--para-pr`, é dispensado: o CI do GitHub é gratuito e faz tudo.
+ * A visibilidade vem do campo `visibilidade` da configuração (`auto`, `privado` ou `publico`);
+ * em `auto`, o padrão, é consultada no GitHub.
  *
  * Uso, na raiz do repositório:
  *   node .agents/scripts/ci-local.mjs rapida                       formatação, lint, tipagem, kit
  *   node .agents/scripts/ci-local.mjs completa                     tudo, inclusive testes, dependências e build
  *   node .agents/scripts/ci-local.mjs completa --relatorio arq.md  grava a evidência para o corpo do PR
+ *   node .agents/scripts/ci-local.mjs completa --para-pr --relatorio arq.md  idem, dispensado se o repositório é público
+ *   node .agents/scripts/ci-local.mjs documentacao                 só a documentação do projeto (README e docs/)
+ *   node .agents/scripts/ci-local.mjs visibilidade                 diz se o repositório é privado ou público
  *   node .agents/scripts/ci-local.mjs completa --instalar          instala as dependências antes (uso no CI)
- *   node .agents/scripts/ci-local.mjs classificar --arquivos -     lê a lista de arquivos alterados e diz se o CI pesado precisa rodar
+ *   node .agents/scripts/ci-local.mjs classificar --arquivos -     (no GitHub) lê os arquivos alterados e diz o que o CI remoto precisa rodar
  *   ... --modulo <nome>                                            só um módulo
  *   ... --parar-na-falha | --continuar                             muda o padrão (rapida para na 1ª falha; completa roda tudo)
  *
@@ -29,18 +37,23 @@ export const ARQUIVO_CONFIG = path.join('.agents', 'config', 'ci-local.json');
 export const CATEGORIAS_DO_KIT = {
   kit: 'node .agents/scripts/verificar-kit.mjs',
   comentarios: 'node .agents/scripts/verificar-comentarios.mjs',
+  documentacao: 'node .agents/skills/documentacao-projeto/scripts/verificar-docs.mjs .',
   'kit-testes': 'node --test ".agents/**/*.test.mjs"',
   actions: 'node .agents/scripts/fixar-actions.mjs --verificar',
 };
 
 /** Todas as categorias conhecidas, na ordem em que rodam. */
-export const CATEGORIAS = ['instalacao', 'kit', 'comentarios', 'actions', 'formatacao', 'lint', 'tipagem', 'arquitetura', 'testes', 'kit-testes', 'dependencias', 'build'];
+export const CATEGORIAS = ['instalacao', 'kit', 'comentarios', 'documentacao', 'actions', 'formatacao', 'lint', 'tipagem', 'arquitetura', 'testes', 'kit-testes', 'dependencias', 'build'];
 
 /** Etapas padrão, quando a configuração não define as suas. */
 export const ETAPAS_PADRAO = {
   rapida: ['kit', 'comentarios', 'formatacao', 'lint', 'tipagem'],
-  completa: ['kit', 'comentarios', 'actions', 'formatacao', 'lint', 'tipagem', 'arquitetura', 'testes', 'kit-testes', 'dependencias', 'build'],
+  completa: ['kit', 'comentarios', 'documentacao', 'actions', 'formatacao', 'lint', 'tipagem', 'arquitetura', 'testes', 'kit-testes', 'dependencias', 'build'],
+  documentacao: ['documentacao'],
 };
+
+/** Valores aceitos no campo `visibilidade`. */
+export const VISIBILIDADES = ['auto', 'privado', 'publico'];
 
 /**
  * Lê e valida a configuração.
@@ -69,6 +82,9 @@ export function lerConfig(raiz) {
  */
 export function validarConfig(config) {
   const erros = [];
+  if (config.visibilidade !== undefined && !VISIBILIDADES.includes(config.visibilidade)) {
+    erros.push(`"visibilidade" deve ser ${VISIBILIDADES.map((v) => `"${v}"`).join(', ')}`);
+  }
   const etapas = config.etapas || {};
   for (const [nome, lista] of Object.entries(etapas)) {
     if (!Array.isArray(lista)) erros.push(`etapa "${nome}" deve ser uma lista de categorias`);
@@ -87,6 +103,36 @@ export function validarConfig(config) {
     }
   }
   return erros;
+}
+
+/** Consulta a visibilidade no GitHub pelo `gh`: `PUBLIC`, `PRIVATE` ou `INTERNAL`. */
+function consultarGh(raiz) {
+  return execFileSync('gh', ['repo', 'view', '--json', 'visibility', '--jq', '.visibility'], {
+    cwd: raiz, encoding: 'utf8', timeout: 20000, stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
+}
+
+/**
+ * Descobre se o repositório é privado ou público. O valor fixado na configuração vence; em
+ * `auto`, pergunta ao GitHub. Sem resposta, assume privado: rodar o CI local sem necessidade
+ * custa tempo, e deixar de rodá-lo abriria o PR sem verificação.
+ *
+ * @param {string} raiz Raiz do repositório.
+ * @param {object|null} config Configuração.
+ * @param {(raiz: string) => string} consultar Consulta ao GitHub (injetável nos testes).
+ * @returns {{ valor: 'privado'|'publico', origem: string }} Visibilidade e de onde ela veio.
+ */
+export function descobrirVisibilidade(raiz, config, consultar = consultarGh) {
+  const fixada = config && config.visibilidade;
+  if (fixada === 'privado' || fixada === 'publico') return { valor: fixada, origem: `fixado em ${ARQUIVO_CONFIG}` };
+  try {
+    const v = consultar(raiz).toUpperCase();
+    if (v === 'PUBLIC') return { valor: 'publico', origem: 'consultado no GitHub' };
+    if (v === 'PRIVATE' || v === 'INTERNAL') return { valor: 'privado', origem: 'consultado no GitHub' };
+  } catch {
+    // Sem gh, sem login ou sem rede: segue para o padrão seguro.
+  }
+  return { valor: 'privado', origem: 'padrão seguro — não foi possível consultar o GitHub' };
 }
 
 /**
@@ -245,6 +291,18 @@ export function relatorioMarkdown(etapa, resultados, git, sistema) {
   return linhas.join('\n');
 }
 
+/**
+ * Texto da seção "Verificação local" do PR em repositório público.
+ *
+ * @param {{ commit: string }} git Estado do git.
+ * @param {string} origem De onde veio a visibilidade.
+ * @returns {string} Markdown.
+ */
+export function relatorioDispensado(git, origem) {
+  return `**CI local dispensado** — repositório público (${origem}) · commit \`${git.commit}\`.\n\n` +
+    'A verificação completa é a do CI do GitHub, no check `CI` deste PR.';
+}
+
 /** Caminhos que só contêm documentação: mudança só neles não roda o CI pesado no PR. */
 export const DOCUMENTACAO_PADRAO = ['**/*.md', 'docs/**', '.agents/docs/**', '.agents/log/**', 'LICENSE', '.gitignore'];
 
@@ -288,22 +346,43 @@ export function exigeCi(arquivos, config) {
 }
 
 /**
+ * Decide se a etapa completa roda no GitHub.
+ *
+ * Público: sempre — é gratuito e é a única verificação. Privado: só onde o CI local não basta,
+ * isto é, em PR para a `main` (máquina limpa antes da produção), em execução pedida à mão e em
+ * PR aberto por bot, que não passa pela `preparar-pr`. PR para a `staging` e o push do merge
+ * não repetem o que já foi verificado. O valor real do GitHub vence um `privado` fixado na
+ * configuração, para que um PR em repositório público não consiga desligar o próprio CI.
+ *
+ * @param {{ privado?: boolean, evento?: string, base?: string, bot?: boolean }} contexto Evento do workflow.
+ * @param {object|null} config Configuração.
+ * @returns {boolean} true para rodar.
+ */
+export function exigeCompletaRemota(contexto, config) {
+  if (!contexto.privado || (config && config.visibilidade === 'publico')) return true;
+  if (contexto.evento === 'pull_request') return contexto.base === 'main' || Boolean(contexto.bot);
+  return contexto.evento !== 'push';
+}
+
+/**
  * Saída do subcomando `classificar`, no formato `chave=valor` do `GITHUB_OUTPUT`.
  *
  * @param {string[]} arquivos Caminhos alterados.
  * @param {object|null} config Configuração.
- * @returns {string} Linhas `codigo=...` e `codeql=...`.
+ * @param {{ privado?: boolean, evento?: string, base?: string, bot?: boolean }} contexto Evento do workflow.
+ * @returns {string} Linhas `codigo=...`, `completa=...` e `codeql=...`.
  */
-export function classificar(arquivos, config) {
+export function classificar(arquivos, config, contexto = {}) {
   const codeql = (config && Array.isArray(config.codeql)) ? config.codeql : [];
-  return `codigo=${exigeCi(arquivos, config)}\ncodeql=${JSON.stringify(codeql)}\n`;
+  const codigo = exigeCi(arquivos, config);
+  return `codigo=${codigo}\ncompleta=${codigo && exigeCompletaRemota(contexto, config)}\ncodeql=${JSON.stringify(codeql)}\n`;
 }
 
 /**
  * Interpreta os argumentos.
  *
  * @param {string[]} argv Argumentos.
- * @returns {{ etapa: string, modulo?: string, relatorio?: string, instalar: boolean, pararNaFalha?: boolean }}
+ * @returns {{ etapa: string, modulo?: string, relatorio?: string, instalar: boolean, paraPr?: boolean, pararNaFalha?: boolean }}
  */
 export function lerArgumentos(argv) {
   const r = { etapa: argv[0], instalar: false };
@@ -312,6 +391,7 @@ export function lerArgumentos(argv) {
     if (a === '--modulo') r.modulo = argv[++i];
     else if (a === '--relatorio') r.relatorio = argv[++i];
     else if (a === '--instalar') r.instalar = true;
+    else if (a === '--para-pr') r.paraPr = true;
     else if (a === '--parar-na-falha') r.pararNaFalha = true;
     else if (a === '--continuar') r.pararNaFalha = false;
     else if (a === '--arquivos') r.arquivos = argv[++i];
@@ -322,7 +402,7 @@ export function lerArgumentos(argv) {
 
 function principal(argv) {
   const args = lerArgumentos(argv);
-  if (!args.etapa) throw new Error('Informe a etapa: rapida ou completa (ou classificar --arquivos <arquivo|->).');
+  if (!args.etapa) throw new Error('Informe a etapa: rapida, completa ou documentacao (ou visibilidade, ou classificar --arquivos <arquivo|->).');
   const { config, erros } = lerConfig(RAIZ);
   if (erros.length) {
     console.error(`Configuração do CI local inválida:\n- ${erros.join('\n- ')}`);
@@ -331,12 +411,31 @@ function principal(argv) {
   if (args.etapa === 'classificar') {
     if (!args.arquivos) throw new Error('classificar exige --arquivos <arquivo|-> com um caminho por linha.');
     const texto = fs.readFileSync(args.arquivos === '-' ? 0 : args.arquivos, 'utf8');
-    const saida = classificar(texto.split(/\r?\n/), config);
+    const saida = classificar(texto.split(/\r?\n/), config, {
+      privado: process.env.REPO_PRIVADO === 'true',
+      evento: process.env.GITHUB_EVENT_NAME,
+      base: process.env.GITHUB_BASE_REF,
+      bot: process.env.AUTOR_TIPO === 'Bot',
+    });
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, saida, 'utf8');
     process.stdout.write(saida);
     return 0;
   }
-  if (!config || !(config.modulos || []).length) {
+  if (args.etapa === 'visibilidade') {
+    const v = descobrirVisibilidade(RAIZ, config);
+    console.log(`${v.valor} (${v.origem})`);
+    return 0;
+  }
+  if (args.paraPr) {
+    const v = descobrirVisibilidade(RAIZ, config);
+    if (v.valor === 'publico') {
+      console.log(`CI local dispensado: repositório público (${v.origem}). O CI do GitHub faz a verificação completa no PR.`);
+      if (args.relatorio) fs.writeFileSync(args.relatorio, relatorioDispensado(estadoGit(RAIZ), v.origem) + '\n', 'utf8');
+      return 0;
+    }
+    console.log(`Repositório privado (${v.origem}): rodando a etapa ${args.etapa} antes do PR.`);
+  }
+  if (args.etapa !== 'documentacao' && (!config || !(config.modulos || []).length)) {
     console.log(`Aviso: ${ARQUIVO_CONFIG} sem módulos — só as verificações do kit vão rodar. Configure com a skill configurar-kit.`);
   }
   const tarefas = planejar(args.etapa, config, { modulo: args.modulo, instalar: args.instalar });

@@ -12,9 +12,9 @@ import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import {
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationError,
+    HiddenResourceError,
 } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ describe("MeterService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao vincular medidor a propriedade de outro usuário", async () => {
+        it("lança HiddenResourceError ao vincular medidor a propriedade de outro usuário", async () => {
             const { property } = await setupUserAndProperty("joao@example.com")
             const { user: userB } = await setupUserAndProperty("maria@example.com")
 
@@ -200,7 +200,7 @@ describe("MeterService", () => {
                     targetType: "PROPERTY",
                     propertyId: property.id,
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("lança ConflictError ao tentar vincular um segundo medidor ao mesmo alvo", async () => {
@@ -280,6 +280,32 @@ describe("MeterService", () => {
                     }),
                 ).rejects.toThrow(ValidationError)
             })
+
+            it.each([
+                ["ETHERNET_IP", "Motor.Voltagem", "Motor.Outra"],
+                ["PROFINET", "DB1", "DB2"],
+            ])(
+                "lança ValidationError para %s sem porta apontando para rede interna",
+                async (protocol, address, other) => {
+                    const { user, property } = await setupUserAndProperty()
+
+                    await expect(
+                        meterService.create(user.id, {
+                            name: "Sem porta",
+                            protocol,
+                            host: "10.0.0.5",
+                            address,
+                            extra: {
+                                currentAddress: other,
+                                powerAddress: other,
+                                powerFactorAddress: other,
+                            },
+                            targetType: "PROPERTY",
+                            propertyId: property.id,
+                        }),
+                    ).rejects.toThrow(/interno ou reservado/)
+                },
+            )
 
             it("permite host público de fato alcançável na internet", async () => {
                 const { user, property } = await setupUserAndProperty()
@@ -491,7 +517,7 @@ describe("MeterService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError para alvo de outro usuário", async () => {
+        it("lança HiddenResourceError para alvo de outro usuário", async () => {
             const { property } = await setupUserAndProperty("joao@example.com")
             const { user: userB } = await setupUserAndProperty("maria@example.com")
 
@@ -500,7 +526,7 @@ describe("MeterService", () => {
                     targetType: "PROPERTY",
                     targetId: property.id,
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
     })
 
@@ -545,6 +571,21 @@ describe("MeterService", () => {
         })
     })
 
+    describe("cifra da conexão MQTT", () => {
+        it("grava e devolve o pedido de TLS do medidor", async () => {
+            const { user, property } = await setupUserAndProperty()
+
+            const meter = await meterService.create(user.id, {
+                ...validMeterMqtt,
+                extra: { tls: true },
+                targetType: "PROPERTY",
+                propertyId: property.id,
+            })
+
+            expect(meter.extra).toMatchObject({ tls: true })
+        })
+    })
+
     describe("update", () => {
         it("atualiza os campos de conexão do medidor", async () => {
             const { user, property } = await setupUserAndProperty()
@@ -566,7 +607,7 @@ describe("MeterService", () => {
             expect(updated.host).toBe("novo-host")
         })
 
-        it("lança ForbiddenError ao atualizar medidor de outro usuário", async () => {
+        it("lança HiddenResourceError ao atualizar medidor de outro usuário", async () => {
             const { user, property } = await setupUserAndProperty("joao@example.com")
             const { user: userB } = await setupUserAndProperty("maria@example.com")
             const meter = await meterService.create(user.id, {
@@ -577,7 +618,7 @@ describe("MeterService", () => {
 
             await expect(
                 meterService.update(meter.id, userB.id, { ...validMeterMqtt }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         // OWASP A01 (SSRF): `PUT /api/meters/:id` dispara `restart` da
@@ -597,6 +638,29 @@ describe("MeterService", () => {
                     host: "192.168.50.50",
                 }),
             ).rejects.toThrow(ValidationError)
+        })
+
+        it("lança ValidationError ao atualizar sem porta para um host interno", async () => {
+            const { user, property } = await setupUserAndProperty()
+            const meter = await meterService.create(user.id, {
+                ...validMeterMqtt,
+                targetType: "PROPERTY",
+                propertyId: property.id,
+            })
+
+            await expect(
+                meterService.update(meter.id, user.id, {
+                    name: "Sem porta",
+                    protocol: "ETHERNET_IP",
+                    host: "192.168.50.50",
+                    address: "Motor.Voltagem",
+                    extra: {
+                        currentAddress: "Motor.Corrente",
+                        powerAddress: "Motor.Potencia",
+                        powerFactorAddress: "Motor.Fator",
+                    },
+                }),
+            ).rejects.toThrow(/interno ou reservado/)
         })
     })
 

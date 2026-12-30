@@ -124,6 +124,9 @@ else
     # manual anterior, DEPLOY.md) — não força rebuild de tudo só porque o
     # arquivo de estado ainda não existe.
     LAST_DEPLOYED="$CURRENT_HEAD"
+    # Gravada já: se um passo adiante parar, a próxima execução ainda sabe de
+    # onde partir, em vez de tomar o HEAD novo como entregue.
+    echo "$LAST_DEPLOYED" >"$STATE_FILE"
     echo "==> Sem estado anterior ($STATE_FILE não existe) — usando HEAD atual ($LAST_DEPLOYED) como baseline."
 fi
 
@@ -149,11 +152,11 @@ if echo "$CHANGED_FILES" | grep -q '^backend/'; then
     rebuild_backend=true
 fi
 
-# Mesma lógica para o simulador — o Dockerfile faz `COPY server ./server`
-# a partir da raiz do workspace `iot-simulator/` (contexto do build),
-# usando o package-lock.json compartilhado ali.
+# Mesma lógica para o simulador — o Dockerfile copia `server` e `ui` a partir
+# da raiz do workspace `iot-simulator/` (contexto do build), usando o
+# package-lock.json compartilhado ali.
 rebuild_simulator=false
-if echo "$CHANGED_FILES" | grep -qE '^iot-simulator/(server/|package(-lock)?\.json$)'; then
+if echo "$CHANGED_FILES" | grep -qE '^iot-simulator/(server/|ui/|package(-lock)?\.json$)'; then
     rebuild_simulator=true
 fi
 
@@ -178,6 +181,12 @@ if echo "$CHANGED_FILES" | grep -q '^deploy/Caddyfile$' || [ "$rebuild_frontend"
     rebuild_caddy=true
 fi
 
+# Antes de qualquer build ou migração: se o contato de privacidade não serve
+# para publicar, a versão que está no ar continua inteira.
+if [ "$rebuild_frontend" = true ]; then
+    bash "$REPO_DIR/deploy/check-privacy-contact.sh" "$REPO_DIR/frontend"
+fi
+
 if [ "$rebuild_backend" = true ]; then
     echo "==> Backend mudou — rebuildando a imagem..."
     docker compose "${COMPOSE_ENV[@]}" build backend
@@ -195,7 +204,7 @@ if [ "$rebuild_backend" = true ]; then
     # shellcheck disable=SC1091
     set -a && source deploy/.env && set +a
     DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public" \
-        docker compose "${COMPOSE_ENV[@]}" run --rm --user root -e DATABASE_URL backend npm run db:migrate:deploy
+        docker compose "${COMPOSE_ENV[@]}" run --rm --user root -e DATABASE_URL backend prisma migrate deploy
 fi
 
 if [ "$rebuild_simulator" = true ]; then
@@ -211,6 +220,8 @@ if [ "$rebuild_frontend" = true ]; then
     # escrever (uma falha no meio, ex.: OOM numa VPS pequena, travaria
     # nesse estado até intervenção manual).
     echo "==> Frontend mudou — buildando (container descartável, diretório temporário)..."
+    # Mesma imagem do backend, lida do Dockerfile para haver um digest só.
+    NODE_IMAGE="$(awk '$1 == "FROM" { print $2; exit }' "$REPO_DIR/backend/Dockerfile")"
     BUILD_TMP="$(mktemp -d)"
     # mktemp -d cria com 700 — sem isso, o Caddy (bind mount, UID diferente
     # de lumitrack) não consegue nem listar o diretório depois do `mv`
@@ -229,7 +240,7 @@ if [ "$rebuild_frontend" = true ]; then
     # nesse mesmo ponto.
     docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
         -v "$REPO_DIR/frontend:/app" -v "$BUILD_TMP:/app/dist-build" -w /app \
-        node:24-slim sh -c "npm ci && npm run build -- --outDir /app/dist-build"
+        "$NODE_IMAGE" sh -c "npm ci && npm run build -- --outDir /app/dist-build"
     rm -rf "$REPO_DIR/frontend/dist"
     mv "$BUILD_TMP" "$REPO_DIR/frontend/dist"
 fi
@@ -242,9 +253,9 @@ fi
 # compose já sabe o que precisa recriar sem depender da heurística de
 # `grep` acima cobrir cada arquivo relevante.
 echo "==> Sincronizando serviços com a configuração e as imagens atuais..."
-# O reseed dos medidores depende de o contêiner do simulador ter sido
-# recriado, não de qual arquivo mudou: uma alteração só no docker-compose.yml
-# (limites, opções de segurança) também o recria e apaga o estado em memória.
+# A espera pelo simulador depende de o contêiner ter sido recriado, não de qual
+# arquivo mudou: uma alteração só no docker-compose.yml (limites, opções de
+# segurança) também o recria.
 SIMULATOR_BEFORE="$(docker compose "${COMPOSE_ENV[@]}" ps -q simulator || true)"
 docker compose "${COMPOSE_ENV[@]}" up -d
 
@@ -266,11 +277,6 @@ if [ "$rebuild_simulator" = true ] || [ "$SIMULATOR_BEFORE" != "$SIMULATOR_AFTER
     echo "==> Aguardando a API do simulador responder..."
     wait_for "API do simulador" docker compose "${COMPOSE_ENV[@]}" exec -T simulator \
         node -e "require('http').get('http://localhost:4100/health',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
-
-    # O simulador não persiste nada entre reinícios (estado só em memória,
-    # de propósito) — recriá-lo sempre apaga a lista de medidores virtuais.
-    echo "==> Recriando os 11 medidores virtuais (o simulador perdeu o estado ao reiniciar)..."
-    ./deploy/seed-simulator-devices.sh
 fi
 
 echo "==> Aguardando /health do backend..."

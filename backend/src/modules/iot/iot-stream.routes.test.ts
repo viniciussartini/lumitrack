@@ -22,6 +22,7 @@ import http from "http"
 import type { AddressInfo } from "net"
 import { Router, type Response } from "express"
 import { createApp } from "@/app.js"
+import { DEMO_RESIDENTIAL_EMAIL } from "@/shared/config/demoAccounts.js"
 import { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import {
@@ -176,23 +177,6 @@ function openSseStream(token: string): Promise<http.IncomingMessage> {
                     Authorization: `Bearer ${token}`,
                     Accept: "text/event-stream",
                 },
-            },
-            resolve,
-        )
-        req.on("error", reject)
-    })
-}
-
-// Sem Authorization — só o `?ticket=` na query, o mesmo caminho que a demo
-// do Render usa cross-origin (cookie não existe nesse cenário).
-function openSseStreamWithTicket(ticket: string): Promise<http.IncomingMessage> {
-    return new Promise((resolve, reject) => {
-        const req = http.get(
-            {
-                hostname: "127.0.0.1",
-                port: serverPort,
-                path: `/api/iot-test/stream?ticket=${encodeURIComponent(ticket)}`,
-                headers: { Accept: "text/event-stream" },
             },
             resolve,
         )
@@ -488,6 +472,35 @@ describe("GET /api/iot/stream", () => {
 
         const data = connected?.data as { meterCount: number }
         expect(data.meterCount).toBe(1)
+    })
+
+    it("conta os medidores do imóvel, da área e do dispositivo do usuário, e só os dele", async () => {
+        await setupUserWithMeter(anotherUser)
+        const { userId, token } = await setupUserWithMeter(validUser)
+
+        const property = await prismaHttpTest.property.findFirstOrThrow({ where: { userId } })
+        const area = await prismaHttpTest.area.create({
+            data: { propertyId: property.id, name: "Cozinha" },
+        })
+        const device = await prismaHttpTest.device.create({
+            data: { areaId: area.id, name: "Geladeira" },
+        })
+        const connection = { protocol: "MQTT" as const, host: "localhost", port: 1883, topic: "t" }
+        await prismaHttpTest.meter.create({
+            data: { ...connection, name: "Da área", targetType: "AREA", areaId: area.id },
+        })
+        await prismaHttpTest.meter.create({
+            data: { ...connection, name: "Do aparelho", targetType: "DEVICE", deviceId: device.id },
+        })
+
+        const stream = await openSseStream(token)
+        const events = await collectSseEvents(stream, {
+            maxWaitMs: 3000,
+            stopAfterEvent: "connected",
+        })
+
+        const connected = events.find((e) => e.event === "connected")
+        expect((connected?.data as { meterCount: number }).meterCount).toBe(3)
     })
 
     it("deve receber evento 'reading' com a leitura elétrica quando o próprio medidor reporta", async () => {
@@ -799,83 +812,54 @@ describe("GET /api/iot/stream", () => {
     })
 })
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SUITE: POST /api/iot/stream-ticket + GET /api/iot/stream?ticket=...
-//
-// Caminho usado quando o stream precisa ser aberto cross-origin (demo do
-// Render, ADR-0010) — cookie de sessão não atravessa domínio, então o
-// cliente troca um ticket de uso único (emitido same-origin) pela conexão.
-// ─────────────────────────────────────────────────────────────────────────────
+describe("limites do tempo real", () => {
+    async function openMany(token: string, count: number): Promise<http.IncomingMessage[]> {
+        const streams: http.IncomingMessage[] = []
+        for (let i = 0; i < count; i++) streams.push(await openSseStream(token))
+        return streams
+    }
 
-describe("POST /api/iot/stream-ticket", () => {
-    it("deve retornar 401 sem autenticação", async () => {
-        const response = await request(app).post("/api/iot-test/stream-ticket")
-        expect(response.status).toBe(401)
+    it("recusa a sexta conexão simultânea da conta e libera a vaga ao fechar uma", async () => {
+        const { token } = await registerAndLogin()
+        const login = await request(app)
+            .post("/api/auth/login")
+            .send({ email: validUser.email, password: validUser.password, channel: "MOBILE" })
+        const otherSession = login.body.data.token as string
+        const streams = await openMany(token, 5)
+
+        try {
+            const refused = await openSseStream(otherSession)
+            expect(refused.statusCode).toBe(429)
+            refused.destroy()
+
+            streams.pop()?.destroy()
+            await vi.waitFor(async () => {
+                const stream = await openSseStream(token)
+                streams.push(stream)
+                expect(stream.statusCode).toBe(200)
+            })
+        } finally {
+            streams.forEach((stream) => stream.destroy())
+        }
     })
 
-    it("deve emitir um ticket com token válido", async () => {
-        const { token } = await setupUserWithMeter()
+    it("conta por sessão na conta de demonstração, que é compartilhada", async () => {
+        const demo = { ...validUser, email: DEMO_RESIDENTIAL_EMAIL }
+        const { token } = await registerAndLogin(demo)
+        const login = await request(app)
+            .post("/api/auth/login")
+            .send({ email: demo.email, password: demo.password, channel: "MOBILE" })
+        const streams = await openMany(token, 5)
 
-        const response = await request(app)
-            .post("/api/iot-test/stream-ticket")
-            .set("Authorization", `Bearer ${token}`)
-            .send()
+        try {
+            const sameSession = await openSseStream(token)
+            const otherVisitor = await openSseStream(login.body.data.token as string)
+            streams.push(sameSession, otherVisitor)
 
-        expect(response.status).toBe(201)
-        expect(typeof response.body.data.ticket).toBe("string")
-        expect((response.body.data.ticket as string).length).toBeGreaterThan(0)
-    })
-})
-
-describe("GET /api/iot/stream com ?ticket=", () => {
-    it("deve retornar 401 com ticket inexistente", async () => {
-        const stream = await openSseStreamWithTicket("ticket-que-nao-existe")
-        expect(stream.statusCode).toBe(401)
-    })
-
-    it("deve conectar e receber eventos com um ticket válido", async () => {
-        const { token, meterId } = await setupUserWithMeter()
-
-        const ticketRes = await request(app)
-            .post("/api/iot-test/stream-ticket")
-            .set("Authorization", `Bearer ${token}`)
-            .send()
-        const ticket = ticketRes.body.data.ticket as string
-
-        const stream = await openSseStreamWithTicket(ticket)
-        expect(stream.statusCode).toBe(200)
-
-        let connectedReceived = false
-        const events = await collectSseEvents(stream, {
-            maxWaitMs: 3000,
-            stopAfterEvent: "reading",
-            onEvent: (event) => {
-                if (event === "connected" && !connectedReceived) {
-                    connectedReceived = true
-                    simulateReading(meterId, validReadingPayload)
-                }
-            },
-        })
-
-        const reading = events.find((e) => e.event === "reading")
-        expect(reading).toBeDefined()
-        expect((reading!.data as { meterId: string }).meterId).toBe(meterId)
-    })
-
-    it("não deve permitir reusar o mesmo ticket duas vezes", async () => {
-        const { token } = await setupUserWithMeter()
-
-        const ticketRes = await request(app)
-            .post("/api/iot-test/stream-ticket")
-            .set("Authorization", `Bearer ${token}`)
-            .send()
-        const ticket = ticketRes.body.data.ticket as string
-
-        const first = await openSseStreamWithTicket(ticket)
-        expect(first.statusCode).toBe(200)
-        first.destroy()
-
-        const second = await openSseStreamWithTicket(ticket)
-        expect(second.statusCode).toBe(401)
+            expect(sameSession.statusCode).toBe(429)
+            expect(otherVisitor.statusCode).toBe(200)
+        } finally {
+            streams.forEach((stream) => stream.destroy())
+        }
     })
 })

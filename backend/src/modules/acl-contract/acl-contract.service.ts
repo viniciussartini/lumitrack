@@ -10,7 +10,7 @@ import type {
     AclContractResponse,
 } from "@/modules/acl-contract/acl-contract.repository.js"
 import type { PropertyRepository } from "@/modules/property/property.repository.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import type { Paginated } from "@/shared/pagination.js"
 
@@ -36,7 +36,7 @@ export class AclContractService {
             throw new NotFoundError("Contrato não encontrado")
         }
         if (contract.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Contrato não encontrado")
         }
         return contract
     }
@@ -59,7 +59,7 @@ export class AclContractService {
             throw new NotFoundError("Propriedade não encontrada")
         }
         if (property.userId !== userId) {
-            throw new ForbiddenError("Acesso negado")
+            throw new HiddenResourceError("Propriedade não encontrada")
         }
         if (property.contractingEnvironment !== "ACL") {
             throw new ValidationError(

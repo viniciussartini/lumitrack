@@ -1,4 +1,5 @@
-import express, { type RequestHandler } from "express"
+import express, { type RequestHandler, type Express } from "express"
+import { serializeRequest } from "@/shared/logger/requestSerializer.js"
 import cors from "cors"
 import helmet from "helmet"
 import compression from "compression"
@@ -9,8 +10,11 @@ import { env } from "@/config/env.js"
 import { logger } from "@/shared/logger/logger.js"
 import { createErrorHandler } from "@/shared/middlewares/errorHandler.js"
 import { createAuthenticateMiddleware } from "@/shared/middlewares/authenticate.js"
-import { createGlobalRateLimiter, createAuthRateLimiter } from "@/shared/middlewares/rateLimiter.js"
-import { decideHttpsRedirect } from "@/shared/security/httpsRedirect.js"
+import {
+    createGlobalRateLimiter,
+    createAuthRateLimiters,
+} from "@/shared/middlewares/rateLimiter.js"
+import { decideHttpsRedirect, isHealthCheck } from "@/shared/security/httpsRedirect.js"
 import { AuditRepository } from "@/shared/audit/audit.repository.js"
 import { AuditService } from "@/shared/audit/audit.service.js"
 import { createQueryCountMiddleware } from "@/shared/database/queryCounter.js"
@@ -22,11 +26,11 @@ import type {
     SendEmailChangeConfirmationFn,
     SendEmailChangedNoticeFn,
 } from "@/modules/auth/email-change.service.js"
+import { sendPasswordResetEmail as realSendPasswordResetEmail } from "@/shared/email/passwordResetEmail.js"
 import {
-    sendPasswordResetEmail as realSendPasswordResetEmail,
     sendEmailChangeConfirmation as realSendEmailChangeConfirmation,
     sendEmailChangedNotice as realSendEmailChangedNotice,
-} from "@/modules/auth/email.service.js"
+} from "@/shared/email/emailChangeEmails.js"
 import { userRoutes } from "@/modules/user/user.routes.js"
 import { exportRoutes } from "@/modules/export/export.routes.js"
 import { reportRoutes } from "@/modules/report/report.routes.js"
@@ -49,6 +53,8 @@ import { meterRoutes } from "./modules/meter/meter.routes.js"
 import { meterReadingRoutes } from "./modules/meter/meter-reading.routes.js"
 import { consumptionRoutes } from "./modules/consumption/consumption.routes.js"
 import { IoTDataProcessor } from "./modules/iot/iot-worker/IoTDataProcessor.js"
+import type { IngestionHealth } from "./modules/iot/ingestionHealth.js"
+import { afterDelete } from "./shared/middlewares/afterDelete.js"
 import { iotStreamRoutes } from "./modules/iot/iot-stream.routes.js"
 import type { AlertEvaluator } from "./modules/alert/alert-evaluator.js"
 import { UserEventHub } from "./shared/sse/user-event-hub.js"
@@ -63,13 +69,35 @@ export interface AppDependencies {
     userEventHub?: UserEventHub
     alertEvaluator?: AlertEvaluator
     notificationStore?: NotificationStore
+    // Sem o worker IoT (testes), a rota de ingestão não é montada.
+    ingestionHealth?: () => IngestionHealth
+    // Aviso de exclusão concluída, para o worker largar o que saiu do banco.
+    onRecordDeleted?: () => void
     globalRateLimiter?: RequestHandler
     authRateLimiter?: RequestHandler
+    authIpRateLimiter?: RequestHandler
     // Injeção só usada em teste — permite capturar o stream do pino com
     // `level` habilitado (o logger singleton fica "silent" em NODE_ENV=test)
     // para asserção de não-vazamento de dado sensível no log estruturado.
     logger?: Logger
 }
+
+function registerHealthRoutes(app: Express, ingestionHealth?: () => IngestionHealth): void {
+    app.get("/health", (_req, res) => {
+        res.json({ status: "ok", timestamp: new Date().toISOString() })
+    })
+
+    // Separada do /health: ingestão parada não se resolve reiniciando o
+    // contêiner. O 503 é o que faz um monitor HTTP comum alertar.
+    if (ingestionHealth) {
+        app.get("/health/ingestion", (_req, res) => {
+            const health = ingestionHealth()
+            res.status(health.status === "ok" ? 200 : 503).json(health)
+        })
+    }
+}
+
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 
 export function createApp(deps: AppDependencies = {}) {
     const prismaClient = deps.prismaClient ?? prisma
@@ -82,7 +110,7 @@ export function createApp(deps: AppDependencies = {}) {
     const alertEvaluator = deps.alertEvaluator
     const notificationStore = deps.notificationStore ?? new NotificationStore()
     const globalRateLimiter = deps.globalRateLimiter ?? createGlobalRateLimiter()
-    const authRateLimiter = deps.authRateLimiter ?? createAuthRateLimiter()
+    const authRateLimiters = createAuthRateLimiters(deps.authIpRateLimiter, deps.authRateLimiter)
     const appLogger = deps.logger ?? logger
 
     const app = express()
@@ -141,7 +169,7 @@ export function createApp(deps: AppDependencies = {}) {
             // HSTS explícito (1 ano, incluindo subdomínios) — força HTTPS em
             // navegadores que já visitaram a API ao menos uma vez por HTTPS.
             hsts: {
-                maxAge: 31536000,
+                maxAge: ONE_YEAR_SECONDS,
                 includeSubDomains: true,
                 preload: true,
             },
@@ -161,10 +189,8 @@ export function createApp(deps: AppDependencies = {}) {
     // shared/middlewares/compressionFilter.ts).
     app.use(compression({ filter: shouldCompress }))
 
-    // Health check fica fora do rate limit (monitoramento / load balancer).
-    app.get("/health", (_req, res) => {
-        res.json({ status: "ok", timestamp: new Date().toISOString() })
-    })
+    // Health checks ficam fora do rate limit (monitoramento / load balancer).
+    registerHealthRoutes(app, deps.ingestionHealth)
 
     // Necessário para o canal WEB ler o cookie de sessão/CSRF em `authenticate`.
     app.use(cookieParser())
@@ -175,7 +201,8 @@ export function createApp(deps: AppDependencies = {}) {
     app.use(
         pinoHttp({
             logger: appLogger,
-            autoLogging: { ignore: (req) => req.url === "/health" },
+            serializers: { req: serializeRequest },
+            autoLogging: { ignore: (req) => isHealthCheck(req.url ?? "") },
             customLogLevel(_req, res, err) {
                 if (err || res.statusCode >= 500) return "error"
                 if (res.statusCode >= 400) return "warn"
@@ -188,7 +215,6 @@ export function createApp(deps: AppDependencies = {}) {
     app.use(globalRateLimiter)
 
     app.use(express.json())
-    app.use(express.urlencoded({ extended: true }))
 
     // Instrumentação de desempenho — conta queries Prisma por requisição,
     // restrita a /api/alerts e /api/consumption (N+1 e fan-out sob
@@ -197,6 +223,10 @@ export function createApp(deps: AppDependencies = {}) {
     // e a flag ligada explicitamente, nunca em qualquer ambiente publicado.
     if (env.DEBUG_QUERY_LOGGING_ENABLED) {
         app.use(createQueryCountMiddleware(["/api/alerts", "/api/consumption"]))
+    }
+
+    if (deps.onRecordDeleted) {
+        app.use("/api", afterDelete(deps.onRecordDeleted))
     }
 
     const authenticate = createAuthenticateMiddleware(prismaClient)
@@ -208,19 +238,19 @@ export function createApp(deps: AppDependencies = {}) {
     // prefixo do Express, isso já cobre `/api/auth/login/mfa` também,
     // que é exatamente o alvo de brute force de um código TOTP de 6 dígitos
     // (baixa entropia, precisa do mesmo limiter estrito que a senha).
-    app.use("/api/auth/login", authRateLimiter)
-    app.use("/api/auth/demo-login", authRateLimiter)
-    app.use("/api/auth/forgot-password", authRateLimiter)
-    app.use("/api/auth/reset-password", authRateLimiter)
+    app.use("/api/auth/login", authRateLimiters)
+    app.use("/api/auth/demo-login", authRateLimiters)
+    app.use("/api/auth/forgot-password", authRateLimiters)
+    app.use("/api/auth/reset-password", authRateLimiters)
     // Efetiva troca de e-mail — endpoint público consumidor de token, mesma
     // classe de abuso dos outros 4.
-    app.use("/api/auth/confirm-email-change", authRateLimiter)
+    app.use("/api/auth/confirm-email-change", authRateLimiters)
     // Cadastro público — mesmo alvo de abuso/enumeração dos endpoints
     // acima. `app.post` (não `app.use`) porque "/api/users" é
     // prefixo também de GET/PUT/DELETE /api/users/:id (autenticados, já
     // cobertos pelo rate limit global) — `app.use` aplicaria o limiter
     // estrito a esses também, o que não é o objetivo aqui.
-    app.post("/api/users", authRateLimiter)
+    app.post("/api/users", authRateLimiters)
 
     app.use("/api/users", exportRoutes(authenticate, prismaClient, auditService))
     app.use(

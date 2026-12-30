@@ -10,7 +10,7 @@ import { UserRepository } from "@/modules/user/user.repository.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
 
@@ -111,14 +111,14 @@ describe("DemandAlertService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao vincular medidor de outro usuário", async () => {
+        it("lança HiddenResourceError ao vincular medidor de outro usuário", async () => {
             const { meter } = await setupUserAndMeter("joao@example.com")
             const { user: userB } = await setupUserAndMeter("maria@example.com")
             const service = new DemandAlertService(demandAlertRepository, meterRepository)
 
             await expect(
                 service.create(userB.id, { ...validInput, meterId: meter.id }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("lança ValidationError para medidor de propriedade Grupo B", async () => {
@@ -248,13 +248,13 @@ describe("DemandAlertService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError quando o alerta pertence a outro usuário", async () => {
+        it("lança HiddenResourceError quando o alerta pertence a outro usuário", async () => {
             const { user: userA, meter: meterA } = await setupUserAndMeter("joao@example.com")
             const { user: userB } = await setupUserAndMeter("maria@example.com")
             const service = new DemandAlertService(demandAlertRepository, meterRepository)
             const alert = await service.create(userA.id, { ...validInput, meterId: meterA.id })
 
-            await expect(service.findById(alert.id, userB.id)).rejects.toThrow(ForbiddenError)
+            await expect(service.findById(alert.id, userB.id)).rejects.toThrow(HiddenResourceError)
         })
     })
 
@@ -282,14 +282,14 @@ describe("DemandAlertService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao atualizar alerta de outro usuário", async () => {
+        it("lança HiddenResourceError ao atualizar alerta de outro usuário", async () => {
             const { user: userA, meter: meterA } = await setupUserAndMeter("joao@example.com")
             const { user: userB } = await setupUserAndMeter("maria@example.com")
             const service = new DemandAlertService(demandAlertRepository, meterRepository)
             const alert = await service.create(userA.id, { ...validInput, meterId: meterA.id })
 
             await expect(service.update(alert.id, userB.id, { name: "X" })).rejects.toThrow(
-                ForbiddenError,
+                HiddenResourceError,
             )
         })
 
@@ -343,7 +343,7 @@ describe("DemandAlertService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        it("lança ForbiddenError para alerta de outro usuário", async () => {
+        it("lança HiddenResourceError para alerta de outro usuário", async () => {
             const { user: userA, meter: meterA } = await setupUserAndMeter("joao@example.com")
             const { user: userB } = await setupUserAndMeter("maria@example.com")
             const service = new DemandAlertService(demandAlertRepository, meterRepository)
@@ -351,7 +351,7 @@ describe("DemandAlertService", () => {
 
             await expect(
                 service.patchEnabled(alert.id, userB.id, { enabled: false }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
     })
 
@@ -375,13 +375,13 @@ describe("DemandAlertService", () => {
             ).rejects.toThrow(NotFoundError)
         })
 
-        it("lança ForbiddenError ao deletar alerta de outro usuário", async () => {
+        it("lança HiddenResourceError ao deletar alerta de outro usuário", async () => {
             const { user: userA, meter: meterA } = await setupUserAndMeter("joao@example.com")
             const { user: userB } = await setupUserAndMeter("maria@example.com")
             const service = new DemandAlertService(demandAlertRepository, meterRepository)
             const alert = await service.create(userA.id, { ...validInput, meterId: meterA.id })
 
-            await expect(service.delete(alert.id, userB.id)).rejects.toThrow(ForbiddenError)
+            await expect(service.delete(alert.id, userB.id)).rejects.toThrow(HiddenResourceError)
         })
     })
 })

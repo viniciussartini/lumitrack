@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2026-12-26 · Fases 1–30, 32 e 33 concluídas — épicos #94, #104, #110, #114, #128, #132, #133, #134, #148, #154, #159, #185, #187, #259, #275, #279, #290, #305, #322, #334, #335, #379, #386, #394, #416, #423, #439, #446, #458, #464, #481, #489, #509, #511, issue #127 e PRs #250 (13.6), #254/#256 (13.7), #274 (14), #286 (épico #275, Fase 15), #287 (épico #279, Fase 15), #288 (#284/#285, Fase 15), #300 (épico #290, Fase 15.5), #304 (#296–#299, Fase 15.5), #314 (épico #305: #306–#309, Fase 16), #317 (#310–#313, #168, Fase 16), #321 (#255, #257, #316, Fase 16), #333 (épico #322: #323–#328, Fase 17), #354 (épico #334: #336–#341, #353, Fase 18), #355 (épico #335: #342–#345, Fase 18), #357 (#346–#351, #318, #329, #356, #269, #272, #289, #303, Fase 18), #385 (épico #379: #380–#384, Fase 19), #401 (épico #386: #387–#391, #392, #393, Fase 20), #415 (épico #394: #395–#400, Fase 21), #422 (épico #416: #417–#421, Fase 22), #427 (épico #423: #424–#426, Fase 23), #438 (backlog de correções #428–#433 e #437, fora das fases), #443 (épico #439: #440–#442, Fase 24), #457 (épico #446: #447–#451, Fase 25), #463 (épico #458: #459–#462, Fase 26), #475 (épico #464: #465–#470, Fase 27), #488 (épico #481: #482–#487, Fase 28), #495 (épico #489: #490–#494, Fase 29), #502 (#500, Fase 30), #503 (#501, Fase 30), #555 (#534, Fase 32), #556 (#538, Fase 32), #557 (#537, Fase 32), #558 (#542, Fase 32), #559 (épico #511: #525–#529, Fase 32), #566 (#535, Fase 33), #567 (épico #509: #518–#520, Fase 33), #568 (#536, Fase 33). Dos itens fora do escopo declarado da Fase 18, quatro acabaram fechados dentro dela mesma (#269, #272, #289, #303); #302 foi fechada como adiada (destino já previsto pela ADR-0014); só #315 (fator de escala Modbus/Profinet) segue genuinamente em aberto. **A Fase 19 fechou em `staging` (PR #385, 2026-09-07); o épico #379 segue formalmente *open* no GitHub até a próxima promoção `staging → main`, convenção já observada nas fases anteriores.** **A Fase 20 fechou com o PR #401 mesclado em `staging` em 2026-09-09** (o mesmo PR já absorveu os bloqueios/sugestões da `revisao-codigo` antes de mesclar) — épico #386 (issues #387–#391) mais as duas issues avulsas #392 (alerta de ultrapassagem, implementado) e #393 (Convencional Binômia, decisão de escopo: adiada — ver item da fase); o épico #386 segue formalmente *open* no GitHub pela mesma convenção de promoção `staging → main`. **A Fase 21 fechou com o PR #415 mesclado em `staging` em 2026-09-15** — épico #394 (issues #395–#400: spike de bandeira/ADR-0021, modelo de dados ACR×ACL, PLD por submercado, cálculo binômio ACL, comparação ACR×ACL, UI) mais dois commits de correção na mesma branch (bloqueios/sugestões da `revisao-codigo` e uma regressão de e2e causada por eles) antes do merge. **A Fase 22 fechou com o PR #422 mesclado em `staging` em 2026-09-17** — épico #416 (issues #417–#421: janela Intermediária, modelo de dados da Branca, cálculo por posto, comparação Convencional×Branca, UI) mais um commit de correção na mesma branch (bloqueios da `revisao-codigo`: N+1 no caminho anual, extração de tabela de rotas, correção de RF36/RF49 e da classificação LGPD do PR) antes do merge. **Fecha a entrega `Tarifação Grupo A, Mercado Livre e Tarifa Branca` (Fases 19–22)** — milestone a fechar no GitHub. **Correção de convenção (ver "Replanejamento de 2026-09-17"):** a entrada de 2026-09-15 abaixo, que concluía que `Closes #N` fecha o épico automaticamente ao mesclar em `staging` (branch não-default), estava errada — checado agora contra a timeline real do GitHub, #394 foi fechado por um evento manual, não por automação; o comportamento padrão do GitHub só fecha via `Closes #N` na branch **default** do repositório. Os épicos #379/#386/#394 foram fechados à mão em cada ciclo anterior; #416 (Fase 22) também precisou ser fechado manualmente agora, e essa passa a ser a convenção registrada — não mais a presunção de automação. **A Fase 23 fechou com o PR #427 mesclado em `staging` em 2026-09-19** — épico #423 (issues #424–#426: navegação v2, Configurações→Cadastro criar, Cadastro com estrutura, editar e excluir) mais dois commits de remediação na mesma branch (achados da `revisao-codigo`: seletores de pai pela árvore, teto real do endpoint, guardas de acessibilidade, mais uma sugestão de legibilidade). O épico foi fechado à mão logo após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. **O PR #438 (backlog de correções #428–#433 e #437) mesclou em 2026-09-20**, fora da estrutura de fases, e deixa heranças para a Fase 24 (ver "Replanejamento de 2026-09-20"). **A Fase 24 fechou com o PR #443 mesclado em `staging` em 2026-09-23T22:39:52Z** — épico #439 (issues #440–#442: árvore de seleção + detalhe da Propriedade, detalhe da Área, detalhe do Dispositivo) mais dois commits de correção na mesma branch: o laudo da `revisao-codigo` (1 bloqueio + 5 sugestões, todas corrigidas como `fix` por decisão do usuário) e, à parte, um teste de CI não relacionado (`RealtimeChartCard.test.tsx`, preso à virada real da hora em São Paulo). O épico foi fechado à mão 24 segundos após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30 (ver "Replanejamento de 2026-09-23 (fechamento da Fase 24)"). **A Fase 25 (Telemetria ampliada) foi detalhada em 2026-09-23**, na mesma sessão em que a Fase 24 fechou — o bloqueio do `07` ("grandezas medidas × calculadas pelo medidor") foi resolvido via ADR-0022, confirmado contra o datasheet real do medidor CCK 7200D fornecido pelo usuário; ver "Replanejamento de 2026-09-23 (detalhamento da Fase 25)" no fim do documento. **A Fase 25 fechou com o PR #457 mesclado em `staging` em 2026-09-27T20:31:01Z** — épico #446 (issues #447–#451: schema/pipeline/validação das grandezas por fase, simulador IoT, endpoint de série configurável, aba "Grandezas Elétricas" com cards em tempo real, área de análise configurável) implementado item a item via `nova-feature`, seguido de um comentário de `revisao-codigo` no PR (3 bloqueios + 11 sugestões — mass assignment nos campos opcionais do worker, média ponderada por Δt errada, `any` num tipo de gráfico; mais deduplicação de UI, a11y, discriminated union no schema Zod, `null` tratado como ausente, sinal de potência reativa, entre outras) corrigido integralmente antes do merge, por decisão do usuário ("bloqueios + sugestões"), e squashado no único commit do PR. O épico foi fechado à mão ~1 minuto após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. `02-requisitos.md` foi atualizado nesta sessão de fechamento (RF37, RF38, RN34, FNC005, FNC010 → `[implementado]`), não nos commits de feature — ver "Replanejamento de 2026-09-27 (fechamento da Fase 25)" no fim do documento. **A Fase 26 (Histórico e comparações) fechou com o PR #463 mesclado em `staging` em 2026-09-28T22:58:29Z** — épico #458 (issues #459–#462: endpoint de comparação de dois períodos, navegação + página com formulário, gráfico comparativo, seção de diferenças) implementado item a item via `nova-feature`, seguido de um comentário de `revisao-codigo` no PR (1 bloqueio + 9 sugestões, todas corrigidas por decisão do usuário) e de um commit de correção do e2e do CI, squashados no merge. O épico foi fechado à mão ~4 minutos após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. `02-requisitos.md` já saiu atualizado nos commits de feature (RF39 e FNC006 → `[implementado]`) — ver "Replanejamento de 2026-09-28 (fechamento da Fase 26)" no fim do documento. **A Fase 27 (Relatórios) fechou com o PR #475 mesclado em `staging` em 2026-10-04T20:49:52Z** — épico #464 (issues #465–#470: modelo, geração e emissão sob demanda dos tipos mensal e consumo; histórico com download, exclusão, retenção e export do titular; agendamento com CRUD e a sub-página Configurações → Relatórios; execução automática com envio por e-mail como anexo; próximos envios em 15 dias; tipos alertas, qualidade de energia e demanda, também agendáveis) implementado item a item via `nova-feature` — a #470 nasceu do corte do item 1 durante a implementação —, seguido de um comentário de `revisao-codigo` no PR (3 bloqueios + 10 sugestões: período agendado sobreposto com dia de envio 29 a 31, base legal dos destinatários de terceiros ausente do ROPA e controles de privacidade do envio sem teste; todos corrigidos por decisão do usuário, exceto juntar as migrações) e de dois commits de correção para o CI (e2e do agendamento sem os mocks do Cadastro; os três jobs de `npm audit`), squashados no merge com os 15 checks verdes. O épico foi fechado à mão ~3 minutos após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. `02-requisitos.md` saiu atualizado no próprio PR (RF40, RF41, RN35, RN36, FNC007 e a sub-página Relatórios de FNC008 → `[implementado]`) — ver "Replanejamento de 2026-10-04 (fechamento da Fase 27)" no fim do documento. **A Fase 28 fechou com o PR #488 mesclado em `staging` em 2026-10-05**, com os 6 itens entregues (kWh, acompanhamento, referência, alerta, custo em R$ e demanda do Grupo A) e o épico #481 já fechado — ver "Replanejamento de 2026-10-05 (fechamento da Fase 28 e detalhamento da Fase 29)" no fim do documento. **A Fase 29 (Painel v2) fechou com o PR #495 mesclado em `staging` em 2026-10-08**, com os 5 itens entregues (meta de consumo, consumo de hoje, peso de cada medidor, demanda atual × contratada e faixa de horário de ponta) e o épico #489 já fechado — ver "Replanejamento de 2026-10-08 (fechamento da Fase 29 e detalhamento da Fase 30)" no fim do documento. **A Fase 30 (Sessões ativas) fechou com os PRs #502 e #503 mesclados em `staging` em 2026-10-09**, com os 2 itens entregues (ver e encerrar as sessões da conta) e as issues #500 e #501 fechadas; é a última fase da milestone `App v2`, que fica com 0 issues abertas e 48 fechadas, pronta para fechar — ver "Replanejamento de 2026-10-09 (fechamento da Fase 30 e detalhamento da Fase 31)" no fim do documento. **A milestone `App v2` foi fechada no GitHub em 2026-10-12.** **Em 2026-10-12, as três auditorias de outubro (segurança e desempenho de 2026-10-10, qualidade de 2026-10-12; 85 achados) viraram a milestone `Endurecimento pós-Fase 30` (#7: épicos #508–#512, issues #513–#554 e as antigas #444 e #445) e as Fases 32–36, que executam antes da Fase 31** — ver "Remediação das auditorias de outubro (Fases 32–36)" e "Replanejamento de 2026-10-12" no fim do documento. **A Fase 32 (Alto, ajustes baratos e contexto em dia) fechou com os PRs #555, #556, #557, #558 e #559 mesclados em `staging` em 2026-10-12**, com os cinco itens entregues (#534, #538, #537, #542 e o épico #511 com #525–#529) e as issues fechadas — ver "Replanejamento de 2026-10-12 (fechamento da Fase 32 e detalhamento da Fase 33)" no fim do documento. **A Fase 33 (Desempenho: Painel e banco) fechou com os PRs #566, #567 e #568 mesclados em `staging` em 2026-10-14 e 2026-10-15**, com os três itens entregues (#535 com a ADR-0027, o épico #509 com #518–#520 e #536) e as issues fechadas; o gate vale para o Painel e o custo, e é parcial no armazenamento, porque o expurgo em lotes (#564) e a retenção menor do staging (#565) seguem abertos — ver "Replanejamento de 2026-10-15 (fechamento da Fase 33)" no fim do documento. **Próxima fase: Fase 34 (Segurança: sessão, MFA e perímetro), detalhada em 2026-10-15** — ver "Replanejamento de 2026-10-15 (detalhamento da Fase 34)" no fim do documento. A Fase 31 (Simulador — Modbus TCP/RTU, detalhada em 2026-10-09 em 2 itens) fica adiada: é P2, sem valor de usuário final, e segue bloqueada pela decisão do `07`. Entre o fechamento da Fase 18 e o início da 19, duas correções não planejadas entraram por pedido direto do usuário, fora da estrutura de fases: PR #358 (leituras de medidor em tempo real não chegavam ao painel — SSE, credencial IoT, formulário MQTT) e PR #361 (issues #359/#360 — wordmark e seletor de janela de hora no histórico de consumo — mais os achados da própria revisão de código do PR). **Replanejamento de 2026-09-06** (ver seção própria no fim do documento): revisão completa do `02-requisitos.md` (categoria RN, status por item) a partir de um novo handoff de design (`2026-09-06-lumitrack-completo`) que substitui `Home` por `Home v2` como alvo do app logado — inseridas as **Fases 23–31**, um bloco novo de 9 fases cobrindo a navegação redesenhada (Painel · Análise · Histórico · Relatórios · Configurações), Metas, Sessões ativas, telemetria ampliada e suporte a Modbus no simulador.
+> Última atualização: 2026-12-29 · Próximo: promoção da `staging` à `main` (épico A da Fase 31, PR #687, e saída do Render e do Neon, PR #691) e, depois, a Fase 34 (#508) · Fases 1–30, 32 e 33 concluídas e em produção; Fase 34 em andamento; épico #665 em `staging` (PR #678), aguardando a `main` — épicos #94, #104, #110, #114, #128, #132, #133, #134, #148, #154, #159, #185, #187, #259, #275, #279, #290, #305, #322, #334, #335, #379, #386, #394, #416, #423, #439, #446, #458, #464, #481, #489, #509, #511, issue #127 e PRs #250 (13.6), #254/#256 (13.7), #274 (14), #286 (épico #275, Fase 15), #287 (épico #279, Fase 15), #288 (#284/#285, Fase 15), #300 (épico #290, Fase 15.5), #304 (#296–#299, Fase 15.5), #314 (épico #305: #306–#309, Fase 16), #317 (#310–#313, #168, Fase 16), #321 (#255, #257, #316, Fase 16), #333 (épico #322: #323–#328, Fase 17), #354 (épico #334: #336–#341, #353, Fase 18), #355 (épico #335: #342–#345, Fase 18), #357 (#346–#351, #318, #329, #356, #269, #272, #289, #303, Fase 18), #385 (épico #379: #380–#384, Fase 19), #401 (épico #386: #387–#391, #392, #393, Fase 20), #415 (épico #394: #395–#400, Fase 21), #422 (épico #416: #417–#421, Fase 22), #427 (épico #423: #424–#426, Fase 23), #438 (backlog de correções #428–#433 e #437, fora das fases), #443 (épico #439: #440–#442, Fase 24), #457 (épico #446: #447–#451, Fase 25), #463 (épico #458: #459–#462, Fase 26), #475 (épico #464: #465–#470, Fase 27), #488 (épico #481: #482–#487, Fase 28), #495 (épico #489: #490–#494, Fase 29), #502 (#500, Fase 30), #503 (#501, Fase 30), #555 (#534, Fase 32), #556 (#538, Fase 32), #557 (#537, Fase 32), #558 (#542, Fase 32), #559 (épico #511: #525–#529, Fase 32), #566 (#535, Fase 33), #567 (épico #509: #518–#520, Fase 33), #568 (#536, Fase 33). Dos itens fora do escopo declarado da Fase 18, quatro acabaram fechados dentro dela mesma (#269, #272, #289, #303); #302 foi fechada como adiada (destino já previsto pela ADR-0014); só #315 (fator de escala Modbus/Profinet) segue genuinamente em aberto. **A Fase 19 fechou em `staging` (PR #385, 2026-09-07); o épico #379 segue formalmente *open* no GitHub até a próxima promoção `staging → main`, convenção já observada nas fases anteriores.** **A Fase 20 fechou com o PR #401 mesclado em `staging` em 2026-09-09** (o mesmo PR já absorveu os bloqueios/sugestões da `revisao-codigo` antes de mesclar) — épico #386 (issues #387–#391) mais as duas issues avulsas #392 (alerta de ultrapassagem, implementado) e #393 (Convencional Binômia, decisão de escopo: adiada — ver item da fase); o épico #386 segue formalmente *open* no GitHub pela mesma convenção de promoção `staging → main`. **A Fase 21 fechou com o PR #415 mesclado em `staging` em 2026-09-15** — épico #394 (issues #395–#400: spike de bandeira/ADR-0021, modelo de dados ACR×ACL, PLD por submercado, cálculo binômio ACL, comparação ACR×ACL, UI) mais dois commits de correção na mesma branch (bloqueios/sugestões da `revisao-codigo` e uma regressão de e2e causada por eles) antes do merge. **A Fase 22 fechou com o PR #422 mesclado em `staging` em 2026-09-17** — épico #416 (issues #417–#421: janela Intermediária, modelo de dados da Branca, cálculo por posto, comparação Convencional×Branca, UI) mais um commit de correção na mesma branch (bloqueios da `revisao-codigo`: N+1 no caminho anual, extração de tabela de rotas, correção de RF36/RF49 e da classificação LGPD do PR) antes do merge. **Fecha a entrega `Tarifação Grupo A, Mercado Livre e Tarifa Branca` (Fases 19–22)** — milestone a fechar no GitHub. **Correção de convenção (ver "Replanejamento de 2026-09-17"):** a entrada de 2026-09-15 abaixo, que concluía que `Closes #N` fecha o épico automaticamente ao mesclar em `staging` (branch não-default), estava errada — checado agora contra a timeline real do GitHub, #394 foi fechado por um evento manual, não por automação; o comportamento padrão do GitHub só fecha via `Closes #N` na branch **default** do repositório. Os épicos #379/#386/#394 foram fechados à mão em cada ciclo anterior; #416 (Fase 22) também precisou ser fechado manualmente agora, e essa passa a ser a convenção registrada — não mais a presunção de automação. **A Fase 23 fechou com o PR #427 mesclado em `staging` em 2026-09-19** — épico #423 (issues #424–#426: navegação v2, Configurações→Cadastro criar, Cadastro com estrutura, editar e excluir) mais dois commits de remediação na mesma branch (achados da `revisao-codigo`: seletores de pai pela árvore, teto real do endpoint, guardas de acessibilidade, mais uma sugestão de legibilidade). O épico foi fechado à mão logo após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. **O PR #438 (backlog de correções #428–#433 e #437) mesclou em 2026-09-20**, fora da estrutura de fases, e deixa heranças para a Fase 24 (ver "Replanejamento de 2026-09-20"). **A Fase 24 fechou com o PR #443 mesclado em `staging` em 2026-09-23T22:39:52Z** — épico #439 (issues #440–#442: árvore de seleção + detalhe da Propriedade, detalhe da Área, detalhe do Dispositivo) mais dois commits de correção na mesma branch: o laudo da `revisao-codigo` (1 bloqueio + 5 sugestões, todas corrigidas como `fix` por decisão do usuário) e, à parte, um teste de CI não relacionado (`RealtimeChartCard.test.tsx`, preso à virada real da hora em São Paulo). O épico foi fechado à mão 24 segundos após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30 (ver "Replanejamento de 2026-09-23 (fechamento da Fase 24)"). **A Fase 25 (Telemetria ampliada) foi detalhada em 2026-09-23**, na mesma sessão em que a Fase 24 fechou — o bloqueio do `07` ("grandezas medidas × calculadas pelo medidor") foi resolvido via ADR-0022, confirmado contra o datasheet real do medidor CCK 7200D fornecido pelo usuário; ver "Replanejamento de 2026-09-23 (detalhamento da Fase 25)" no fim do documento. **A Fase 25 fechou com o PR #457 mesclado em `staging` em 2026-09-27T20:31:01Z** — épico #446 (issues #447–#451: schema/pipeline/validação das grandezas por fase, simulador IoT, endpoint de série configurável, aba "Grandezas Elétricas" com cards em tempo real, área de análise configurável) implementado item a item via `nova-feature`, seguido de um comentário de `revisao-codigo` no PR (3 bloqueios + 11 sugestões — mass assignment nos campos opcionais do worker, média ponderada por Δt errada, `any` num tipo de gráfico; mais deduplicação de UI, a11y, discriminated union no schema Zod, `null` tratado como ausente, sinal de potência reativa, entre outras) corrigido integralmente antes do merge, por decisão do usuário ("bloqueios + sugestões"), e squashado no único commit do PR. O épico foi fechado à mão ~1 minuto após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. `02-requisitos.md` foi atualizado nesta sessão de fechamento (RF37, RF38, RN34, FNC005, FNC010 → `[implementado]`), não nos commits de feature — ver "Replanejamento de 2026-09-27 (fechamento da Fase 25)" no fim do documento. **A Fase 26 (Histórico e comparações) fechou com o PR #463 mesclado em `staging` em 2026-09-28T22:58:29Z** — épico #458 (issues #459–#462: endpoint de comparação de dois períodos, navegação + página com formulário, gráfico comparativo, seção de diferenças) implementado item a item via `nova-feature`, seguido de um comentário de `revisao-codigo` no PR (1 bloqueio + 9 sugestões, todas corrigidas por decisão do usuário) e de um commit de correção do e2e do CI, squashados no merge. O épico foi fechado à mão ~4 minutos após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. `02-requisitos.md` já saiu atualizado nos commits de feature (RF39 e FNC006 → `[implementado]`) — ver "Replanejamento de 2026-09-28 (fechamento da Fase 26)" no fim do documento. **A Fase 27 (Relatórios) fechou com o PR #475 mesclado em `staging` em 2026-10-04T20:49:52Z** — épico #464 (issues #465–#470: modelo, geração e emissão sob demanda dos tipos mensal e consumo; histórico com download, exclusão, retenção e export do titular; agendamento com CRUD e a sub-página Configurações → Relatórios; execução automática com envio por e-mail como anexo; próximos envios em 15 dias; tipos alertas, qualidade de energia e demanda, também agendáveis) implementado item a item via `nova-feature` — a #470 nasceu do corte do item 1 durante a implementação —, seguido de um comentário de `revisao-codigo` no PR (3 bloqueios + 10 sugestões: período agendado sobreposto com dia de envio 29 a 31, base legal dos destinatários de terceiros ausente do ROPA e controles de privacidade do envio sem teste; todos corrigidos por decisão do usuário, exceto juntar as migrações) e de dois commits de correção para o CI (e2e do agendamento sem os mocks do Cadastro; os três jobs de `npm audit`), squashados no merge com os 15 checks verdes. O épico foi fechado à mão ~3 minutos após o merge (convenção de 2026-09-17); a milestone `App v2` segue aberta até a Fase 30. `02-requisitos.md` saiu atualizado no próprio PR (RF40, RF41, RN35, RN36, FNC007 e a sub-página Relatórios de FNC008 → `[implementado]`) — ver "Replanejamento de 2026-10-04 (fechamento da Fase 27)" no fim do documento. **A Fase 28 fechou com o PR #488 mesclado em `staging` em 2026-10-05**, com os 6 itens entregues (kWh, acompanhamento, referência, alerta, custo em R$ e demanda do Grupo A) e o épico #481 já fechado — ver "Replanejamento de 2026-10-05 (fechamento da Fase 28 e detalhamento da Fase 29)" no fim do documento. **A Fase 29 (Painel v2) fechou com o PR #495 mesclado em `staging` em 2026-10-08**, com os 5 itens entregues (meta de consumo, consumo de hoje, peso de cada medidor, demanda atual × contratada e faixa de horário de ponta) e o épico #489 já fechado — ver "Replanejamento de 2026-10-08 (fechamento da Fase 29 e detalhamento da Fase 30)" no fim do documento. **A Fase 30 (Sessões ativas) fechou com os PRs #502 e #503 mesclados em `staging` em 2026-10-09**, com os 2 itens entregues (ver e encerrar as sessões da conta) e as issues #500 e #501 fechadas; é a última fase da milestone `App v2`, que fica com 0 issues abertas e 48 fechadas, pronta para fechar — ver "Replanejamento de 2026-10-09 (fechamento da Fase 30 e detalhamento da Fase 31)" no fim do documento. **A milestone `App v2` foi fechada no GitHub em 2026-10-12.** **Em 2026-10-12, as três auditorias de outubro (segurança e desempenho de 2026-10-10, qualidade de 2026-10-12; 85 achados) viraram a milestone `Endurecimento pós-Fase 30` (#7: épicos #508–#512, issues #513–#554 e as antigas #444 e #445) e as Fases 32–36, que executam antes da Fase 31** — ver "Remediação das auditorias de outubro (Fases 32–36)" e "Replanejamento de 2026-10-12" no fim do documento. **A Fase 32 (Alto, ajustes baratos e contexto em dia) fechou com os PRs #555, #556, #557, #558 e #559 mesclados em `staging` em 2026-10-12**, com os cinco itens entregues (#534, #538, #537, #542 e o épico #511 com #525–#529) e as issues fechadas — ver "Replanejamento de 2026-10-12 (fechamento da Fase 32 e detalhamento da Fase 33)" no fim do documento. **A Fase 33 (Desempenho: Painel e banco) fechou com os PRs #566, #567 e #568 mesclados em `staging` em 2026-10-14 e 2026-10-15**, com os três itens entregues (#535 com a ADR-0027, o épico #509 com #518–#520 e #536) e as issues fechadas; o gate vale para o Painel e o custo, e é parcial no armazenamento, porque o expurgo em lotes (#564) e a retenção menor do staging (#565) seguem abertos — ver "Replanejamento de 2026-10-15 (fechamento da Fase 33)" no fim do documento. **Fase em andamento: Fase 34 (Segurança: sessão, MFA e perímetro), detalhada em 2026-10-15, com o #539 entregue em 2026-10-18 (PR #589) e o épico #508 por começar** — ver "Replanejamento de 2026-10-15 (detalhamento da Fase 34)" no fim do documento. A Fase 31 (Simulador IoT e revisão do design) foi ampliada em 2026-12-28 para 17 itens em três épicos; o épico A executou antes do resto da Fase 34 (ver "Replanejamento de 2026-12-28") e está em `staging` desde 2026-12-29 (PR #687). Entre o fechamento da Fase 18 e o início da 19, duas correções não planejadas entraram por pedido direto do usuário, fora da estrutura de fases: PR #358 (leituras de medidor em tempo real não chegavam ao painel — SSE, credencial IoT, formulário MQTT) e PR #361 (issues #359/#360 — wordmark e seletor de janela de hora no histórico de consumo — mais os achados da própria revisão de código do PR). **Replanejamento de 2026-09-06** (ver seção própria no fim do documento): revisão completa do `02-requisitos.md` (categoria RN, status por item) a partir de um novo handoff de design (`2026-09-06-lumitrack-completo`) que substitui `Home` por `Home v2` como alvo do app logado — inseridas as **Fases 23–31**, um bloco novo de 9 fases cobrindo a navegação redesenhada (Painel · Análise · Histórico · Relatórios · Configurações), Metas, Sessões ativas, telemetria ampliada e suporte a Modbus no simulador.
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -43,12 +43,12 @@
 | 28 | Metas (+ alerta de meta) | **Concluída** (épico #481: #482–#487, PR #488 → staging) |
 | 29 | Painel v2 — widgets novos | **Concluída** (épico #489: #490–#494, PR #495 → staging) |
 | 30 | Sessões ativas | **Concluída** (#500 e #501, PRs #502 e #503 → staging) |
-| 31 | Simulador — suporte a Modbus TCP/RTU | **Adiada** (2026-10-12) — detalhada em 2026-10-09 com 2 itens; P2, bloqueada pela decisão do `07`; executa depois da 36 |
+| 31 | Simulador IoT e revisão do design — consumo realista, painel novo, textos, e-mails, relatório PDF e Modbus TCP/RTU | **Épico A em `staging`** (PR #687, 2026-12-29), aguardando a `main` — ampliada em 2026-12-28 para 17 itens em três épicos; C e B executam depois da 36 |
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 e #565, da ADR-0027, seguem abertas |
-| 34 | Segurança — sessão, MFA e perímetro | Detalhada em 2026-10-15 (épico #508: #513–#517, #539, #545; riders de #546, #549, #550) — próxima fase; #539 já entregue (PR #589) |
-| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | Planejada (#444, #445, #541, #540, #543, épico #510: #521–#524, #547, #553) |
-| 36 | Qualidade — componentes e travas; fecha a milestone | Planejada (#544, épico #512: #530–#533, #548, #554) |
+| 34 | Segurança — sessão, MFA e perímetro | **Em andamento** — #539 entregue (PR #589); #545 e os riders #546, #549 e #550 entregues no épico #665 (PR #678, em `staging`); falta o épico #508 (#513–#517) |
+| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Em andamento** — #444 (PR #662), #541 (PR #664) e as avulsas do épico #665 (PR #678) em `staging`, aguardando a `main`; falta o épico #510 (#521–#524) |
+| 36 | Qualidade — componentes e travas; fecha a milestone | Planejada — #544, #548 e #554 entregues no épico #665; falta o épico #512 (#530–#533) |
 
 ## Fase 1 — Fundação Industry + Autenticação
 
@@ -2095,7 +2095,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 >
 > **Independente do bloco Grupo A/ACL/Branca (Fases 19–22).** Nenhuma fase deste bloco muda `TariffService` nem o modelo tarifário — é redesenho de navegação e features novas (Histórico, Relatórios, Metas, Sessões ativas) mais duas frentes de robustez de IoT. Entra **depois** da Fase 22 por decisão do usuário (2026-09-06): a prioridade de Grupo A/ACL/Branca, já assumida em 2026-08-05, não muda por causa deste achado.
 >
-> **Milestone:** `App v2 — navegação, histórico, relatórios e metas` (Fases 23–30). A Fase 31 (Simulador — Modbus) usa a milestone `Simulador IoT`, já existente no GitHub e vazia — criada para a Fase 5 e nunca usada.
+> **Milestone:** `App v2 — navegação, histórico, relatórios e metas` (Fases 23–30). A Fase 31 usa a milestone `Simulador IoT` (#3), criada para a Fase 5 e sem uso até aqui.
 
 ### Fase 23 — Shell v2: navegação redesenhada
 
@@ -2664,37 +2664,303 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 - **Depende de:** item 1. **Design:** `Home v2` → Segurança → "Sessões ativas" (botão por sessão e "Encerrar todas as outras"; **a confirmação não está no desenho**, marcar para sincronizar com o Claude Design).
 - **Risco/observações:** baixo, desde que a revogação cubra os dois canais. É a fase de menor valor de produto do bloco (conveniência e segurança da conta, não monitoramento de energia), por isso fica por último.
 
-### Fase 31 — Simulador: suporte a Modbus TCP/RTU
+### Fase 31 — Simulador IoT e revisão do design
 
-**Entrega (milestone):** `Simulador IoT`, já existente no GitHub (vencimento 2026-10-30, 0 issues); não pertence à `App v2`.
+**Entrega (milestone):** `Simulador IoT` (milestone #3), com a #315 já vinculada. A milestone não pertence à `App v2`.
 
-> **Detalhada em 2026-10-09** — ver "Replanejamento de 2026-10-09 (fechamento da Fase 30 e detalhamento da Fase 31)" no fim do documento. Confirmado ao investigar: `iot-simulator/server/src/` **só tem código MQTT** hoje; nenhum dos outros 7 protocolos que o worker suporta (RF09) tem contraparte no simulador. Cobre FNC009 (item pendente) e destrava testes ponta a ponta reais para os adaptadores que hoje só têm cobertura unitária com mock. Independente de todo o resto do roadmap. **Priority:** P2 — zero valor de usuário final, é robustez de teste e demo. **Ordem interna 1 → 2:** a decisão do `07` vem antes de qualquer código.
+> **Gate:** depois de reiniciar a VPS, os 11 medidores têm leitura nova em até 3 minutos, com as mudanças feitas no painel; a Casa Demo e a Metalúrgica Demo consomem só nos horários programados; a Metalúrgica Demo é lida por Modbus TCP e RTU; uma conta comum não consegue ligar um medidor ao simulador; textos, landing, e-mails e relatório PDF seguem a cópia de 2026-12-28.
+>
+> **Ordem de execução:** o item 1 abre a fase. O épico A (itens 2 a 7) vem agora, antes da Fase 34, e vai até a produção. Depois das Fases 34, 35 e 36 vêm o épico C (itens 13 a 17) e, por último, o épico B (itens 8 a 12). Os números dos itens não mudam com a ordem. O item 4 vem antes do 5: com a carga programada, um medidor em 0 W abriria alerta fora do horário.
+>
+> **Design:** `.agents/design/2026-12-28-lumitrack-design/` (ADR-0035).
+>
+> **Migrações:** uma, aditiva, no item 4. O item 12 altera dados das contas de demonstração por script, sem mudar o schema. O épico C não prevê nenhuma.
 
-### Simulador: decidir como o Modbus entra (spike + ADR)
+### 1. Entrada na fase: ADRs, requisitos e telas no repositório
 
-- **Comportamento:** a decisão "Simulador Modbus TCP/RTU embutido × externo × manter só MQTT" do `07` sai com opções, custo e recomendação, e vira ADR. O item resolve também se o RTU (serial) entra, já que emular porta serial sem hardware pode exigir pseudo-terminal.
+- **Comportamento:** o repositório passa a ter tudo o que os outros itens consultam.
 - **Cobre:** FNC009 (decisão).
 - **Priority:** P2 · **Size:** S
 - **Critérios de aceite:**
-  - O custo de um servidor Modbus embutido no `iot-simulator/server` (paralelo ao broker `aedes`, ADR-0017) é comparado ao de orquestrar um simulador externo no `docker-compose.yml`, com o que cada caminho exige do CI e do ambiente de demonstração.
-  - Decisão do usuário registrada em ADR e retirada do `07` (vai para a lista de Resolvidas); se for "manter só MQTT", a fase termina aqui, o FNC009 segue pendente com a justificativa e o item 2 é descartado.
-  - Se for "embutido", o ADR diz se o RTU fica dentro ou fora do escopo, e por quê.
+  1. ADRs 0033, 0034 e 0035 em `.agents/docs/adr/`, com status "aceita" e no índice de `.agents/docs/README.md`.
+  2. `02-requisitos.md` atualizado com o patch, e a decisão do Modbus fora do `07-decisoes-em-aberto.md`.
+  3. O canvas inteiro exportado em `.agents/design/2026-12-28-lumitrack-design/`. O `README.md` de design e o `10-design-system.md` o declaram vigente (ADR-0035).
+  4. Épicos e sub-issues criados na milestone, e este texto no `roadmap.md`.
+- **Estado:** concluído em 2026-12-28. O critério 4 foi atendido para o épico A (#680, com as sub-issues #681 a #686). Os épicos B e C são criados quando chegar a vez deles.
 - **Depende de:** —.
-- **Risco/observações:** é decisão de custo e escopo, não de design; sem dependência de handoff.
+- **Risco/observações:** as ADRs 0033 e 0034 serão revistas quando os itens que dependem delas forem implementados. A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0037 (a 0036 ficou com o encerramento do ambiente no Render e no Neon, #689).
 
-### Simulador: servidor Modbus TCP embutido (se a decisão for "embutido")
+### Épico A — Continuidade e consumo realista
 
-- **Comportamento:** o simulador expõe um servidor Modbus TCP que responde às leituras do adaptador do worker, com os mesmos medidores e grandezas do caminho MQTT, e a UI do simulador (`NetworkCard`/`DeviceCard`, RF47) liga e desliga o servidor como já faz com o broker.
-- **Cobre:** FNC009, RF47 (extensão).
-- **Priority:** P2 · **Size:** L
+- **Priority:** P2 · **Size:** XL
+- **Branch:** `epic/680-simulador-consumo-realista`, a partir de `staging`. Todas as sub-issues são implementadas nela, com um único PR para a `staging`. Épico #680.
+- **Estado:** itens 2 a 7 em `staging` pelo PR #687 (2026-12-29), aguardando a `main`. A #681 fica aberta até o reset real da VPS (critério 6), depois da promoção.
+
+### 2. Configuração gravada em arquivo
+
+- **Issue:** #681.
+- **Comportamento:** o que o administrador muda no painel continua valendo depois de um reinício, de um deploy ou de um reset da VPS.
+- **Cobre:** RF50, RNF12, RNF15, FNC014. ADR-0034.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `iot-simulator/server` (`simulation/store.ts`, `index.ts`, `config/env.ts`, `Dockerfile`), `docker-compose.yml`, `deploy/`.
 - **Critérios de aceite:**
-  - O adaptador Modbus TCP do worker lê, de ponta a ponta, as grandezas do medidor simulado, incluindo as por fase (RN34: o que o medidor não mede segue ausente, nunca 0).
-  - Teste de integração do worker contra o servidor simulado, no CI, sem hardware.
-  - A UI do simulador mostra o estado do servidor Modbus no padrão dos cards existentes, com tokens do Industry.
-  - RTU: só entra se o ADR do item 1 o incluir; do contrário, a limitação fica documentada no `07`/README.
-  - O endereçamento por fase dos adaptadores de polling, adiado na Fase 25 por não ser testável, é reavaliado aqui com o servidor em mãos (decisão do usuário, sem entrar sem pedido).
+  1. Reiniciar o contêiner mantém redes, medidores, identificadores e o que estava desligado. Medidor de demonstração removido continua removido.
+  2. Sem arquivo, o simulador cria os 11 medidores. Com arquivo ilegível, preserva o arquivo com outro nome, registra o erro e cria os 11.
+  3. Teste automático interrompe o processo durante a gravação, várias vezes, e o arquivo sempre abre completo, na versão anterior ou na nova.
+  4. Falha de gravação aparece no log e no `/health`, sem mudar o código 200.
+  5. O `update-production.sh` deixa de chamar o `seed-simulator-devices.sh`, que fica como script que só avisa e termina com sucesso. O teste de paridade e o `scripts/simulator-devices.test.mjs` saem.
+  6. Depois da promoção, reset real da VPS, com a hora da última leitura dos 11 medidores anotada (RNF12).
 - **Depende de:** item 1.
-- **Risco/observações:** o RTU é o ponto de maior incerteza. A UI do simulador tem design próprio na Fase 5; um controle novo sem layout deve ser sinalizado para o Claude Design.
+- **Risco/observações:** apagar o script de seed neste PR pararia o primeiro deploy, porque quem roda é o `update-production.sh` antigo, já carregado. Ele sai na promoção seguinte. O valor de 3 minutos do RNF12 ainda não foi medido na VPS.
+
+### 3. Só conta de demonstração usa o simulador
+
+- **Issue:** #682.
+- **Comportamento:** uma conta comum que tenta apontar um medidor para o simulador recebe uma recusa com a explicação.
+- **Cobre:** RN42.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `backend/src/modules/meter`, `iot-worker/IoTConnectionManager.ts`, `shared/security/outboundHost.ts`, `config/env`.
+- **Critérios de aceite:**
+  1. Os endereços do simulador vêm de uma variável do backend, com o valor de cada ambiente no `.env.example`. A comparação ignora maiúsculas e ponto final e cobre o nome e os endereços IP para onde ele aponta.
+  2. Cadastro e edição por conta comum são recusados, com teste de rota para cada um.
+  3. A cada conexão, inclusive na subida do backend, medidor de conta comum que aponta para o simulador não conecta e não é tentado de novo.
+  4. Em desenvolvimento, uma variável explícita libera a conta comum. Em produção, o backend não sobe com ela ligada.
+  5. Os 11 medidores de demonstração continuam conectando.
+- **Depende de:** item 1.
+- **Risco/observações:** hoje a configuração de conexão não traz o dono do medidor, então `findAllConnectionConfigs` precisa buscá-lo. A conta de demonstração é reconhecida por `DEMO_ACCOUNT_EMAILS`, a mesma lista do `authenticate`. A porta serial virtual entra no item 11, quando passar a existir.
+
+### 4. Alerta só acima da faixa
+
+- **Issue:** #683.
+- **Comportamento:** ao criar ou editar um alerta de potência, o usuário escolhe se ele dispara nos dois lados da faixa ou só acima dela.
+- **Cobre:** RF59, RN32.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `backend/prisma/schema.prisma`, `modules/alert`, `modules/report`, `shared/pdf/dataExportPdf.ts`, `frontend/src/components/alert`, `seed-demo/alerts.ts`.
+- **Critérios de aceite:**
+  1. Migração aditiva, com padrão "dois lados" mantido no banco. Os alertas atuais não mudam de comportamento.
+  2. Alerta "só acima" em medidor a 0 W não abre episódio. Um episódio aberto por excesso fecha quando a potência cai para qualquer valor abaixo do limite.
+  3. Trocar a opção de um alerta com episódio aberto encerra e grava o episódio (RN33).
+  4. O lado vigiado aparece na lista de alertas, no relatório de alertas e na exportação de dados do titular.
+  5. O seed cria os alertas de demonstração como "só acima". Um script idempotente muda os que já existem nas duas contas, sem apagar os episódios.
+- **Depende de:** item 1. **Design:** pronto.
+- **Risco/observações:** no staging, a migração é aplicada à mão no Neon depois do merge (`DEPLOY.md`). O script roda na VPS antes do deploy do item 5 ou junto com ele.
+
+### 5. Carga programada e medidor geral somado, no servidor
+
+- **Issue:** #684.
+- **Comportamento:** cada medidor consome nos dias e horários dele e envia 0 W no resto do tempo. O medidor geral mostra a soma dos outros.
+- **Cobre:** RF57 e RF58 (servidor), RN43, RN44, RN45, RN49.
+- **Priority:** P2 · **Size:** L
+- **Áreas:** `iot-simulator/server/src/simulation` (módulo novo de programação, `signalGenerator.ts`, `simulationEngine.ts`, `demoBootstrap.ts`) e rotas de `api/`.
+- **Critérios de aceite:**
+  1. Os três modos funcionam: sempre ligado, horário fixo e acionamentos variáveis. São até 10 regras por medidor, e a API recusa regra sem dia, com duração invertida ou que não cabe na janela.
+  2. O sorteio respeita quantidade, duração e janela, sem sobreposição. O teste usa semente fixa e relógio controlado.
+  3. Janela que passa da meia-noite pertence ao dia em que começa. O teste roda com a máquina em UTC.
+  4. Reiniciar não muda o sorteio do dia. Editar uma regra refaz só os acionamentos futuros.
+  5. Com a carga desligada, a amostra traz tensão e frequência normais, corrente e potências em zero e fator de potência nominal, e o `IoTDataProcessor` a aceita.
+  6. Fora do ar, anomalia, acionamento manual e programação seguem essa precedência, com teste para cada par.
+  7. A potência do medidor geral é igual à soma dos submedidores mais a carga de base, no mesmo instante. Submedidor fora do ar continua na soma.
+  8. Os 11 medidores saem com a "Programação inicial da demonstração" do `02` (FNC015).
+- **Depende de:** itens 2 e 4.
+- **Risco/observações:** o consumo da demonstração cai de 2.520 para cerca de 480 kWh por mês na casa e de 13.680 para cerca de 2.300 kWh na metalúrgica. Por algum tempo, comparações entre períodos e metas vão mostrar essa queda. A VPS que já tem arquivo gravado precisa receber a programação na conversão do formato.
+
+### 6. Painel novo, com programação e tema escuro
+
+- **Issue:** #685.
+- **Comportamento:** o administrador gerencia redes, medidores e programações num painel com o logo do LumiTrack, tema claro e escuro, no computador ou no celular.
+- **Cobre:** RF47, RF57 e RF58 (painel), RNF14, FNC009, FNC015.
+- **Priority:** P2 · **Size:** L
+- **Áreas:** `iot-simulator/ui`.
+- **Critérios de aceite:**
+  1. As telas seguem a cópia exportada no item 1, em 320, 390 e 1440 px, sem rolagem horizontal da página.
+  2. O tema segue o sistema até o administrador escolher outro, e a escolha fica guardada.
+  3. Todas as ações funcionam pelo teclado, com foco visível. Uma verificação automática de acessibilidade passa nos dois temas, e o contraste atende à WCAG 2.2 AA.
+  4. O editor de programação mostra o exemplo do dia e o consumo estimado antes de salvar, e aponta o campo com erro.
+  5. O administrador aciona a carga por um tempo definido e encerra antes do prazo.
+  6. Sem conexão com o simulador, o painel avisa, mantém os últimos dados identificados como desatualizados e tenta reconectar.
+  7. Nesta entrega, o formulário de rede oferece só o MQTT. Os protocolos Modbus aparecem com os itens 9 e 11.
+- **Depende de:** item 5. **Design:** pronto.
+- **Risco/observações:** é o maior diff do épico. Se passar do limite de revisão, separe layout e tema da edição de programação.
+
+### 7. Painel na VPS por túnel SSH
+
+- **Issue:** #686.
+- **Comportamento:** o administrador abre um túnel SSH, acessa o painel no navegador e entra com o token do simulador. Ninguém alcança o painel pela internet.
+- **Cobre:** RNF13, RF47.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `iot-simulator/server` (`Dockerfile`, `api/`), `iot-simulator/ui`, `docker-compose.yml`, `DEPLOY.md`.
+- **Critérios de aceite:**
+  1. A imagem inclui o painel, e o servidor do simulador o entrega. A porta é publicada só em `127.0.0.1`, como a do Uptime Kuma.
+  2. De fora da VPS, a porta do painel, a 1883 e as portas Modbus não respondem.
+  3. O token não aparece no JavaScript gerado nem em URL. O `VITE_SIMULATOR_API_TOKEN` deixa de existir.
+  4. O acesso troca o token por um cookie `httpOnly` com `SameSite=Strict`. A sessão dura 12 horas e pode ser encerrada pelo painel. Depois de cinco tokens errados, a API recusa novas tentativas por 15 minutos. Sessão vencida volta para a tela de acesso, e o simulador continua funcionando.
+  5. Pedido com `Origin` ou `Host` diferente do endereço do painel é recusado. Sem isso, outra página aberta no mesmo navegador poderia chamar a API durante o túnel.
+  6. O cabeçalho `Authorization` continua aceito para scripts, e o SSE funciona com o cookie.
+  7. O `DEPLOY.md` ensina a abrir o túnel, e o `RUNBOOK_INCIDENTES.md` deixa de dizer que trocar o token exige reconstruir o painel.
+- **Depende de:** item 6. **Design:** pronto.
+- **Risco/observações:** no Render, a API do simulador fica fechada no contêiner, e o painel continua sem acesso externo.
+
+### Épico B — Modbus TCP e RTU
+
+- **Priority:** P2 · **Size:** XL
+- **Branch:** `epic/N-simulador-modbus`, a partir de `staging`.
+
+### 8. Leitura Modbus com tipo, escala e todas as grandezas
+
+- **Comportamento:** o usuário informa o registrador, o tipo e a escala de cada grandeza de um medidor Modbus, e o LumiTrack mostra o valor certo, inclusive por fase.
+- **Cobre:** RF55, RF56 e a #315 na parte do Modbus. ADR-0033, seção 4.
+- **Priority:** P2 · **Size:** L
+- **Áreas:** `iot-worker/connectionConfigSchema.ts`, `protocols/ModbusTcpConnection.ts` e `ModbusRtuConnection.ts`, `modules/meter/meter.schema.ts`, `frontend/src/components/meter`.
+- **Critérios de aceite:**
+  1. Fator de potência 0,92 gravado como 920, com escala 0,001, chega como 0,92. Potência de 70.001 W em 32 bits chega inteira. Potência reativa negativa mantém o sinal.
+  2. Registradores vizinhos são lidos num pedido só, até 125 por vez. O backend não lê endereço que o usuário não configurou.
+  3. Resposta com quantidade de registradores diferente da pedida é descartada.
+  4. Medidor já cadastrado no formato antigo continua lendo igual, sem migração do banco.
+  5. As grandezas opcionais ausentes aparecem como "-" (RN34).
+  6. O formulário permite configurar todas as grandezas, e a edição de um medidor antigo mostra 16 bits e escala 1.
+  7. O formulário ganha endereço de unidade, intervalo de leitura e, no RTU, velocidade da linha. O backend já aceita os três campos, que a tela atual não mostra.
+- **Depende de:** item 1. **Design:** pronto.
+- **Risco/observações:** a ordem das palavras de 32 bits segue a ADR (parte alta primeiro) e ainda não foi conferida com o CCK 7200D. A #315 continua aberta para o PROFINET.
+
+### 9. Modbus TCP no simulador
+
+- **Comportamento:** o administrador cria uma rede Modbus TCP, e o LumiTrack lê os medidores dela como leria um equipamento.
+- **Cobre:** RF52, RN46, RF47, FNC009. ADR-0033, seções 1 e 5.
+- **Priority:** P2 · **Size:** L
+- **Áreas:** `iot-simulator/server` (módulo Modbus novo, `simulation/types.ts`, `api/schemas.ts`), `iot-simulator/ui`, CI.
+- **Critérios de aceite:**
+  1. Teste de integração no CI: o adaptador do backend lê as 25 grandezas do servidor do simulador, e os valores batem com a última amostra.
+  2. Unidade inexistente ou medidor fora do ar devolve falha, e nenhum valor é inventado.
+  3. O sistema recusa unidade repetida ou fora de 1 a 247 e mostra qual medidor já a usa.
+  4. Rede com medidores não muda de protocolo.
+  5. O painel mostra o endereço de conexão da rede e a unidade de cada medidor.
+  6. A porta 1502 não é publicada no `docker-compose.yml`.
+- **Depende de:** itens 6 e 8. **Design:** pronto.
+- **Risco/observações:** o formato do arquivo da ADR-0034 passa para uma versão nova, com conversão da anterior.
+
+### 10. Porta serial compartilhada no backend
+
+- **Comportamento:** vários medidores Modbus RTU na mesma linha são lidos sem que um atrapalhe o outro.
+- **Cobre:** RF54. ADR-0033, seção 3.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `iot-worker/protocols/ModbusRtuConnection.ts` e módulo novo do barramento, `modules/meter/meter.service.ts`.
+- **Critérios de aceite:**
+  1. Três medidores na mesma porta são lidos em fila, cada um com os próprios valores.
+  2. Um medidor mudo não impede a leitura dos outros, e a porta continua aberta.
+  3. Resposta que chega depois do prazo não é entregue como resposta de outro pedido.
+  4. Remover um medidor mantém a porta aberta para os demais. O último a sair a fecha.
+  5. O cadastro recusa velocidade diferente da que já está em uso na porta, sem citar o outro medidor.
+- **Depende de:** item 8.
+- **Risco/observações:** o teste precisa de porta serial virtual, então o CI usa o `socat`.
+
+### 11. Modbus RTU no simulador, com a ponte serial
+
+- **Comportamento:** o administrador cria uma linha RTU no simulador, e o backend a enxerga como uma porta serial.
+- **Cobre:** RF53, RN42 (porta serial), RNF13. ADR-0033, seções 1, 2 e 6.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `iot-simulator/server`, `iot-simulator/ui`, `backend/Dockerfile`, `docker-compose.yml`, CI.
+- **Critérios de aceite:**
+  1. Teste de integração no CI: três unidades numa linha, lidas pelo adaptador do backend através da porta serial virtual, sem valor trocado.
+  2. Reiniciar o simulador não exige reiniciar o backend, e a leitura volta em poucos segundos.
+  3. O `SIGTERM` chega ao Node, que grava o minuto corrente antes de sair, na VPS.
+  4. `docker compose run backend prisma migrate deploy` funciona e não abre a ponte.
+  5. Conta comum não consegue cadastrar a porta serial do simulador, nem pelo atalho, nem pelo caminho em `/dev/pts`.
+  6. A linha mantém a mesma porta TCP depois de um reinício, e o painel a mostra.
+  7. A verificação de vulnerabilidades das imagens passa com o `socat` instalado.
+- **Depende de:** itens 9 e 10. **Design:** pronto.
+- **Risco/observações:** a instalação do `socat` pelo `apt` na `node:24-slim` ainda não foi testada. É a primeira coisa a conferir no item.
+
+### 12. Metalúrgica Demo em Modbus, sem perder o histórico
+
+- **Comportamento:** o medidor geral e o Administrativo passam a ser lidos por Modbus TCP. Torno, solda e compressor passam a dividir uma linha RTU. Leituras, alertas e histórico continuam lá.
+- **Cobre:** RN47, RN48, RF56.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `backend/prisma/seed-demo/topology.ts` e script novo, `iot-simulator/server/src/simulation/demoBootstrap.ts`, `DEPLOY.md`.
+- **Critérios de aceite:**
+  1. Instalação nova já nasce em Modbus, com leitura a cada 2 segundos.
+  2. Um script idempotente troca a conexão dos cinco medidores existentes sem mudar os identificadores. A contagem de leituras, alertas e episódios é igual antes e depois.
+  3. O script aceita o caminho de volta para MQTT.
+  4. O simulador converte os mesmos cinco medidores no arquivo já gravado, se ainda estiverem com o tópico original.
+  5. A aba "Grandezas Elétricas" mostra as mesmas grandezas que mostrava por MQTT.
+  6. O consumo medido em uma hora por Modbus difere em menos de 1% do consumo gerado pelo simulador.
+- **Depende de:** itens 3 e 11.
+- **Risco/observações:** o seed da demonstração apaga as leituras e não serve para esta troca. Entre o deploy do simulador e o script, a Metalúrgica Demo fica alguns minutos sem leitura. O backend precisa ser reiniciado depois do script, porque só lê os medidores ao subir. O limite de 1% é uma sugestão.
+
+### Épico C — Textos, e-mails e relatório PDF
+
+- **Priority:** P2 · **Size:** XL
+- **Branch:** `epic/N-revisao-design`, a partir de `staging`.
+- **Executa:** depois das Fases 34, 35 e 36, antes do épico B.
+
+### 13. Textos, mensagens de erro e landing
+
+- **Comportamento:** o app e a landing passam a falar como na cópia nova, e as mensagens de erro chegam em português claro.
+- **Cobre:** RNF10, RNF11.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `frontend/src` (páginas, componentes, formatadores), mensagens de erro em `backend/src/modules`, `backend/src/shared/legal/consentVersion.ts`, testes e `frontend/tests/e2e`.
+- **Critérios de aceite:**
+  1. Os textos das telas de acesso, painel, análise, histórico, relatórios, alertas, configurações, "Sobre o projeto", privacidade e termos são os da cópia nova.
+  2. A landing perde o "−18% na conta média nos 3 primeiros meses", reorganiza os indicadores e ganha o fundo decorativo da chamada final.
+  3. As bandeiras tarifárias aparecem com três casas, e valor ausente aparece como "-" (RN34).
+  4. Erro de servidor e link inválido ou expirado mostram a mensagem em português, sem o texto técnico em inglês. Os rótulos lidos por leitor de tela também ficam em português.
+  5. Privacidade e termos ganham versão e data novas, e a versão do consentimento acompanha.
+- **Depende de:** item 4, que já muda os textos da tela de alertas. **Design:** pronto.
+- **Risco/observações:** a cópia mantém o número "Versão 1.6" com o texto reescrito. O critério 5 prevê versão nova. Os testes de e2e simulam o backend inteiro, então mensagem alterada precisa ser ajustada neles também.
+
+### 14. E-mails no modelo novo
+
+- **Comportamento:** redefinição de senha, confirmação do e-mail novo, aviso de troca e relatório mensal chegam com a identidade do LumiTrack.
+- **Cobre:** RF20, RF41.
+- **Priority:** P3 · **Size:** S
+- **Áreas:** `backend/src/shared/email`.
+- **Critérios de aceite:**
+  1. Os quatro e-mails seguem a cópia nova, com um modelo comum e a versão em texto puro.
+  2. Todo valor vindo do usuário continua escapado no HTML, com o teste atual passando.
+  3. O e-mail é legível com imagens bloqueadas e não carrega recurso de terceiros.
+- **Depende de:** —. **Design:** pronto.
+- **Risco/observações:** decidir no item como o logo vai no e-mail (anexo embutido ou endereço público). Nenhum provedor SMTP está contratado, então a conferência é pelo conteúdo gerado.
+
+### 15. Relatório PDF: capa, layout comum, mensal e consumo do Grupo B
+
+- **Comportamento:** o PDF mensal e o de consumo saem com capa, indicadores, gráficos e uma frase que resume cada seção.
+- **Cobre:** RF40, RF41, RNF10.
+- **Priority:** P2 · **Size:** L
+- **Áreas:** `backend/src/modules/report` (dados e `generators/`), `backend/src/shared/pdf/brand.ts`.
+- **Critérios de aceite:**
+  1. Capa, cabeçalho e rodapé com a data de emissão e "Página N de M" são comuns a todos os tipos.
+  2. O mensal traz consumo, custo, média diária, meta do mês, consumo por dia, por ambiente e a comparação com a meta no ano. O de consumo traz o panorama e a tabela diária.
+  3. Não sai página em branco, e nenhum texto se sobrepõe.
+  4. A regra que escolhe cada frase de resumo está no `02` antes do código e tem teste.
+  5. Sem meta, sem mês anterior ou sem leituras, o bloco é omitido ou explica a ausência, sem inventar valor.
+- **Depende de:** —. **Design:** pronto.
+- **Risco/observações:** os gráficos são desenhados no próprio gerador (`pdfkit`). Medir o tempo de geração e o tamanho do arquivo, que fica no banco (ADR-0023). O CSV não muda.
+
+### 16. Relatório PDF do Grupo A: mensal e demanda
+
+- **Comportamento:** o PDF do Grupo A mostra a conta, a demanda por posto e a comparação com o mercado cativo.
+- **Cobre:** RF40, RF41.
+- **Priority:** P2 · **Size:** L
+- **Áreas:** `backend/src/modules/report`.
+- **Critérios de aceite:**
+  1. O mensal traz o panorama, a composição da conta, a demanda contratada e medida, o cativo contra o livre (quando houver contrato ACL) e o consumo diário.
+  2. O relatório de demanda diz se houve ultrapassagem e se ficou dentro da tolerância.
+  3. Os valores batem com os das telas de análise para o mesmo período.
+- **Depende de:** item 15.
+- **Risco/observações:** os cálculos já existem nos módulos de consumo, demanda e comparação. O relatório os consome, sem recalcular por conta própria.
+
+### 17. Relatório PDF de qualidade de energia e de alertas
+
+- **Comportamento:** os dois relatórios restantes adotam o layout novo, com panorama e gráficos.
+- **Cobre:** RF40, RF41.
+- **Priority:** P2 · **Size:** M
+- **Áreas:** `backend/src/modules/report`.
+- **Critérios de aceite:**
+  1. Qualidade de energia: indicadores, tensão por fase contra a faixa adequada, gráficos diários e tabelas.
+  2. Alertas: indicadores, lista de disparos e o aviso sobre episódio ainda em curso, com o lado vigiado do item 4.
+  3. Grandeza ausente aparece como "-" (RN34).
+- **Depende de:** itens 4 e 15.
+- **Risco/observações:** a faixa de tensão adequada precisa de fonte normativa registrada no `02` antes do código.
+
 
 ## Remediação das auditorias de outubro (Fases 32–36)
 
@@ -2702,7 +2968,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 >
 > **Nenhuma destas fases entrega RF novo.** Mesma lógica da remediação de agosto (Fases 10–18): o critério de agrupamento é o gate que o item destrava, não a fatia vertical. Nenhum item tem UI nova, então não há dependência de handoff de design.
 >
-> **Executam antes da Fase 31** (decisão do usuário, 2026-10-12): a 31 é P2, não tem valor de usuário final e está bloqueada pela decisão do `07`. Ela não foi renumerada, para não mexer nas referências do `02` e do histórico; ver "Replanejamento de 2026-10-12".
+> **Executam antes da Fase 31** (decisão do usuário, 2026-10-12): a 31 é P2, não tem valor de usuário final e está bloqueada pela decisão do `07`. Ela não foi renumerada, para não mexer nas referências do `02` e do histórico; ver "Replanejamento de 2026-10-12". Em 2026-12-28 o épico A da Fase 31 passou à frente da Fase 34; ver o replanejamento dessa data.
 >
 > **Severidade calibrada pela ADR-0014:** os dois ambientes publicados são permanentemente de demonstração, sem titular real. Os achados que dependem de conta real foram ponderados para baixo nos laudos; os que expõem dado de **visitantes reais** (IP, user-agent) não.
 >
@@ -2726,7 +2992,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ### Regras de execução do bloco (lições das Fases 28–30)
 
-- **Épico com 4 sub-issues ou mais: um PR por sub-issue contra a branch `epic/`**, e PR acima de ~1,2 mil linhas se quebra. Vale para #508, #510 e #512. O #511 é texto e cabe em um PR; o #509 se decide pelo tamanho.
+- **Uma branch e um PR por épico** (`08`): as sub-issues são implementadas e commitadas na branch `epic/`, sem branch própria.
 - **Medir antes de otimizar** (`06`): os itens de desempenho abrem com a medição; só entram otimizações que o número confirmar. O baseline novo nasce no #535 e é reaproveitado pelos demais; o gerador de massa precisa preencher as 22 colunas por fase.
 - **Migração:** coluna nova em tabela de escrita contínua mantém default no banco ou nasce nula (expand/contract, lição da Fase 30); `ADD VALUE` de enum fica sozinho no arquivo.
 - **E2E:** o job roda contra backend real, e o Playwright mocka o backend inteiro; mudança de contrato ou de cookie exige conferir cada `page.route`.
@@ -2902,6 +3168,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 ### Cabeçalhos no staging e cache do `index.html` (#539 + #552 B-15)
 
 - **Comportamento:** o site estático do staging e a SPA de produção respondem com o mesmo conjunto de cabeçalhos de segurança, e o `index.html` nunca fica preso a chunks de um deploy anterior.
+- **Status:** **entregue** (PR #589 → `staging`, 2026-10-18; em produção). A conferência por `curl -I` nos dois ambientes (critério 5) não está registrada.
 - **Cobre:** achados A02 (Média) e de cabeçalhos da SPA (Baixa) do laudo de segurança; B-15 do laudo de desempenho. Issue #539.
 - **Priority:** P1 · **Size:** S
 - **Critérios de aceite:**
@@ -2919,7 +3186,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **Branch:** `epic/508-sessao-e-mfa`, a partir de `staging`. Sub-issues nativas #513–#517.
 - **Critérios de aceite do conjunto** (da issue): depois do reuso de refresh, do logout e do encerramento de sessão, qualquer JWT anterior da sessão recebe 401 (teste de rota para cada caminho); existe teto absoluto de sessão e o refresh o recusa; cada controle novo tem teste que falha se ele for removido. Linha de base de testes: backend 2.226, frontend 1.492.
 
-### JWTs de acesso revogados no reuso e no logout (#513, + #551 B-11)
+### JWTs de acesso revogados no reuso e no logout (#513)
 
 - **Comportamento:** reuso de refresh, logout e encerramento de sessão revogam do mesmo jeito: o refresh token e todo JWT de acesso da sessão deixam de valer na hora.
 - **Cobre:** A07 (Média). Issue #513. Toca RF05 e RF06.
@@ -2928,11 +3195,10 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
   1. Um único `revokeSessionTokens(userId, sessionId)` no `AuthRepository` (AuthToken e RefreshToken, na mesma transação), usado pelo logout e pelo reuso; o encerramento da Fase 30 já faz o equivalente no módulo `session`.
   2. Um teste de rota por caminho (reuso, logout, encerramento): JWT anterior da sessão → 401; cada teste falha se a revogação sair.
   3. Rider: teste de paridade entre `AuditAction` e o schema do admin (filtrar por `SESSION_REVOKE` ou `REVOKED_TOKEN_USE` hoje dá 422).
-  4. B-11 conforme a decisão abaixo.
 - **Depende de:** —.
-- **Risco/observações:** **Decisão na chegada, escopo do reuso.** Hoje o reuso revoga os refresh tokens do usuário inteiro. Nas duas contas demo compartilhadas (as únicas dos ambientes publicados, ADR-0014), um visitante mal-intencionado derrubaria todos os outros, e com os JWTs revogados isso passa de "em até 1 h" para "na hora". **Recomendação:** revogar a **sessão** (a "família" do `05`), igual ao logout; o laudo pede o usuário inteiro. **Decisão na chegada, B-11:** recomendação de parar de gravar `LOGIN` no refresh bem-sucedido (nenhum código lê `refreshed`; é uma linha por renovação com IP e UA completos retidos por 730 dias), mantendo `REFRESH_TOKEN_REUSE_DETECTED` e `REVOKED_TOKEN_USE`; conferir `ROPA §5` e `09`. Registrar a política de sessão numa ADR (0028).
+- **Risco/observações:** **Decisão na chegada, escopo do reuso.** Hoje o reuso revoga os refresh tokens do usuário inteiro. Nas duas contas demo compartilhadas (as únicas dos ambientes publicados, ADR-0014), um visitante mal-intencionado derrubaria todos os outros, e com os JWTs revogados isso passa de "em até 1 h" para "na hora". **Recomendação:** revogar a **sessão** (a "família" do `05`), igual ao logout; o laudo pede o usuário inteiro. Registrar a política de sessão numa ADR.
 
-### Teto absoluto de sessão WEB (#514, + #551 B-04)
+### Teto absoluto de sessão WEB (#514)
 
 - **Comportamento:** a sessão WEB termina no teto absoluto mesmo com uso contínuo.
 - **Cobre:** A07 (Média). Issue #514. Toca RNF03.
@@ -2941,7 +3207,6 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
   1. Coluna `sessionStartedAt` em `refresh_tokens` (`@default(now())`, migração aditiva), herdada na rotação, inclusive no caminho da janela de graça. Derivar do primeiro token da cadeia não serve: o expurgo apaga refresh token revogado após 30 dias, quase o prazo do teto.
   2. `SESSION_ABSOLUTE_MAX` (recomendação 30 d); `expiresAt = min(agora + 7 d, início + teto)`; o refresh recusa além do teto, revoga a sessão e responde 401 (o frontend já trata como logout).
   3. Teste com relógio simulado: uso contínuo a menos de 7 d aceito; recusa depois do teto; a rotação herda o início.
-  4. B-04: `EXPLAIN` do expurgo de `auth_tokens`, `refresh_tokens` e `password_resets` antes de indexar; se não pedir, dispensado com nota; se pedir, o índice vai na mesma migração.
 - **Depende de:** #513 (mesmas funções do `auth.service.ts`).
 - **Risco/observações:** as sessões em voo ganham janela nova no deploy. O MOBILE já tem teto (90 d, sem rotação). Variável nova documentada no `.env.example` e no `DEPLOY.md`.
 
@@ -3000,7 +3265,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 - **#546:** entram só os riders que coincidem com arquivos da fase (no #515 e no #517 e a paridade do enum no #513). Ficam de fora: limiter por conta/lockout (`07`) e a política de senha de 72 bytes.
 - **#549 e #550:** entram `DATABASE_URL` com TLS exigido no boot (`env.ts`, que a fase já abre; XS) e o `.dockerignore` da raiz (XS). O resto (digest, Trivy, Dependabot de docker, backup off-site, inventário de segredos) não toca arquivo da fase e segue o destino da regra do bloco (backlog ao fim da 36). CodeQL e dependency review saíram da #549 e viraram a #636 (ver "Itens avulsos, fora das fases"). `no-new-privileges`, `cap_drop` e o `umask` do backup já foram feitos em 2026-10-13.
-- **#551 B-04 e B-11** e **#552 B-15** ficam presos aos itens acima.
+- **#552 B-15** fica preso aos itens acima. O #551 inteiro saiu no épico #665.
 
 ### Fase 35 — Tempo real e worker IoT
 
@@ -3008,10 +3273,12 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 > **Gate:** a ingestão deixa de parar em silêncio (o incidente de 2026-09-21 ficou 2,8 dias sem leitura, com o `/health` em 200) e o stream do tempo real fica barato e corta sessão encerrada na hora. **Será detalhada ao chegar.** Fontes: `2026-10-10-desempenho-audit.md`, `2026-10-12-qualidade-audit.md`.
 
-- **Ingestão silenciosa:** #444 simulador perde os devices ao reiniciar (P1 · M) → #445 sinal de "ingestão viva" no `/health` (P1 · M) → #541 retry da conexão MQTT inicial (P1 · S) → #540 MQTT com TLS (P1 · M; os dois últimos editam `MqttConnection.ts`, em sequência).
+- **Ingestão silenciosa** (os três primeiros itens estão adiantados: executam antes do épico #508): #444 simulador perde os devices ao reiniciar (P1 · M) → #541 retry da conexão MQTT inicial (P1 · S) → #445 sinal de "ingestão viva" no `/health` (P1 · M) → #540 MQTT com TLS (P1 · M; edita o `MqttConnection.ts`, depois do #541).
 - **#543 (P1 · M)** — Prisma só em repository, e-mail para `shared/`, regra no dependency-cruiser. **Antes do #522**: os dois reescrevem `resolveUserMeterIds`.
 - **Épico #510 (P1 · L):** #521 evento `reading` compacto (M) → #522 corte do stream na hora ao encerrar sessão (M) → #523 store externo por medidor (M, **só se o Profiler com 11 medidores confirmar**) → #524 backoff na reconexão SSE (P2 · XS).
-- **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória; junto, #551 B-12, pelo `GoalAlertScheduler`).
+- **Armazenamento (ADR-0027):** #564 expurgo de `meter_readings` em lotes (P1 · S, junto do #553 B-14) → #565 retenção menor no staging (P1 · XS). Sobem para antes se o banco do staging estiver perto do limite do plano gratuito (tamanho ainda não medido).
+- **Oportunistas:** #547 (logs, proxy, SSE e SSRF) e #553 (jobs, worker IoT e estado em memória), os dois tratados no épico #665.
+- **Estado do #444:** corrigido e mesclado em `staging` (PR #662: o simulador cria os medidores ao subir); vale em produção depois da promoção. O caso de o backend subir antes do broker foi resolvido no #541 (PR #664, em `staging`): a conexão inicial é tentada de novo até o broker responder.
 
 ### Fase 36 — Qualidade: componentes e travas
 
@@ -3021,14 +3288,38 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 - **#544 (P1 · M)** — quebrar `PropertyForm` em subcomponentes (e eliminar os casts de `watch`).
 - **Épico #512 (P1 · L), nesta ordem:** #533 escopo do JSDoc (M) → #532 `#NNN` e "Fase N" na trava de rastreabilidade e varredura dos ~45 pontos (M) → #531 regex de tokens de design e tokens de `leading` e título (M) → #530 catálogo de exceções do ESLint, **por último**, porque os tetos só podem ser medidos com o código final.
-- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, e o de e-mail só depois do #543) e #554 (constantes, tipagem e testes; junto, #551 B-06, o teto de `pageSize`, com o Q-16).
+- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, o item de e-mail já saiu, com o #657 e o PR #663, e o #543 só move o arquivo) e #554 (constantes, tipagem e testes, com o Q-16).
 
 ## Itens avulsos, fora das fases
 
-Issues abertas em 2026-12-26, na promoção das Fases 25–33. **Sem milestone:** não entram no gate de nenhuma fase.
+**Sem milestone:** não entram no gate de nenhuma fase.
+
+**Entregues:**
+
+| Quando | O quê | Referência |
+|---|---|---|
+| 2026-10-17 e 18 | Atualizações de dependências do Dependabot antes da promoção | #408, #504, #507, #570, #573, #578–#586 |
+| 2026-10-18 | Hotfix: cache de consultas e propriedade selecionada não sobrevivem à troca de sessão | #577, PR #588 (`main`) |
+| 2026-12-24 | Kit de desenvolvimento migrado da v23 para a v24 | PR #630 |
+| 2026-12-24 a 26 | Dependências atualizadas e vulnerabilidades moderadas corrigidas | #595, #618, #631–#634, #656 e o conjunto consolidado |
+| 2026-12-26 | CodeQL e revisão de dependências no CI; falsos positivos ajustados | #636 |
+| 2026-12-26 | CI barra dados de servidor e de máquina local em arquivos versionados; provedor e detalhes do servidor saem dos documentos | #655 |
+| 2026-12-26 | Sites adicionais no Caddy sem editar arquivo versionado no servidor | #654 |
+| 2026-12-26 | `SMTP_SECURE=false` deixa de ligar o TLS implícito | #657 |
+| 2026-12-26 | Seed de demonstração ignora variável em branco | #658 |
+| 2026-12-26 | READMEs enxutos e documentação em `docs/` por projeto | PR #659 |
+| 2026-12-26 | Arquivo de exemplo do simulador com os 11 medidores (em `staging`) | #661, PR #662 |
+| 2026-12-26 | O e-mail só sai com conexão cifrada e o endereço novo é escapado no HTML (em `staging`) | #548 (item de e-mail), PR #663 |
+| 2026-12-26 | RF09 e arquitetura dizem que o PROFIBUS ainda não conecta (em `staging`) | #660, PR #663 |
+| 2026-12-27 | A conexão inicial com o medidor é tentada de novo até o broker subir (em `staging`) | #541, PR #664 |
+| 2026-12-27 | A validação do destino de conexão vale para todos os protocolos de rede (em `staging`) | #667, PR #668 |
+| 2026-12-28 | Kit de desenvolvimento atualizado da v24 para a v24.3 (em `staging`) | PR #679 |
+| 2026-12-29 | O ambiente no Render e no Neon foi encerrado, com o código e os documentos que só existiam para ele (ADR-0036; em `staging`) | #689, PR #691 |
+| 2026-12-29 | O deploy de produção recusa publicar o frontend com o contato de privacidade ausente ou fictício (em `staging`) | #690, PR #691 |
 
 ### CodeQL e dependency review no CI (#636)
 
+- **Status:** **concluído** em 2026-12-26.
 - **Comportamento:** todo PR passa por análise estática de segurança e por revisão das dependências que acrescenta, e o check `CI` falha se um dos dois falhar.
 - **Cobre:** cadeia de suprimentos e SAST (`11`, itens P1). Sem RF.
 - **Priority:** P1 · **Size:** S
@@ -3056,11 +3347,25 @@ Issues abertas em 2026-12-26, na promoção das Fases 25–33. **Sem milestone:*
 - **Áreas:** testes de integração do backend, `backend/vitest.config.ts`
 - **Critérios de aceite:** causa identificada e corrigida, ou registrada com medição; depois, avaliar a volta ao limite de 5 s.
 - **Depende de:** —.
-- **Risco/observações:** o limite de 15 s segura o sintoma. Se estourar de novo, o item sobe de prioridade.
+- **Risco/observações:** o limite de 15 s segura o sintoma. Se estourar de novo, o item sobe de prioridade. **Estourou de novo em 2026-12-26**, em duas execuções locais (um teste de rota de alertas e um de agendamento de relatórios); ambos passaram na repetição. A subida de P3 para P2 está por decidir.
+
+### RF09 e arquitetura citam PROFIBUS (#660)
+
+- **Status:** **concluído** em 2026-12-26 (PR #663), em `staging`.
+- **Comportamento:** os documentos dizem que o PROFIBUS é aceito no cadastro e ainda não conecta.
+- **Priority:** P3 · **Size:** XS
+- **Áreas:** `02-requisitos.md`, `03-arquitetura.md`
+
+### Comentário do simulador com a contagem antiga de medidores (#661)
+
+- **Status:** **concluído** em 2026-12-26 (PR #662), em `staging`.
+- **Comportamento:** o arquivo de exemplo do simulador deixa de falar em 4 medidores de demonstração, que são 11.
+- **Priority:** P3 · **Size:** XS
+- **Áreas:** `iot-simulator/server`
 
 ## Fases seguintes (menos detalhadas — serão refinadas ao chegar)
 
-Nenhuma fase além da 36 definida; a Fase 31 está adiada (ver acima). Itens novos exigem novos requisitos ou achados equivalentes.
+Nenhuma fase além da 36 definida. A Fase 31 foi ampliada e tem a ordem própria descrita nela. Itens novos exigem novos requisitos ou achados equivalentes.
 
 Candidatos conhecidos, ainda sem fase:
 
@@ -3662,3 +3967,224 @@ Só o item de demanda tem backend novo certo; a tabela de consumo de hoje e a pi
 
 - **#636 agora, na `staging`:** é pequena, só mexe no CI e entra na promoção em curso (PR #635). A #637 está presa à publicação do Prisma e a #638 é investigação sem efeito na produção.
 - **Sem issue:** o `08` também prevê matriz Linux + Windows em PR para a `main`, que o `ci.yml` não tem.
+
+### Replanejamento de 2026-12-26 (produção em dia; estado da Fase 34 e dos itens abertos)
+
+**O que mudou desde o detalhamento da Fase 34:**
+
+- **As Fases 19–33 chegaram à produção** (PR #569, 2026-10-18), o que encerra o risco (1) registrado no detalhamento da 34: o logout global do #517 não vai mais misturado a nove fases.
+- **Hotfix #577** (PR #588): quem trocava de conta via o Painel da conta anterior. Entrou o fluxo de hotfix no kit.
+- **Fase 34 começou:** #539 entregue (PR #589). O épico #508 não tem sub-issue iniciada.
+- **Promoções de 2026-12-26** (PRs #635 e #659), com o deploy feito e os sites, o envio de e-mail e os 11 medidores conferidos pelo usuário. `main` e `staging` têm o mesmo conteúdo.
+- **Itens fora das fases:** ver "Itens avulsos, fora das fases". Abertos: #637, #638, #660 e #661.
+
+**Estado em 2026-12-26:** nenhum PR aberto, nenhum alerta de CodeQL ou do Dependabot; a milestone `Endurecimento pós-Fase 30` tem 35 issues abertas; a `Simulador IoT` tem a #315; o #576 segue esperando correção do `braces`.
+
+**`02-requisitos.md`, `03-arquitetura.md` e ADRs:** nenhum RF novo e nenhuma ADR nova. A próxima ADR segue sendo a 0028.
+
+**Pendências que dependem de você:**
+
+- O tamanho do banco do staging, para fechar o #565 e decidir se #564/#565 passam à frente.
+- O `EXPLAIN` do `findAggregated` por dia e o tamanho de `meter_readings` na VPS, agora que o esquema de 22 colunas está em produção (pendência da Fase 33).
+- Conferir com `curl -I` os cabeçalhos nos dois ambientes (#539).
+- O envio de e-mail funciona em produção, e o ROPA e a política de privacidade dizem que não há provedor contratado. Falta informar qual é e em que país processa os dados.
+- Editar os corpos de #549 e #550 (trechos já feitos) e marcar os itens feitos em #551 (B-07, B-10, B-13) e #552 (B-01, B-09, B-15; B-08 dispensado).
+
+**Ordem de retomada (decidida em 2026-12-26):**
+
+1. **Ingestão de leituras, adiantada da Fase 35:** #444 → #541 → #445.
+2. **Fase 34:** épico #508 (#513 → #517) e a decisão do #545.
+3. **Resto da Fase 35:** #543 → épico #510 (#521–#524), #540, #547, #553, #564 e #565.
+4. **Fase 36** e, por último, a Fase 31.
+
+**Por que adiantar:** a ingestão parada é a única falha em aberto que já aconteceu em produção (2,8 dias sem leitura, com o `/health` em 200); a severidade da Fase 34 é reduzida pela ADR-0014; e as três issues não tocam os arquivos de autenticação.
+
+### Replanejamento de 2026-12-26 (pendências fechadas antes de retomar as fases)
+
+**O que mudou:**
+
+- **#444** (PR #662): o simulador cria os 11 medidores ao subir em produção, e o script de carga passou a não duplicá-los. No mesmo PR saiu o #661.
+- **E-mail e PROFIBUS** (PR #663): o envio passa a exigir STARTTLS quando a conexão não começa cifrada, e o RF09 e a arquitetura descrevem o PROFIBUS como stub (#660). Do #548 só o item de e-mail foi feito.
+
+**Estado:** os dois PRs estão em `staging` e **ainda não foram promovidos**. As issues #444, #660 e #661 seguem abertas no GitHub até chegarem à `main`.
+
+**Na próxima promoção:** conferir que os 11 medidores voltam sozinhos no deploy e que o e-mail de redefinição de senha chega, já que um servidor SMTP sem STARTTLS passa a ser recusado.
+
+**Ordem de retomada:** a mesma decidida acima, agora a partir do #541.
+
+### Replanejamento de 2026-12-27 (retry do MQTT entregue; épico de pendências avulsas)
+
+**O que mudou:**
+
+- **#541** (PR #664) está em `staging`: a conexão com o medidor que falha no boot é tentada de novo, com espera crescente, até o broker responder. O cenário manual (backend de pé antes do simulador) não foi executado.
+- **Decisão do usuário:** as issues avulsas são tratadas **antes** de voltar aos épicos e às fases, agrupadas num único épico (#665, branch `epic/665-pendencias-avulsas`), com **uma branch, um CI completo e um PR**. Substitui a "Ordem de retomada" de 2026-12-26.
+- **Exceção à trava de agrupamento da `criar-issues`** (épico acima de ~5 sub-issues vira branch de vida longa): assumida pelo usuário para não repetir CI e PR a cada item.
+
+**Estado antes do épico:** 40 issues abertas. São 3 épicos com 13 sub-issues (#508, #510, #512) e 24 avulsas:
+
+| Situação | Issues |
+|---|---|
+| Feitas | #444, #541, #660, #661 (fecham na promoção) e #552 (fechada em 2026-12-27) |
+| Travadas por fora | #315 (sem equipamento de referência), #576 (`braces` sem correção), #637 (Prisma ainda traz o `effect` antigo) |
+| Entram no épico | 16 existentes, mais a #666, aberta agora |
+
+**Composição do #665 (18 sub-issues), em ordem de execução:**
+
+| Bloco | Issues |
+|---|---|
+| Ingestão | #445, #540, #666 (excluir o alvo não encerra a conexão do medidor) |
+| Arquitetura | #543 |
+| Armazenamento | #564, #565 |
+| Segurança | #545, #546, #547, #548, #549, #550 |
+| Desempenho | #551, #553 |
+| Qualidade | #544, #554, #638 |
+| Documentação | #669 (P2 · S, o ROPA descreve como pendentes controles que o código já tem) |
+
+**Decisões que travam partes do épico:** política 403 × 404 (#545); valor da retenção no staging, a partir do tamanho do banco (#565); lockout por conta e limite de 72 bytes na senha (#546); destino do backup fora do servidor (#550). Item sem decisão fica na issue, que permanece aberta.
+
+**Ordem de retomada:**
+
+1. **#667** (validação do destino de conexão), em PR próprio, e depois o **épico #665**.
+2. **Fase 34:** épico #508 (#513 → #517).
+3. **Fase 35:** épico #510 (#521–#524). O #543, pré-requisito do #522, sai no passo 1.
+4. **Fase 36:** épico #512 (#533 → #530) e, por último, a Fase 31.
+
+### Replanejamento de 2026-12-27 (#667 entregue; começa o épico #665)
+
+**O que mudou:**
+
+- **#667** (PR #668) está em `staging`. No deploy, um medidor EtherNet/IP ou Profinet sem porta e em rede interna precisa do host em `IOT_ALLOWED_HOSTS`, tanto para conectar quanto para ser editado.
+- **Épico #665** é o próximo trabalho, começando pela ingestão (#445).
+
+**Para acompanhar:**
+
+- **Promoção:** recomenda-se promover a `staging` à `main` sem esperar o épico.
+- **#638:** a suíte do backend voltou a estourar o tempo limite (6 testes de módulos não alterados, sem repetir na execução seguinte). Como cada falha custa uma rodada de CI, vale fazê-la no começo do épico.
+
+### Replanejamento de 2026-12-27 (quatro sub-issues do #665 feitas; entra a #669)
+
+**O que mudou:**
+
+- **Feitas na branch `epic/665-pendencias-avulsas`,** ainda fora da `staging`: #445 (sinal de ingestão parada, ADR-0028), #540 (MQTT com TLS fora da rede interna, ADR-0029), #666 (excluir o alvo encerra a conexão do medidor) e #543 (Prisma só em repository e e-mail em `shared/`).
+- **#669 (P2 · S)** entra no épico. Ao revisar o ROPA na #543, três trechos estavam atrás do código: a retenção de leituras e de eventos de alerta, a cifragem da senha do medidor e o TLS no SMTP.
+
+**Para o deploy do épico:** reiniciar o Caddy e criar os monitores de ingestão (#445). Um medidor MQTT com broker público só volta a conectar quando o broker oferecer TLS (#540).
+
+**Ordem:** segue a do épico, a partir do armazenamento (#564, #565). A #669 fica para o fim.
+
+### Replanejamento de 2026-12-27 (#565 fechada; o staging vai mudar de hospedagem)
+
+**O que mudou:**
+
+- **#564** feita na branch do épico.
+- **Decisão do usuário:** depois das issues e dos épicos abertos, o staging sai do Render e do Neon e passa para servidor próprio.
+- **#565** fechada sem mudança, porque o limite de armazenamento que a motivou deixa de existir.
+
+**Quando a migração do staging for planejada:** ela pede ADR, já que substitui decisões de hospedagem, e atualização do `DEPLOY.md`, do ROPA e da política de privacidade.
+
+### Replanejamento de 2026-12-27 (épico #665 entregue, aguardando a `main`)
+
+**O que mudou:**
+
+- As 18 sub-issues executáveis do **#665** estão feitas na branch `epic/665-pendencias-avulsas`, no PR #678 para a `staging`. A #565 foi fechada sem mudança e entraram a #669 e a #677 (pedidos de troca de e-mail sem expurgo).
+- **#638** resolvida: os testes esperavam o disco a cada commit, e o limite voltou a 5 s.
+
+**Para o deploy:** os passos estão no corpo do PR #678.
+
+**Próximo:** a Fase 34 (épico #508), seguida das Fases 35 (#510) e 36 (#512) e depois a Fase 31. A política de senha (#676) fica sem fase.
+
+### Replanejamento de 2026-12-27 (#665 mesclado em `staging`)
+
+**O que mudou:**
+
+- O PR #678 foi mesclado em `staging`, com o CI local e o do GitHub passando. A revisão do PR não apontou bloqueio, e os ajustes sugeridos entraram antes do merge.
+- As sub-issues do #665 estão fechadas. O épico e as entregas anteriores (#444, #541, #660, #661 e #667) continuam abertos e fecham quando chegarem à `main`.
+
+**O que a entrega muda nas próximas fases:**
+
+- **Fase 34:** o B-04 e o B-11 saíram com o #551, então o #514 e o #513 não os levam mais. As ADRs 0028 a 0031 foram usadas; a ADR do ciclo de vida da sessão WEB, prevista como 0028, passa a ser a 0032.
+- **Fase 35:** o #543, pré-requisito do #522, está feito. No #524, o 429 do stream já espera 30 s antes de tentar de novo; o backoff nos demais erros segue por fazer.
+- **Fase 36:** resta o épico #512.
+
+**Próximo:**
+
+1. Promover a `staging` à `main`, com os passos de deploy do PR #678 e os das entregas anteriores ainda não promovidas (#444, #541, #663 e #667).
+2. Fase 34: épico #508 (#513 → #517).
+3. Fase 35 (#510), Fase 36 (#512) e, por último, a Fase 31.
+
+**Abertos:** os PRs do Dependabot #670 a #675 para a `staging`. O #674 e o #675 levam o TypeScript à versão 7, um salto de versão principal que pede conferência antes do merge.
+
+### Replanejamento de 2026-12-28 (Fase 31 ampliada)
+
+**O que mudou:**
+
+- A Fase 31 passou de 2 para 17 itens, em três épicos: consumo realista e painel novo (A), Modbus TCP e RTU (B) e textos, e-mails e relatório PDF (C). Requisitos novos: RF50 a RF59, RN42 a RN49, RNF12 a RNF15, FNC014 e FNC015. O épico C não traz requisito novo por enquanto; as regras das frases de resumo do PDF entram no `02` no item 15.
+- **Decisões do usuário:** o Modbus fica dentro do simulador, com TCP e RTU (ADR-0033); a configuração do simulador vai para um arquivo em volume (ADR-0034); o painel na VPS só é acessado por túnel SSH e pede o token do simulador; medidor fora do horário envia 0 W; a Metalúrgica Demo mantém todas as grandezas; a cópia de 2026-12-28 do canvas é o alvo das telas (ADR-0035); na contagem de medidores por rede vale a tela, e a FNC009 foi ajustada.
+- A #444 e a #541 já cobrem a volta dos medidores depois de um reset. Gravar as mudanças do painel ficou na Fase 31.
+- A decisão "Simulador Modbus TCP/RTU embutido × externo" saiu do `07`. A #315 deixa de esperar equipamento de referência na parte do Modbus.
+- A milestone `Simulador IoT` deixou de ter data de vencimento.
+- A ADR do ciclo de vida da sessão WEB, da Fase 34, passa a ser a 0036 (desde 2026-12-29, 0037: a 0036 ficou com o encerramento do ambiente no Render e no Neon, #689).
+
+**Ordem:** épico A → Fase 34 (#508) → Fase 35 (#510) → Fase 36 (#512) → épico C → épico B. A milestone `Endurecimento pós-Fase 30` espera o épico A.
+
+**Próximo:**
+
+1. Promover a `staging` à `main`, o que já resolve a volta dos medidores na produção.
+2. Abrir as issues do épico A e criar a branch a partir de `staging`.
+3. Item 2 (configuração do simulador gravada em arquivo).
+
+### Replanejamento de 2026-12-28 (kit v24.3 em `staging`)
+
+**O que mudou:**
+
+- O PR #679 atualizou o kit de desenvolvimento da v24 para a v24.3 e foi mesclado em `staging`. Nenhuma fase, prioridade ou ordem muda.
+- Vale para os próximos itens:
+  - o gitleaks (8.19 ou mais novo) roda no pre-commit e no pre-push, e cada máquina precisa tê-lo instalado;
+  - como o repositório é público, o CI local completo deixa de ser exigido antes do PR: quem verifica é o CI do GitHub;
+  - a etapa completa do CI passa a conferir a documentação;
+  - as skills de construção rodam só os testes ligados à mudança.
+
+A ordem e os próximos passos da entrada anterior continuam valendo.
+
+### Replanejamento de 2026-12-28 (issues do épico A da Fase 31)
+
+**O que mudou:**
+
+- O épico A virou o #680, com as sub-issues #681 a #686 (itens 2 a 7), na milestone `Simulador IoT`.
+- **Decisão do usuário:** todas as sub-issues são implementadas na branch `epic/680-simulador-consumo-realista`, sem branch nem PR próprios. A mesma regra passa a valer para os épicos das Fases 34, 35 e 36.
+- Os épicos B e C só viram issues quando chegar a vez deles, depois das Fases 34, 35 e 36.
+
+**Próximo:** #681 (configuração do simulador gravada em arquivo). A promoção da `staging` à `main` continua pendente.
+
+### Replanejamento de 2026-12-29 (épico A da Fase 31 implementado, aguardando a `main`)
+
+**O que mudou:**
+
+- As seis sub-issues do #680 (#681 a #686) entraram na `staging` pelo PR #687, em 2026-12-29. Fora delas, a regra de que sub-issue de épico não tem branch própria entrou no `08` e nas skills.
+- O gate da Fase 31 continua aberto: falta a leitura Modbus (épico B), os textos, e-mails e PDF (épico C) e a conferência na VPS.
+
+**Para o deploy:**
+
+- Antes do código, a migração aditiva do alerta só acima da faixa (#683) e, depois dele, o script `mark-alerts-only-above` uma vez.
+- O consumo das contas de demonstração cai, porque as cargas passam a ter horários.
+- Depois da promoção: conferir de fora que as portas 4100 e 1883 não respondem; reiniciar a VPS e anotar a hora da última leitura dos 11 medidores (critério 6 da #681, RNF12).
+- Na promoção seguinte, apagar o `deploy/seed-simulator-devices.sh`.
+
+**Da revisão do PR:** 3 bloqueios e 9 sugestões, todos corrigidos antes do merge. Os principais: seções do guia de segurança da VPS apagadas por engano, travamento do backend por host muito longo e a API do simulador aceitando tópico repetido.
+
+**Próximo:** promoção da `staging` à `main` e, depois, a Fase 34 (#508).
+
+### Replanejamento de 2026-12-29 (saída do Render e do Neon)
+
+**O que mudou:**
+
+- A decisão de 2026-12-27 foi executada: o PR #691 entrou na `staging` e os serviços no Render e o projeto no Neon foram excluídos pelo usuário em 2026-12-29. A ADR-0036 registra o encerramento e substitui as ADRs 0010 e 0013 e a parte de staging da 0012.
+- A aplicação publicada passa a ter um único operador, no Brasil, sem transferência internacional. A Política de Privacidade foi para a versão 1.7.
+- O stream de leituras funciona só na mesma origem. O item 11 da Fase 31 (Modbus RTU) deixa de citar o `Dockerfile` da raiz e o Render.
+- Nenhuma fase, prioridade ou ordem muda.
+
+**Para o deploy:** a conferência do e-mail de privacidade só vale a partir do deploy seguinte ao que a levar. Na promoção que a leva, atualizar o código e rodar `deploy/check-privacy-contact.sh frontend` à mão antes do script.
+
+**Abertos:** #689 e #690 fecham quando chegarem à `main`.
+
+**Próximo:** promoção da `staging` à `main` e, depois, a Fase 34 (#508).

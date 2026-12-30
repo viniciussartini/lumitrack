@@ -2,6 +2,7 @@ import type { ReportFormat, ReportType, TargetType } from "@/generated/prisma/cl
 import type { CreateReportInput } from "@/modules/report/report.schema.js"
 import type { ReportFrequency } from "@/modules/report-schedule/nextRun.js"
 import { fromSaoPauloLocal, toSaoPauloLocal } from "@/shared/time/localTime.js"
+import { DAY_MS } from "@/shared/time/durations.js"
 
 /**
  * Maior período que uma execução agendada cobre: o anual, de 365 ou 366 dias.
@@ -9,8 +10,6 @@ import { fromSaoPauloLocal, toSaoPauloLocal } from "@/shared/time/localTime.js"
  * limite de baldes diários do `ReportService` precisa comportar este valor.
  */
 export const LONGEST_SCHEDULED_PERIOD_DAYS = 366
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 const MONTHS_BACK: Record<"MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "ANNUAL", number> = {
     MONTHLY: 1,

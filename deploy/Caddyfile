@@ -11,8 +11,7 @@
     # Compressão HTTP — cobre o bundle estático e, quando a resposta de
     # /api/* chega sem Content-Encoding do backend, também a API (o backend
     # já comprime por conta própria, ver app.ts; encode aqui é defesa em
-    # profundidade e o que cobre o ambiente Render/staging, que não passa
-    # pelo Caddy). Nunca duplica: Caddy não recomprime resposta que já
+    # profundidade). Nunca duplica: Caddy não recomprime resposta que já
     # chegou com Content-Encoding. Exclui /api/iot/stream (SSE) pelo mesmo
     # motivo do filtro equivalente no Express (shouldCompress, ver
     # shared/middlewares/compressionFilter.ts): comprimir segura os chunks
@@ -43,6 +42,11 @@
     # ADR-0011: um ping não-autenticado aqui não configura transferência
     # internacional.
     handle /health {
+        reverse_proxy backend:3333
+    }
+
+    # Ingestão parada responde 503 (ADR-0028), nas mesmas condições do /health.
+    handle /health/ingestion {
         reverse_proxy backend:3333
     }
 
@@ -77,12 +81,11 @@
     # Mesma política da <meta> de frontend/index.html, completa: só o
     # `frame-ancestors` não vale via <meta>, e o resto vale junto com ela (o
     # navegador aplica a interseção). O hash de script-src libera o único
-    # script inline (anti-FOUC) e precisa mudar junto com ele; o connect-src
-    # fica só com 'self', porque a origem extra do staging não se aplica
-    # aqui. Um teste do frontend (securityHeaders.test.ts) trava as três
-    # cópias iguais. Fica em diretiva própria com `?` (e não no bloco acima,
-    # que tem `-Server`) para a API manter a CSP mais restrita do helmet em
-    # /api/*, em vez de receber a do SPA por cima.
+    # script inline (anti-FOUC) e precisa mudar junto com ele. Um teste do
+    # frontend (securityHeaders.test.ts) trava as duas cópias iguais. Fica em
+    # diretiva própria com `?` (e não no bloco acima, que tem `-Server`) para a
+    # API manter a CSP mais restrita do helmet em /api/*, em vez de receber a do
+    # SPA por cima.
     header ?Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-+up+7C+rtXMLX83AFmz9GUqo6C3J6ptqB1rNLtcKJRM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 
     # Cada cabeçalho com `?` fica na sua própria diretiva `header`: num mesmo

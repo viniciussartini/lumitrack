@@ -16,6 +16,39 @@ describe("MinuteRollupScheduler", () => {
         buffer = new MinuteBuffer()
     })
 
+    describe("última gravação", () => {
+        const sample = {
+            energyKwh: 0.001,
+            voltage: 220,
+            current: 2,
+            powerW: 440,
+            powerFactor: 0.95,
+            deltaSeconds: 1,
+        }
+
+        it("registra o instante quando ao menos um balde é gravado", async () => {
+            const scheduler = new MinuteRollupScheduler(buffer, fakeRepository())
+            buffer.add("meter-1", sample)
+            expect(scheduler.lastPersistedAt).toBeNull()
+
+            const before = Date.now()
+            await scheduler.flushAll()
+
+            expect(scheduler.lastPersistedAt?.getTime()).toBeGreaterThanOrEqual(before)
+        })
+
+        it("não registra quando o banco recusa todas as gravações", async () => {
+            const repository = fakeRepository()
+            vi.mocked(repository.upsertMinute).mockRejectedValue(new Error("banco fora"))
+            const scheduler = new MinuteRollupScheduler(buffer, repository)
+            buffer.add("meter-1", sample)
+
+            await scheduler.flushAll()
+
+            expect(scheduler.lastPersistedAt).toBeNull()
+        })
+    })
+
     describe("flush", () => {
         it("não chama o repositório quando não há baldes completos", async () => {
             const repository = fakeRepository()

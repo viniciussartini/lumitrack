@@ -187,7 +187,7 @@ describe("POST /api/meters", () => {
         expect(response.status).toBe(404)
     })
 
-    it("retorna 403 ao vincular medidor a propriedade de outro usuário", async () => {
+    it("retorna 404 ao vincular medidor a propriedade de outro usuário", async () => {
         const tokenA = await registerAndLogin(validUser)
         const propertyId = await seedProperty(tokenA)
         const tokenB = await registerAndLogin(anotherUser)
@@ -197,7 +197,7 @@ describe("POST /api/meters", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ ...validMeterBody, propertyId })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 409 ao vincular um segundo medidor ao mesmo alvo", async () => {
@@ -330,7 +330,7 @@ describe("PUT /api/meters/:id", () => {
         expect(response.body.data.name).toBe("Renomeado")
     })
 
-    it("retorna 403 ao atualizar medidor de outro usuário", async () => {
+    it("retorna 404 ao atualizar medidor de outro usuário", async () => {
         const tokenA = await registerAndLogin(validUser)
         const propertyId = await seedProperty(tokenA)
         const created = await request(app)
@@ -344,7 +344,7 @@ describe("PUT /api/meters/:id", () => {
             .set("Authorization", `Bearer ${tokenB}`)
             .send({ name: "X", protocol: "MQTT", host: "h", port: 1883, topic: "t" })
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     // OWASP A01 (SSRF): PUT dispara `restart` da conexão de saída
@@ -400,5 +400,54 @@ describe("DELETE /api/meters/:id", () => {
             .set("Authorization", `Bearer ${token}`)
 
         expect(response.status).toBe(404)
+    })
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Simulador: exclusivo das contas de demonstração
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("medidor apontando para o simulador", () => {
+    const refused = "Só as contas de demonstração podem ligar um medidor ao simulador"
+
+    it("recusa o cadastro por conta comum, ignorando maiúsculas e ponto final", async () => {
+        const token = await registerAndLogin()
+        const propertyId = await seedProperty(token)
+
+        const response = await request(app)
+            .post("/api/meters")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ ...validMeterBody, propertyId, host: "Simulador.TEST." })
+
+        expect(response.status).toBe(422)
+        expect(response.body.message).toBe(refused)
+        expect(await prismaHttpTest.meter.count()).toBe(0)
+    })
+
+    it("recusa a edição por conta comum", async () => {
+        const token = await registerAndLogin()
+        const propertyId = await seedProperty(token)
+        const created = await request(app)
+            .post("/api/meters")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ ...validMeterBody, propertyId })
+
+        const response = await request(app)
+            .put(`/api/meters/${created.body.data.id}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                name: "Medidor",
+                protocol: "MQTT",
+                host: "simulador.test",
+                port: 1883,
+                topic: "lumitrack/demo/residencial/geral",
+            })
+
+        expect(response.status).toBe(422)
+        expect(response.body.message).toBe(refused)
+        const stored = await prismaHttpTest.meter.findUniqueOrThrow({
+            where: { id: created.body.data.id },
+        })
+        expect(stored.host).toBe("localhost")
     })
 })

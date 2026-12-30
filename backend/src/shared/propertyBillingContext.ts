@@ -7,7 +7,7 @@ import type {
 } from "@/modules/property/property.repository.js"
 import { resolveFlagPer100Kwh } from "@/modules/tariff-flag/tariff-flag.repository.js"
 import type { TariffFlagRepository } from "@/modules/tariff-flag/tariff-flag.repository.js"
-import { ForbiddenError, NotFoundError } from "@/shared/errors/AppError.js"
+import { NotFoundError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 export interface PropertyBillingContextRepositories {
     propertyRepository: PropertyRepository
@@ -28,8 +28,7 @@ export interface PropertyBillingContext {
 
 /**
  * Busca uma propriedade e confirma que é do usuário. "Não existe" e "não é
- * sua" são erros distintos (404 e 403) porque o chamador já está autenticado
- * e a rota é escopada ao próprio usuário.
+ * sua" respondem igual, para a resposta não revelar quais ids existem.
  *
  * @param propertyRepository - Acesso às propriedades.
  * @param propertyId - Id da propriedade.
@@ -46,7 +45,7 @@ export async function loadOwnedProperty(
         throw new NotFoundError("Propriedade não encontrada")
     }
     if (property.userId !== userId) {
-        throw new ForbiddenError("Acesso negado")
+        throw new HiddenResourceError("Propriedade não encontrada")
     }
     return property
 }

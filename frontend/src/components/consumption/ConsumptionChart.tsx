@@ -34,8 +34,7 @@ const isRechartsPayloadEntry = (v: unknown): v is RechartsPayloadEntry =>
 
 interface ChartTooltipProps {
     active?: boolean
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    payload?: any[]
+    payload?: unknown[]
 }
 
 const ChartTooltip = ({ active, payload }: ChartTooltipProps) => {

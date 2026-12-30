@@ -16,6 +16,8 @@ import { cleanupThenReconnect } from "@/modules/iot/iot-worker/protocols/reconne
 export interface EthernetIpConnectionConfig {
     meterId: string
     host: string
+    /** Endereço a discar, validado na hora; ausente quando o host não depende de DNS. */
+    resolveHost?: () => Promise<string>
     // Aceito pelo schema por simetria com os demais protocolos de rede, mas
     // ignorado aqui: a lib `ethernet-ip` fixa a porta em 44818 (padrão CIP)
     // e `PLC.connect()` não aceita porta customizada.
@@ -49,10 +51,12 @@ export class EthernetIpConnection implements IConnection {
 
         this.intentionallyDisconnected = false
 
+        const host = this.config.resolveHost ? await this.config.resolveHost() : this.config.host
+
         const { PLC } = await import("ethernet-ip")
 
         this.plc = new PLC()
-        await this.plc.connect(this.config.host, { slot: 0 })
+        await this.plc.connect(host, { slot: 0 })
         this.connected = true
         this._startPolling()
 

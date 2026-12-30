@@ -16,7 +16,7 @@ import {
     createTestDistributor,
     createTestTariffFlagConfig,
 } from "@/shared/test/distributorFixture.js"
-import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
+import { NotFoundError, ValidationError, HiddenResourceError } from "@/shared/errors/AppError.js"
 
 // ─── Instâncias ───────────────────────────────────────────────────────────────
 // SimulationService é stateless — não possui repositório próprio. Ele depende
@@ -245,7 +245,7 @@ describe("SimulationService — target: PROPERTY", () => {
     // ─── Erros ────────────────────────────────────────────────────────────────
 
     describe("erros", () => {
-        it("deve lançar ForbiddenError para property de outro usuário", async () => {
+        it("deve lançar HiddenResourceError para property de outro usuário", async () => {
             const { property } = await setupAll(validUserA)
             const userB = await userService.createUser(validUserB)
 
@@ -256,7 +256,7 @@ describe("SimulationService — target: PROPERTY", () => {
                     inputMode: "KWH_DIRECT",
                     kwhConsumed: 10,
                 }),
-            ).rejects.toThrow(ForbiddenError)
+            ).rejects.toThrow(HiddenResourceError)
         })
 
         it("deve lançar NotFoundError para propertyId inexistente", async () => {
@@ -430,7 +430,7 @@ describe("SimulationService — modelo tarifário sem cálculo de simulação", 
 
         await expect(
             simulationService.simulate(property.id, stranger.id, propertyInput),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 })
 
@@ -471,7 +471,7 @@ describe("SimulationService — target: AREA", () => {
         expect(result.costBrl).toBeCloseTo(72 * RATE, 6)
     })
 
-    it("deve lançar ForbiddenError para area de outro usuário", async () => {
+    it("deve lançar HiddenResourceError para area de outro usuário", async () => {
         const { property, area } = await setupAll(validUserA)
         const userB = await userService.createUser(validUserB)
 
@@ -482,7 +482,7 @@ describe("SimulationService — target: AREA", () => {
                 inputMode: "KWH_DIRECT",
                 kwhConsumed: 10,
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 
     it("deve lançar NotFoundError para areaId inexistente", async () => {
@@ -498,7 +498,7 @@ describe("SimulationService — target: AREA", () => {
         ).rejects.toThrow(NotFoundError)
     })
 
-    it("deve lançar ForbiddenError quando area não pertence à property da URL", async () => {
+    it("deve lançar HiddenResourceError quando area não pertence à property da URL", async () => {
         // Cenário: usuário tenta simular com área válida mas de outra propriedade sua.
         const { user, property, distributor } = await setupAll()
         const property2 = await propertyService.create(user.id, {
@@ -515,7 +515,7 @@ describe("SimulationService — target: AREA", () => {
                 inputMode: "KWH_DIRECT",
                 kwhConsumed: 10,
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 })
 
@@ -595,7 +595,7 @@ describe("SimulationService — target: DEVICE", () => {
         ).rejects.toThrow(ValidationError)
     })
 
-    it("deve lançar ForbiddenError para device de outro usuário", async () => {
+    it("deve lançar HiddenResourceError para device de outro usuário", async () => {
         const { property, area, device } = await setupAll(validUserA)
         const userB = await userService.createUser(validUserB)
 
@@ -606,7 +606,7 @@ describe("SimulationService — target: DEVICE", () => {
                 inputMode: "KWH_DIRECT",
                 kwhConsumed: 10,
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 
     it("deve lançar NotFoundError para deviceId inexistente", async () => {
@@ -626,7 +626,7 @@ describe("SimulationService — target: DEVICE", () => {
         ).rejects.toThrow(NotFoundError)
     })
 
-    it("deve lançar ForbiddenError quando device não pertence à area informada", async () => {
+    it("deve lançar HiddenResourceError quando device não pertence à area informada", async () => {
         const { user, property, device } = await setupAll()
         const area2 = await areaService.create(property.id, user.id, { name: "Quarto" })
 
@@ -637,6 +637,6 @@ describe("SimulationService — target: DEVICE", () => {
                 inputMode: "KWH_DIRECT",
                 kwhConsumed: 10,
             }),
-        ).rejects.toThrow(ForbiddenError)
+        ).rejects.toThrow(HiddenResourceError)
     })
 })

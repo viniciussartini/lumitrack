@@ -84,6 +84,19 @@ Os três primeiros cenários vêm de um script à parte, com o limite como **lit
 - O expurgo diário normal custa 136 ms com plano específico; o risco é o represamento.
 - O `DELETE` não libera espaço para o sistema operacional: as páginas ficam livres para reúso depois do `VACUUM`. Isso importa para qualquer opção de retenção da ADR-0027.
 
+### Expurgo em lotes de um dia (medido em 2026-12-27)
+
+`MeterReadingRepository.deleteOlderThan` passou a apagar um dia por transação. A medição usou o mesmo gerador (11 medidores, 12 meses, 5.702.400 linhas), num banco descartável recriado no PostgreSQL local, com o limite cobrindo a tabela inteira.
+
+| Forma | Transações | Total | Mediana | p95 | Maior |
+|---|---|---|---|---|---|
+| `DELETE` único, revertido no fim (uma rodada) | 1 | 241 s | n/a | n/a | 241 s |
+| Em lotes, com `COMMIT` | 360 | 176 s | 0,17 s | 1,5 s | 16,6 s |
+
+- O maior lote fica 7,2 vezes abaixo do teto de 120 s.
+- O `DELETE` único ficou em mais que o dobro dos 97 a 104 s da medição de 2026-10-13. A causa da diferença não foi investigada.
+- Os números desta seção anteriores a 2026-12-27 vêm de SQL direto. Na aplicação, a transação do expurgo caía em 5 s, o limite padrão do Prisma para transação interativa, e o teto de 120 s não chegava a valer. O `withPurgeTimeout` passou a informar o `timeout`.
+
 ## 5. Números do usuário demo (pendência do #534)
 
 Medidos na VPS, só contagens:

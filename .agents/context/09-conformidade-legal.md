@@ -6,7 +6,7 @@
 >
 > **Verificado em 2026-11.** A regulação está em movimento (ver "Radar regulatório" no fim) — ao revisar o kit, confira as datas e os itens pendentes.
 >
-> **Ver [ADR-0014](../docs/adr/0014-ambientes-permanentemente-demonstracao.md):** os dois ambientes publicados do LumiTrack (produção VPS + staging Render/Neon) são **permanentemente ambientes de demonstração**, sem titular real. Os itens abaixo marcados **"Deferido — ver ADR-0014"** continuam como checklist de referência (útil para quem fizer fork e operar com dado real), mas não são trabalho ativo enquanto essa ADR vigorar.
+> **Ver [ADR-0014](../docs/adr/0014-ambientes-permanentemente-demonstracao.md):** a aplicação publicada do LumiTrack (produção na VPS) é **permanentemente um ambiente de demonstração**, sem titular real. Os itens abaixo marcados **"Deferido — ver ADR-0014"** continuam como checklist de referência (útil para quem fizer fork e operar com dado real), mas não são trabalho ativo enquanto essa ADR vigorar.
 
 ## Inventário de operadores (derivado do `04`)
 
@@ -84,10 +84,10 @@
 
 ## Operadores / DPA (Art. 39)
 
-> **DPA e SCC dos 3 operadores atuais: deferido, permanentemente — ver ADR-0014.** Não é lacuna a fechar; é risco assumido de forma consciente enquanto os ambientes forem só demonstração.
+> **DPA do operador atual: deferido, permanentemente — ver ADR-0014.** Não é lacuna a fechar; é risco assumido de forma consciente enquanto a aplicação publicada for só demonstração.
 
-- [ ] **Contrato de tratamento (DPA)** com **cada operador do inventário** (seção do topo), incluindo provedor de LLM quando houver IA no produto. **Estado atual (ADR-0010 + ADR-0012; ADR-0014, 2026-08-23): dois ambientes, três operadores, nenhum DPA assinado — e nenhum será, enquanto a ADR-0014 vigorar.** A **produção** (VPS no Brasil) tem **um** operador, o provedor de infraestrutura que aluga a máquina (armazenar por conta do controlador é tratamento, Art. 5º, X e VII), que **processa integralmente no Brasil**: sem transferência internacional, sem SCC a celebrar. O **staging** (Render + Neon, EUA) tem dois operadores, sem DPA e com transferência internacional descoberta. Risco assumido: nenhum ambiente tem ou terá titular real (cadastro fechado por padrão, contas sintéticas), e a exposição se limita a registro de acesso de visitante. Inventário vivo na tabela de operadores de `.agents/docs/ROPA.md`. Nenhum provedor SMTP contratado.
-- [ ] **Ao adotar qualquer operador novo** (SMTP, APM, agregador de log, banco gerenciado, CDN): assinar DPA **antes** do primeiro byte de dado pessoal, acrescentar a linha no ROPA e reavaliar a transferência internacional. Requisitos técnicos mínimos a exigir em contrato: `.agents/docs/AUDITORIA_SEGURANCA.md` § 7.1. **Continua valendo** sob a ADR-0014: ela deferiu só a regularização dos 3 operadores já existentes.
+- [ ] **Contrato de tratamento (DPA)** com **cada operador do inventário** (seção do topo), incluindo provedor de LLM quando houver IA no produto. **Estado atual (ADR-0012, ADR-0014 e ADR-0036): um operador, sem DPA, e nenhum será assinado enquanto a ADR-0014 vigorar.** É o provedor de infraestrutura que aluga a máquina da produção (armazenar por conta do controlador é tratamento, Art. 5º, X e VII), que **processa integralmente no Brasil**: sem transferência internacional, sem SCC a celebrar. Risco assumido: não há nem haverá titular real (cadastro fechado por padrão, contas sintéticas). Inventário vivo na tabela de operadores de `.agents/docs/ROPA.md`. Nenhum provedor SMTP contratado.
+- [ ] **Ao adotar qualquer operador novo** (SMTP, APM, agregador de log, banco gerenciado, CDN): assinar DPA **antes** do primeiro byte de dado pessoal, acrescentar a linha no ROPA e reavaliar a transferência internacional. Requisitos técnicos mínimos a exigir em contrato: `.agents/docs/AUDITORIA_SEGURANCA.md` § 7.1. **Continua valendo** sob a ADR-0014: ela deferiu só a regularização dos operadores que existiam quando foi escrita.
 
 ## Notificação de incidente (Art. 48 + Res. 15/2024)
 
@@ -97,9 +97,9 @@
 
 ## Transferência internacional (Art. 33-36 + Res. 19/2024) — crítico quando há operador fora do Brasil
 
-> **SCC do staging: deferido, permanentemente — ver ADR-0014.** A exposição é risco aceito de forma consciente e definitiva enquanto o staging existir com esse papel.
+> **Sem transferência internacional desde a ADR-0036**, que encerrou o ambiente no Render e no Neon.
 
-- [ ] **Estado atual (ADR-0010 + ADR-0012; ADR-0014): aplica-se só ao staging, de forma limitada e sem SCC — a produção não tem transferência internacional.** A **produção** (VPS no Brasil) roda inteira no Brasil. No **staging** (Render + Neon, EUA), o único dado pessoal que sai do país são os **registros de acesso de visitantes** (IP, data/hora, rota). **Se o projeto abrir cadastro real** um dia (não planejado), isso exige uma nova `auditoria-conformidade` completa antes de `REGISTRATION_ENABLED=true` em qualquer ambiente (ADR-0014).
+- [ ] **Estado atual (ADR-0012 e ADR-0036): não há transferência internacional.** A produção (VPS no Brasil) roda inteira no Brasil. **Se o projeto abrir cadastro real** um dia (não planejado), isso exige uma nova `auditoria-conformidade` completa antes de `REGISTRATION_ENABLED=true` (ADR-0014).
 - [ ] Operador do inventário hospedado fora do Brasil = transferência internacional de dados. Na maioria das stacks de referência isso significa **EUA**.
 - [ ] **União Europeia: adequada** (Res. CD/ANPD 32/2026, em vigor desde jan/2026, com decisão recíproca da Comissão Europeia) — transferência para a UE dispensa cláusulas adicionais.
 - [ ] **EUA e demais países sem decisão de adequação:** incorporar as **Cláusulas-Padrão Contratuais (SCCs) da ANPD** nos contratos com cada operador (período de graça encerrado em ago/2025).

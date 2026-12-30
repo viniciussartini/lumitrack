@@ -45,7 +45,7 @@ const CONTEXTO_DO_PROJETO = /^\.agents\/context\/0[12347]-[^/]+\.md$/;
 const MODELOS_DO_PROJETO = new Set(['.agents/log/CHANGELOG.md', '.github/dependabot.yml', '.gitattributes']);
 
 /** Raízes do repositório onde o kit tem arquivos; o resto do projeto não é percorrido. */
-const RAIZES_DO_KIT = ['.claude', '.agents', '.codex', '.cursor', '.githooks', '.github', 'AGENTS.md', 'CLAUDE.md', 'README-DO-KIT.md', '.gitattributes'];
+export const RAIZES_DO_KIT = ['.claude', '.agents', '.codex', '.cursor', '.githooks', '.github', 'AGENTS.md', 'CLAUDE.md', 'README-DO-KIT.md', '.gitattributes'];
 
 /**
  * Hash do conteúdo com o fim de linha normalizado, para um checkout com CRLF (Windows)
@@ -342,23 +342,37 @@ function git(destino, ...args) {
 }
 
 /**
- * Confere as condições para alterar o destino.
+ * Confere as condições para um script do kit alterar o repositório: chamado pelo usuário,
+ * em branch de trabalho e com a árvore limpa.
+ *
+ * @param {string} destino Raiz do projeto.
+ * @param {Record<string, string|undefined>} env Ambiente.
+ * @param {string} branchSugerida Nome sugerido para a branch de trabalho.
+ * @returns {string[]} Motivos para recusar (vazio = pode seguir).
+ */
+export function condicoesDeGit(destino, env, branchSugerida) {
+  const motivos = [];
+  const agente = detectarAgente(env);
+  if (agente) motivos.push(`a operação reescreve hooks e configuração de agente, e está sendo chamada por um agente (${agente.ferramenta}). Rode no seu terminal.`);
+  try {
+    const branch = git(destino, 'rev-parse', '--abbrev-ref', 'HEAD');
+    if (branch === 'main' || branch === 'staging') motivos.push(`a branch atual é ${branch}. Crie uma de trabalho a partir da staging (git switch -c ${branchSugerida} staging).`);
+    if (git(destino, 'status', '--porcelain') !== '') motivos.push('há alterações não commitadas. Commite ou guarde antes, para a mudança ficar isolada no git diff.');
+  } catch {
+    motivos.push('o destino não é um repositório git.');
+  }
+  return motivos;
+}
+
+/**
+ * Confere as condições para migrar o destino da v23.
  *
  * @param {string} destino Raiz do projeto.
  * @param {Record<string, string|undefined>} env Ambiente.
  * @returns {string[]} Motivos para recusar (vazio = pode seguir).
  */
 export function condicoesParaAplicar(destino, env) {
-  const motivos = [];
-  const agente = detectarAgente(env);
-  if (agente) motivos.push(`a migração reescreve hooks e configuração de agente, e está sendo chamada por um agente (${agente.ferramenta}). Rode no seu terminal.`);
-  try {
-    const branch = git(destino, 'rev-parse', '--abbrev-ref', 'HEAD');
-    if (branch === 'main' || branch === 'staging') motivos.push(`a branch atual é ${branch}. Crie uma de trabalho a partir da staging (git switch -c chore/kit-v24 staging).`);
-    if (git(destino, 'status', '--porcelain') !== '') motivos.push('há alterações não commitadas. Commite ou guarde antes, para a migração ficar isolada no git diff.');
-  } catch {
-    motivos.push('o destino não é um repositório git.');
-  }
+  const motivos = condicoesDeGit(destino, env, 'chore/kit-v24');
   if (fs.existsSync(path.join(destino, '.agents', 'context'))) motivos.push('o destino já tem .agents/context/ — parece já migrado.');
   return motivos;
 }

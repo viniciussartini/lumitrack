@@ -5,7 +5,7 @@
 ## Fonte de design do projeto
 
 - **Ferramenta:** **Claude Design** (ADR-0001). A entrevista de fonte de design do `scaffold-projeto` não se aplica — a decisão já está tomada.
-- **Fonte (link):** não registrado — as entregas são os exports versionados no repositório.
+- **Fonte (link):** <https://claude.ai/artifact/9Rfk3WjHHVLVQtoT2C2xcR> (privado), canvas do produto. Os bundles anteriores existem só como exports no repositório.
 - **Localização das entregas de design:** `.agents/design/{YYYY-MM-DD}-<escopo>/`, um diretório por export. **É a referência de implementação para todos os agentes.**
 - **Autoridade sobre tokens:** os design tokens do bundle têm autoridade sobre o tema do frontend. O design system do produto é o **Industry** (ADR-0005); `design-system/styles.css` do bundle é a fonte única de tokens e classes.
 
@@ -17,7 +17,29 @@
 
 ## Bundle vigente
 
-**`.agents/design/2026-09-06-lumitrack-completo/`** — export do produto inteiro, fidelidade **hifi** (cores, tipografia, espaçamentos, estados e microinterações são finais). Design system: **Industry** (ADR-0005).
+Há duas referências, cada uma com o seu escopo (ADR-0035):
+
+| O que você vai alterar | Referência |
+|---|---|
+| Telas do app e do simulador, e-mails e relatório PDF | `.agents/design/2026-12-28-lumitrack-design/` |
+| **Tokens** e o que só existe no bundle de setembro (Cálculos e tarifas) | `.agents/design/2026-09-06-lumitrack-completo/` |
+
+### Canvas de 2026-12-28
+
+214 telas em desktop e celular, com estados vazios, de erro e de carregamento, modais e tema claro e escuro. `project/canvas.json` lista cada tela com o título e a página.
+
+- Para abrir: `npx serve .agents/design/2026-12-28-lumitrack-design/project` e acesse `Main.dc.html`.
+- **Parte das telas ainda não tem código:** medidor Modbus, relatório PDF, e-mails, landing e textos revisados. Cada parte entra pelo item correspondente da Fase 31. Fora deles, mantenha o comportamento atual e pergunte antes de adotar o desenho novo.
+- A tela de acesso do simulador (token) substitui o login de e-mail e senha do bundle de setembro.
+- As páginas de relatório substituem o `LumiTrack Relatório A4.dc.html` como alvo do PDF.
+- Capturar uma tela não a promove a desenhada: as versões provisórias listadas adiante continuam com `TODO(design)`.
+- Nas telas do simulador, o caminho do `support.js` foi ajustado para a raiz, e os arquivos `/_blob/` viraram caminhos relativos. O resto é o export como veio.
+
+A cópia de 2026-12-27 (`2026-12-27-telas-implementadas/`) fica como retrato do que estava implementado naquele dia.
+
+### Bundle de 2026-09-06
+
+**`.agents/design/2026-09-06-lumitrack-completo/`** é o export do produto inteiro, fidelidade **hifi** (cores, tipografia, espaçamentos, estados e microinterações são finais). Design system: **Industry** (ADR-0005). A tabela e as notas abaixo descrevem este bundle. Para telas, e-mails e relatório, vale a cópia de 2026-12-28 (ADR-0035): o mapeamento abaixo serve para achar o código, e o arquivo citado só é alvo quando a tela não existe naquela cópia.
 
 Este bundle é o export de 2026-07-31 **mais duas telas novas** — as 8 anteriores vieram byte-idênticas. O que mudou:
 

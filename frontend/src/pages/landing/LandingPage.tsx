@@ -71,7 +71,7 @@ const LandingNav = () => (
             <img src="/lumitrack-logo.svg" alt="" className="w-26px block h-[29px]" />
             <span className="whitespace-nowrap">
                 Lumi
-                <span className="bg-linear-to-r from-[#5980A6] via-[#96B18F] to-[#D4E277] bg-clip-text text-transparent">
+                <span className="from-brand-blue via-brand-gradient-mid to-brand-gradient-end bg-linear-to-r bg-clip-text text-transparent">
                     Track
                 </span>
             </span>
@@ -228,6 +228,10 @@ const LandingLivePanel = () => {
     )
 }
 
+/* Cores das ilustrações SVG: fixas nos dois temas, como no protótipo. */
+const BRAND_STOP = { stopColor: "var(--color-brand-blue)" }
+const GRID_STROKE = { stroke: "color-mix(in srgb, var(--color-ink) 8%, transparent)" }
+
 /** Mesmo path/gradiente de `LumiTrack Landing.dc.html` — mock ilustrativo de
  * consumo, não dado real (sem sessão/medidor nesta página). */
 const LiveAreaChart = () => (
@@ -239,11 +243,11 @@ const LiveAreaChart = () => (
     >
         <defs>
             <linearGradient id="landing-live-chart-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#5980a6" stopOpacity="0.28" />
-                <stop offset="1" stopColor="#5980a6" stopOpacity="0" />
+                <stop offset="0" style={BRAND_STOP} stopOpacity="0.28" />
+                <stop offset="1" style={BRAND_STOP} stopOpacity="0" />
             </linearGradient>
         </defs>
-        <g stroke="color-mix(in srgb, #1d1f20 8%, transparent)" strokeWidth={1}>
+        <g style={GRID_STROKE} strokeWidth={1}>
             <line x1="0" y1="37" x2="480" y2="37" />
             <line x1="0" y1="75" x2="480" y2="75" />
             <line x1="0" y1="113" x2="480" y2="113" />
@@ -255,14 +259,14 @@ const LiveAreaChart = () => (
         <path
             d="M0,118 L20,110 40,96 60,104 80,84 100,70 120,80 140,60 160,42 180,56 200,36 220,30 240,48 260,40 280,26 300,34 320,20 340,32 360,16 380,28 400,22 420,44 440,34 460,52 480,44"
             fill="none"
-            stroke="#5980a6"
+            className="stroke-brand-blue"
             strokeWidth={2}
             strokeLinejoin="round"
             strokeDasharray={1400}
             strokeDashoffset={1400}
             style={{ animation: "lt-dash 1.8s ease-out forwards" }}
         />
-        <circle cx={480} cy={44} r={4} fill="#d98a1e" />
+        <circle cx={480} cy={44} r={4} className="fill-status-highlight" />
     </svg>
 )
 
@@ -497,20 +501,20 @@ const LandingReports = () => (
  * `LumiTrack Landing.dc.html`, não dado real (sem simulação nesta página). */
 const ReportsBarChart = () => (
     <svg viewBox="0 0 440 150" className="block w-full" aria-hidden="true">
-        <g stroke="color-mix(in srgb, #1d1f20 8%, transparent)" strokeWidth={1}>
+        <g style={GRID_STROKE} strokeWidth={1}>
             <line x1="0" y1="40" x2="440" y2="40" />
             <line x1="0" y1="80" x2="440" y2="80" />
             <line x1="0" y1="120" x2="440" y2="120" />
         </g>
         <g>
-            <rect x={20} y={55} width={34} height={75} fill="#5980a6" />
-            <rect x={60} y={40} width={34} height={90} fill="#d98a1e" />
-            <rect x={130} y={70} width={34} height={60} fill="#5980a6" />
-            <rect x={170} y={58} width={34} height={72} fill="#d98a1e" />
-            <rect x={240} y={48} width={34} height={82} fill="#5980a6" />
-            <rect x={280} y={30} width={34} height={100} fill="#d98a1e" />
-            <rect x={350} y={82} width={34} height={48} fill="#5980a6" />
-            <rect x={390} y={66} width={34} height={64} fill="#d98a1e" />
+            <rect x={20} y={55} width={34} height={75} className="fill-brand-blue" />
+            <rect x={60} y={40} width={34} height={90} className="fill-status-highlight" />
+            <rect x={130} y={70} width={34} height={60} className="fill-brand-blue" />
+            <rect x={170} y={58} width={34} height={72} className="fill-status-highlight" />
+            <rect x={240} y={48} width={34} height={82} className="fill-brand-blue" />
+            <rect x={280} y={30} width={34} height={100} className="fill-status-highlight" />
+            <rect x={350} y={82} width={34} height={48} className="fill-brand-blue" />
+            <rect x={390} y={66} width={34} height={64} className="fill-status-highlight" />
         </g>
     </svg>
 )
@@ -564,12 +568,12 @@ const LandingClose = () => (
                 {/* --color-status-highlight não tem variante escura (industry.css
                     § "Cores semânticas") — o texto precisa ficar sempre escuro
                     sobre esse fundo, então não pode usar o token --color-text
-                    (que inverte para claro no tema escuro). #1d1f20 é o valor
+                    (que inverte para claro no tema escuro). --color-ink é o valor
                     fixo que o próprio handoff usa para este botão específico. */}
                 <Button
                     asChild
                     size="lg"
-                    className="bg-status-highlight border-status-highlight text-[#1d1f20]"
+                    className="bg-status-highlight border-status-highlight text-ink"
                 >
                     <Link to="/registro">Criar conta</Link>
                 </Button>
@@ -639,7 +643,7 @@ const LandingFooter = () => (
                     <img src="/lumitrack-logo.svg" alt="" className="block h-[27px] w-6" />
                     <span className="whitespace-nowrap">
                         Lumi
-                        <span className="bg-linear-to-r from-[#5980A6] via-[#96B18F] to-[#D4E277] bg-clip-text text-transparent">
+                        <span className="from-brand-blue via-brand-gradient-mid to-brand-gradient-end bg-linear-to-r bg-clip-text text-transparent">
                             Track
                         </span>
                     </span>

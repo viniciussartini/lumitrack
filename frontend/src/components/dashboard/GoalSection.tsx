@@ -30,6 +30,7 @@ import {
 } from "@/lib/goals"
 import type { ConsumptionBucket } from "@/types/consumption.types"
 import type { GoalProgress } from "@/types/goal.types"
+import { MAX_PAGE_SIZE } from "@/types/pagination.types"
 
 interface GoalSectionProps {
     propertyId: string
@@ -37,9 +38,6 @@ interface GoalSectionProps {
     /** Faixa no rodapé do bloco (a do horário de ponta no Grupo A), com ou sem meta cadastrada. */
     footer?: ReactNode
 }
-
-/** Teto do backend (`paginationQuerySchema`): cobre todos os dias de um mês de 31 dias. */
-const DAILY_PAGE_SIZE = 31
 
 const PERIOD_OPTIONS: readonly { value: PacePeriod; label: string }[] = [
     { value: "month", label: "Mês" },
@@ -236,7 +234,7 @@ const MonthBody = ({ propertyId, goal, unit, now }: MonthBodyProps) => {
         hasMeter ? propertyId : undefined,
         "day",
         1,
-        DAILY_PAGE_SIZE,
+        MAX_PAGE_SIZE,
         { from: monthWindow.from, to: monthWindow.to, order: "asc" },
     )
 

@@ -132,7 +132,7 @@ describe("GET /api/meter-readings", () => {
         expect(response.status).toBe(404)
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupPropertyWithMeter(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -142,7 +142,7 @@ describe("GET /api/meter-readings", () => {
             )
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 422 para granularity inválida (day não existe aqui — é domínio de /api/consumption)", async () => {
@@ -224,7 +224,7 @@ describe("GET /api/meter-readings/series", () => {
         expect(response.status).toBe(404)
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupPropertyWithMeter(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -234,7 +234,7 @@ describe("GET /api/meter-readings/series", () => {
             )
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 422 para metric inválida", async () => {
@@ -360,7 +360,7 @@ describe("GET /api/meter-readings/compare-periods", () => {
         expect(response.status).toBe(404)
     })
 
-    it("retorna 403 para propriedade de outro usuário", async () => {
+    it("retorna 404 para propriedade de outro usuário", async () => {
         const { propertyId } = await setupPropertyWithMeter(validUser)
         const tokenB = await registerAndLogin(anotherUser)
 
@@ -370,7 +370,7 @@ describe("GET /api/meter-readings/compare-periods", () => {
             )
             .set("Authorization", `Bearer ${tokenB}`)
 
-        expect(response.status).toBe(403)
+        expect(response.status).toBe(404)
     })
 
     it("retorna 422 quando período A e B têm durações diferentes", async () => {

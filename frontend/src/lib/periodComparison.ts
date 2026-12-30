@@ -4,11 +4,10 @@ import type {
     MeterReadingSeriesMetric,
 } from "@/types/meterReadingSeries.types"
 import type { PropertyTree, TariffGroup } from "@/types/property.types"
+import { DAY_MS } from "@/lib/durations"
 
 /** Teto de dias por período — mesmo limite que o backend aplica na comparação. */
 export const COMPARE_PERIOD_MAX_DAYS = 92
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Um alvo comparável (Propriedade, Área ou Dispositivo) como opção do seletor. */
 export interface CompareTargetOption {

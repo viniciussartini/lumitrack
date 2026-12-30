@@ -1,14 +1,15 @@
 import type { NewDeviceInput, SimulationStore } from "@/simulation/store.js"
 import type { SimulationEngine } from "@/simulation/simulationEngine.js"
+import { withDemoConfiguration } from "@/simulation/demoSchedules.js"
 
 /**
  * Bootstrap dos dispositivos da demonstração pública (ADR-0010).
  *
- * O `SimulationStore` é inteiramente em memória — reiniciar o processo zera
- * redes e devices. Localmente isso é irrelevante (o operador recria pela UI
- * ou pelo `deploy/seed-simulator-devices.sh`), mas na demo pública o host
- * gratuito hiberna após 15 min sem tráfego: sem este bootstrap, todo
- * despertar traria o simulador vazio e o painel ficaria sem dado ao vivo.
+ * Só roda quando não há configuração gravada: no primeiro boot, depois de um
+ * arquivo inválido ou num host sem disco persistente. Nesses casos o processo
+ * sobe sem ninguém olhando, e sem o bootstrap o painel ficaria sem dado ao
+ * vivo, sem erro nenhum. Um device de demonstração removido pelo operador não
+ * volta, porque aí a configuração existe.
  *
  * Roda direto contra o store, não via HTTP — o servidor está subindo, e uma
  * chamada de rede a si mesmo no boot só acrescentaria modos de falha
@@ -28,10 +29,9 @@ export const DEMO_NETWORK_NAME = "Demo"
  * `nominalPowerW` é a potência típica de operação de cada ponto — calibrada
  * abaixo da `referencePowerKw` do alerta correspondente (ver topology.ts),
  * com folga para a variação normal (±5% de senoide + ruído gaussiano) não
- * disparar alerta sozinha. O medidor geral de cada propriedade não tem
- * alerta configurado (residencial) ou usa a referência mais alta (comercial)
- * — não é a soma literal dos submedidores, é o relógio de entrada da
- * concessionária, com sinal próprio.
+ * disparar alerta sozinha. O medidor geral de cada propriedade soma os
+ * submedidores e uma carga de base (ver demoSchedules.ts), então a potência
+ * nominal dele não entra na conta.
  *
  * Atenção à unidade: `noiseAmplitudePercent` aqui é **percentual**
  * (`z.number().min(0).max(100)`, usado como
@@ -206,6 +206,13 @@ export function bootstrapDemoDevices(store: SimulationStore): DemoBootstrapResul
 
         store.setPower(device.id, true)
         deviceIds.push(device.id)
+    }
+
+    // Depois de todos criados, porque a soma precisa dos identificadores.
+    const created = [...network.devices.values()]
+    for (const { id, schedule, aggregate } of withDemoConfiguration(created)) {
+        store.setSchedule(id, schedule, [])
+        store.setAggregate(id, aggregate)
     }
 
     return { networkId: network.id, deviceIds }
