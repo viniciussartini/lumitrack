@@ -100,3 +100,14 @@
 - **Arquivos principais:** 12 telas em `.agents/design/2026-12-28-lumitrack-design/project/`, `.agents/context/10-design-system.md`.
 - **Verificação:** tela de alertas escura renderizada a partir da cópia versionada.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma além do verde e amarelo (#704).
+
+## 2026-12-30 — Recarregar a página com o token vencido retoma a sessão
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#703)
+- **O que mudou:**
+  - `authService.getCurrentUser` tenta renovar a sessão uma vez quando `/auth/me` responde 401 e o cookie CSRF de renovação existe. Na carga da página o interceptor ainda não sabe que há sessão e não renovava.
+  - Visitante sem o cookie de renovação não gera `POST /auth/refresh`.
+- **Arquivos principais:** `frontend/src/services/auth.service.ts` e o teste.
+- **Verificação:** testes do serviço, falhando antes da correção, e do `AuthContext`; tipos e lint. Reprodução no Chromium com backend local e token de 5 s: a recarga fica no painel; sem refresh válido, mostra o login sem alerta.
+- **Pendências:** corrigidas, nenhuma. O agendamento da renovação proativa conta a partir da carga da página e ficou como está: nas chamadas REST o interceptor cobre o atraso. Sugerida: o stream em tempo real para quando o token com que foi aberto vence, porque o servidor encerra a conexão e o cliente não reconecta.
