@@ -185,3 +185,17 @@
 - **Arquivos principais:** `backend/src/modules/auth/auth.repository.ts`, `auth.service.ts`, `auth.refresh-race.test.ts`, `backend/src/modules/session/session.repository.ts`, `backend/src/shared/database/lockUserSessions.ts`.
 - **Verificação:** testes falhando antes, inclusive o de revogação simultânea; `auth`, `session`, `export` e `shared`, tipos, lint e regra de dependência.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-30 — Login contra a redefinição de senha e segunda revisão
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#708, PR #706)
+- **O que mudou:**
+  - O login só grava a sessão se a senha e o e-mail ainda forem os conferidos, com a linha do usuário bloqueada. O `mfaToken` fica preso à senha vigente.
+  - O logout com o refresh de outra sessão no cookie encerra essa sessão por inteiro, e `revokeRefreshToken` deixou de existir.
+  - `createRefreshToken` virou `createWebSessionTokens` e `createAuthToken` virou `createMobileToken`; o que autoriza cada emissão tem um tipo próprio (`SessionProof`).
+  - Testes de corrida para reuso, redefinição de senha e troca de e-mail.
+  - A reconexão do tempo real invalida os alertas uma vez só. RN05 atualizada.
+- **Arquivos principais:** `backend/src/modules/auth/`, `frontend/src/contexts/RealtimeContext.tsx`.
+- **Verificação:** testes falhando antes; `auth`, `session`, `user`, `admin`, `export`, `shared` e `app`, tipos, lint e regra de dependência. O `app.ownership-404` estoura o limite de tempo nesta máquina com e sem a mudança, e passa com limite maior.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.

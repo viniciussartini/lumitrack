@@ -67,8 +67,8 @@ const buildStreamHandlers = ({
     setReadingsByMeterId,
 }: StreamHandlerDeps): AppStreamOptions => {
     let hasOpened = false
+    // `alerts.all` é prefixo da chave dos disparos: uma invalidação cobre as duas.
     const refreshAlerts = (): void => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.firing() })
         void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all })
     }
 
@@ -146,7 +146,7 @@ const buildStreamHandlers = ({
  *   - `reading`      → guardado em estado local por `meterId` (alta
  *     frequência, ~1/s por medidor — não faz sentido como React Query;
  *     `MeterSection`/`PropertyDetailsPage` leem daqui via `useRealtimeReadings()`).
- *   - `alert-firing` → invalida `alerts.firing`/`alerts.all` (o REST já
+ *   - `alert-firing` → invalida `alerts.all`, que inclui os disparos (o REST já
  *     resolve status/target; SSE só avisa "algo mudou, refaça a query").
  *   - `notification` → escreve direto no cache de `notifications.list`
  *     (evita esperar um refetch) e dispara toast com ação de navegação. Se
