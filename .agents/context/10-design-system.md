@@ -35,7 +35,7 @@ Há duas referências, cada uma com o seu escopo (ADR-0035):
 - Capturar uma tela não a promove a desenhada: as versões provisórias listadas adiante continuam com `TODO(design)`.
 - Nas telas do simulador, o caminho do `support.js` foi ajustado para a raiz, e os arquivos `/_blob/` viraram caminhos relativos. O resto é o export como veio.
 
-No tema escuro o canvas repete o vermelho do claro, que fica em 2,2:1 sobre o fundo. O código usa tons claros em `--color-status-danger` e `--color-status-danger-strong` (`frontend/src/styles/industry.css`); não volte ao valor do canvas.
+O `app.css` do canvas traz o vermelho do claro também no escuro, onde ele fica em 2,2:1. As telas escuras sobrescrevem `--color-status-danger` e `--color-status-danger-strong` no `<helmet>`, com os valores de `frontend/src/styles/industry.css`; uma tela escura nova precisa do mesmo trecho.
 
 A cópia de 2026-12-27 (`2026-12-27-telas-implementadas/`) fica como retrato do que estava implementado naquele dia.
 

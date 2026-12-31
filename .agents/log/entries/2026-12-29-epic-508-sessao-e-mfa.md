@@ -90,3 +90,13 @@
 - **Arquivos principais:** `frontend/src/styles/industry.css`, `statusContrast.test.ts`.
 - **Verificação:** teste de contraste nos dois temas, testes dos componentes alterados, tipos, lint e captura do diálogo de exclusão no tema escuro.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, o contraste do verde e do amarelo (no escuro, 2,3:1 e 2,7:1; o amarelo também fica em 4,3:1 no claro). O design versionado ainda traz o vermelho antigo no escuro.
+
+## 2026-12-30 — Vermelho de erro nas telas escuras do design
+
+- **Tipo:** docs
+- **Branch:** `epic/508-sessao-e-mfa` (#702)
+- **O que mudou:**
+  - As telas que abrem no tema escuro sobrescrevem o vermelho de erro e o texto do selo de notificações com os valores do código, no canvas e na cópia versionada.
+- **Arquivos principais:** 12 telas em `.agents/design/2026-12-28-lumitrack-design/project/`, `.agents/context/10-design-system.md`.
+- **Verificação:** tela de alertas escura renderizada a partir da cópia versionada.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma além do verde e amarelo (#704).
