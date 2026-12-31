@@ -1,5 +1,5 @@
 import { lockUserSessions } from "@/shared/database/lockUserSessions.js"
-import { PrismaClient, Role } from "@/generated/prisma/client.js"
+import { Prisma, PrismaClient, Role } from "@/generated/prisma/client.js"
 import { withPurgeTimeout } from "@/shared/database/withPurgeTimeout.js"
 
 // Retornado pelo findActiveToken — usado tanto no middleware de autenticação
@@ -19,34 +19,72 @@ export type ActiveToken = {
 
 const NO_MFA_LOCKOUT = { mfaFailedAttempts: 0, mfaLockoutLevel: 0, mfaLockedUntil: null }
 
+/** As credenciais que um login conferiu e que precisam continuar valendo na emissão. */
+export type LoginProof = { kind: "login"; email: string; passwordHash: string }
+
+/**
+ * O que autoriza emitir tokens, conferido de novo na transação que os grava:
+ * no login, a senha e o e-mail não mudaram; na rotação e na janela de graça
+ * (duas abas renovando quase juntas, sem token a trocar), a sessão continua
+ * viva.
+ */
+export type SessionProof =
+    LoginProof | { kind: "rotation"; replacesTokenId: string } | { kind: "grace" }
+
 /** Acesso a dados de autenticação, sessão, MFA e recuperação de conta persistidos. */
 export class AuthRepository {
     /** @param prisma - Cliente Prisma usado para todas as queries do módulo. */
     constructor(private readonly prisma: PrismaClient) {}
 
     /**
-     * Persiste o token JWT na tabela auth_tokens após um login bem-sucedido.
-     * `expiresAt` será null para MOBILE e preenchido para WEB.
+     * Grava o token de um login mobile, se as credenciais conferidas ainda
+     * valem.
      *
      * @param data - Dados da sessão a persistir.
      * @param data.userId - Id do usuário dono da sessão.
      * @param data.token - Hash do JWT emitido (nunca o token em claro).
-     * @param data.channel - Canal de origem da sessão.
-     * @param data.expiresAt - Expiração da sessão (null para MOBILE).
+     * @param data.expiresAt - Expiração do token.
      * @param data.sessionId - Sessão a que o token pertence.
-     * @param data.deviceLabel - Rótulo reduzido do dispositivo (só o mobile o guarda aqui).
-     * @param data.origin - IP mascarado (só o mobile o guarda aqui).
+     * @param data.deviceLabel - Rótulo reduzido do dispositivo.
+     * @param data.origin - IP mascarado.
+     * @param data.proof - Credenciais conferidas no login.
+     * @returns `false` se a senha ou o e-mail mudaram, e nada é criado.
      */
-    async createAuthToken(data: {
+    async createMobileToken(data: {
         userId: string
         token: string
-        channel: "WEB" | "MOBILE"
-        expiresAt: Date | null
+        expiresAt: Date
         sessionId: string
         deviceLabel: string | null
         origin: string | null
-    }): Promise<void> {
-        await this.prisma.authToken.create({ data })
+        proof: LoginProof
+    }): Promise<boolean> {
+        const { proof, ...token } = data
+        return this.prisma.$transaction(async (tx) => {
+            if (!(await this.isStillAllowed(tx, token, proof, new Date()))) return false
+            await tx.authToken.create({ data: { ...token, channel: "MOBILE" } })
+            return true
+        })
+    }
+
+    // Bloqueia o usuário antes de conferir, para uma revogação não passar entre
+    // a conferência e a gravação.
+    private async isStillAllowed(
+        tx: Prisma.TransactionClient,
+        { userId, sessionId }: { userId: string; sessionId: string },
+        proof: SessionProof,
+        now: Date,
+    ): Promise<boolean> {
+        await lockUserSessions(tx, userId)
+        const matches =
+            proof.kind === "login"
+                ? await tx.user.count({
+                      where: { id: userId, email: proof.email, password: proof.passwordHash },
+                  })
+                : await tx.refreshToken.count({
+                      where: { userId, sessionId, revokedAt: null, expiresAt: { gt: now } },
+                  })
+        return matches > 0
     }
 
     /**
@@ -525,8 +563,8 @@ export class AuthRepository {
     // ─── Refresh token (canal WEB) ──────────────────────────────────────────
 
     /**
-     * Grava o par de tokens de uma sessão web. Na renovação, confere que a
-     * sessão continua viva e troca o refresh token anterior, tudo na mesma
+     * Grava o par de tokens de uma sessão web, se o que autorizou a emissão
+     * ainda vale. Na rotação, troca o refresh token anterior na mesma
      * transação.
      *
      * @param data - Refresh token novo e os dados da sessão.
@@ -540,10 +578,10 @@ export class AuthRepository {
      * @param data.accessToken - Token de acesso da mesma emissão.
      * @param data.accessToken.token - Hash do token de acesso.
      * @param data.accessToken.expiresAt - Expiração do token de acesso.
-     * @param data.renewal - Presente na renovação; `replacesTokenId` é o token a trocar.
-     * @returns `false` se a sessão foi encerrada antes da gravação, e nada é criado.
+     * @param data.proof - O que autoriza a emissão.
+     * @returns `false` se deixou de valer antes da gravação, e nada é criado.
      */
-    async createRefreshToken(data: {
+    async createWebSessionTokens(data: {
         userId: string
         token: string
         expiresAt: Date
@@ -552,18 +590,12 @@ export class AuthRepository {
         deviceLabel: string | null
         origin: string | null
         accessToken: { token: string; expiresAt: Date }
-        renewal: { replacesTokenId?: string } | undefined
+        proof: SessionProof
     }): Promise<boolean> {
         const now = new Date()
-        const { userId, sessionId, renewal, accessToken } = data
+        const { userId, sessionId, proof, accessToken } = data
         return this.prisma.$transaction(async (tx) => {
-            if (renewal) {
-                await lockUserSessions(tx, userId)
-                const live = await tx.refreshToken.count({
-                    where: { userId, sessionId, revokedAt: null, expiresAt: { gt: now } },
-                })
-                if (live === 0) return false
-            }
+            if (!(await this.isStillAllowed(tx, data, proof, now))) return false
             const created = await tx.refreshToken.create({
                 data: {
                     userId: data.userId,
@@ -576,13 +608,13 @@ export class AuthRepository {
                 },
                 select: { id: true },
             })
-            if (renewal?.replacesTokenId) {
+            if (proof.kind === "rotation") {
                 // O token substituído deixa de guardar dispositivo e origem: a
                 // sessão só mostra os do token vigente, e mantê-los nos
                 // anteriores deixaria uma trilha de IPs além da vida da sessão.
                 // A aba vizinha pode ter trocado este token primeiro.
                 await tx.refreshToken.updateMany({
-                    where: { id: renewal.replacesTokenId, revokedAt: null },
+                    where: { id: proof.replacesTokenId, revokedAt: null },
                     data: {
                         revokedAt: now,
                         replacedByTokenId: created.id,
@@ -632,18 +664,6 @@ export class AuthRepository {
                 replacedByTokenId: true,
                 createdAt: true,
             },
-        })
-    }
-
-    /**
-     * Marca um refresh token como revogado.
-     *
-     * @param id - Id do refresh token a revogar.
-     */
-    async revokeRefreshToken(id: string): Promise<void> {
-        await this.prisma.refreshToken.update({
-            where: { id },
-            data: { revokedAt: new Date() },
         })
     }
 

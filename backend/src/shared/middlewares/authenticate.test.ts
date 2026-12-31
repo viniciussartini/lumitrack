@@ -265,10 +265,11 @@ describe("authenticate — claims do token", () => {
             env.JWT_SECRET,
             options,
         )
-        await authRepository.createAuthToken({
+        const { password } = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } })
+        await authRepository.createMobileToken({
+            proof: { kind: "login", email: user.email, passwordHash: password },
             userId: user.id,
             token: hashToken(token),
-            channel: "MOBILE",
             expiresAt: new Date(Date.now() + 60_000),
             sessionId: "11111111-1111-4111-8111-111111111111",
             deviceLabel: null,
