@@ -38,3 +38,12 @@
   - Sem rede ou com o backend inalcançável, as tentativas passam de uma por segundo, sem fim, para 1, 2, 4, 8, 16 e 30 s, e voltam ao começo depois de uma abertura bem-sucedida. Limite e erro do servidor seguem em 30 s.
 - **Decisão:** o acúmulo de listeners de `abort` apontado no laudo já não existe, porque o código que os criava saiu junto com o stream de outra origem.
 - **Pendências:** nenhuma.
+
+## 2026-12-31 — Roadmap registra a entrega do épico de tempo real
+
+- **Tipo:** docs
+- **Branch:** `epic/510-tempo-real-sse`
+- **O que mudou:**
+  - O roadmap marca a Fase 35 como concluída, aguardando a `main`.
+- **Decisão:** nenhuma.
+- **Pendências:** nenhuma.

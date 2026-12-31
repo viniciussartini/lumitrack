@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2026-12-31 · Próximo: implementar o épico #510 (Fase 35) e promover a `staging` à `main` com as Fases 34 e 35 juntas; a Fase 36 é detalhada depois
+> Última atualização: 2026-12-31 · Próximo: promover a `staging` à `main` com as Fases 34 e 35 juntas e detalhar a Fase 36
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -47,7 +47,7 @@
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
-| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Em andamento** — ingestão entregue; detalhado o que falta, o épico #510 (#521–#524) |
+| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | Planejada — #544, #548 e #554 entregues no épico #665; falta o épico #512 (#530–#533) |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3277,7 +3277,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 **Já entregue:** a parte de ingestão (#444, #445, #540 e #541), o #543, o expurgo em lotes (#564) e os pacotes #547 e #553. A #565 foi fechada sem mudança (ADR-0027).
 
-**Falta:** o épico #510 (P1 · L), na branch `epic/510-tempo-real-sse`, a partir de `staging`, com um commit por item e sem branch nem PR por sub-issue. Ordem: #521 → #522 → #523 → #524.
+**Épico #510 (P1 · L):** **entregue**, aguardando a `main`, na branch `epic/510-tempo-real-sse`. O #521, o #522 e o #524 foram implementados; o #523 foi medido e não implementado.
 
 **Gate do épico:** bytes por minuto do `/api/iot/stream` e Profiler com 11 medidores, medidos antes e depois; sessão encerrada deixa de receber dados na hora.
 
@@ -4303,3 +4303,18 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - Nenhum item avulso entra na fase. Nenhum trata de tempo real ou ingestão; o #576 e o #637 seguem sem correção publicada (`braces` 3.0.3 é a última versão, e o Prisma ainda traz `effect` 3.20.0); o #315 é da Fase 31; o #676 aguarda decisão.
 
 **Próximo:** épico #510; depois, detalhar a Fase 36.
+
+### Replanejamento de 2026-12-31 (épico de tempo real entregue)
+
+**O que mudou:** o épico #510 foi implementado e aguarda a `main`.
+
+- **Diferente do plano:**
+  - O #523 não foi implementado. Com 11 medidores e o processador quatro vezes mais lento, o re-render custa no máximo 10,5 ms por segundo.
+  - No #522, o aviso leva só a conta, e cada stream refaz a checagem da própria sessão.
+  - No #524, o acúmulo de listeners já não existia; só o intervalo de reconexão mudou.
+- **Medição do #521:** o evento `reading` cai de 703 para 159 bytes. O número vem de cálculo sobre amostras do simulador, e a conferência no DevTools continua pendente.
+- **Pendências abertas:** #710 (E2E de leitura obsoleta instável) e #711 (preparo lento dos testes de posse), as duas P3 e fora das fases.
+
+**Milestone `Endurecimento pós-Fase 30`:** restam o épico #512 (Fase 36), o #576 e os épicos #508 e #510 até a promoção.
+
+**Próximo:** promoção da `staging` à `main` e detalhamento da Fase 36.
