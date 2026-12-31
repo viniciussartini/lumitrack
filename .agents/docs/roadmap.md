@@ -49,7 +49,7 @@
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | **Detalhada** — #544, #548 e #554 entregues no épico #665; faltam o épico #512 (#532, #533, #531 e #530, nesta ordem) |
-| 37 | Pendências avulsas — testes instáveis, política de senha e itens que esperam terceiros | Planejada — épico com #710, #711, #676, #315, #576 e #637; sem milestone |
+| 37 | Pendências avulsas — testes instáveis, política de senha e itens que esperam terceiros | Planejada — épico #713, com #710, #711, #676, #315, #576 e #637; sem milestone |
 
 ## Fase 1 — Fundação Industry + Autenticação
 
@@ -3404,7 +3404,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 **Entrega (milestone):** nenhuma. São itens de manutenção sem entrega própria, e três deles esperam algo de fora, o que seguraria qualquer milestone aberta. O #576 e o #315 continuam nas milestones em que já estão até serem fechadas.
 
-**Épico (P3 · L):** as seis issues abertas que não pertenciam a nenhum épico. Vem depois do #512 e antes dos épicos C e B da Fase 31. Como três itens podem demorar, o PR do que for implementado fecha as sub-issues e não o épico.
+**Épico #713 (P3 · L):** as seis issues abertas que não pertenciam a nenhum épico. Vem depois do #512 e antes dos épicos C e B da Fase 31. Como três itens podem demorar, o PR do que for implementado fecha as sub-issues e não o épico.
 
 | Situação em 2026-12-31 | Itens |
 |---|---|
