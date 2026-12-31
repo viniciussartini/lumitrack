@@ -47,7 +47,7 @@
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
-| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada) |
+| 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | Planejada — #544, #548 e #554 entregues no épico #665; falta o épico #512 (#530–#533) |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3277,7 +3277,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 **Já entregue:** a parte de ingestão (#444, #445, #540 e #541), o #543, o expurgo em lotes (#564) e os pacotes #547 e #553. A #565 foi fechada sem mudança (ADR-0027).
 
-**Épico #510 (P1 · L):** **entregue**, aguardando a `main`, na branch `epic/510-tempo-real-sse`. O #521, o #522 e o #524 foram implementados; o #523 foi medido e não implementado.
+**Épico #510 (P1 · L):** **entregue** (PR #712 → `staging`, 2026-12-31), aguardando a `main`. O #521, o #522 e o #524 foram implementados; o #523 foi medido e não implementado.
 
 **Gate do épico:** bytes por minuto do `/api/iot/stream` e Profiler com 11 medidores, medidos antes e depois; sessão encerrada deixa de receber dados na hora.
 
@@ -4316,5 +4316,21 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - **Pendências abertas:** #710 (E2E de leitura obsoleta instável) e #711 (preparo lento dos testes de posse), as duas P3 e fora das fases.
 
 **Milestone `Endurecimento pós-Fase 30`:** restam o épico #512 (Fase 36), o #576 e os épicos #508 e #510 até a promoção.
+
+**Próximo:** promoção da `staging` à `main` e detalhamento da Fase 36.
+
+### Replanejamento de 2026-12-31 (Fase 35 concluída em `staging`)
+
+**O que mudou:**
+
+- O PR #712 entrou na `staging` em 2026-12-31, com o CI aprovado. As sub-issues do #510 estão fechadas; o épico fica aberto até chegar à `main`.
+- A revisão do PR mudou o que o replanejamento anterior registrou no #522: o aviso de revogação passa a chegar só às conexões das sessões afetadas. Ela também corrigiu uma revogação que se perdia na abertura do stream e a demora para reconectar depois do limite de conexões.
+- Nenhuma fase, prioridade ou ordem muda.
+
+**Para a promoção**, além do que a Fase 34 já pede:
+
+- O evento `reading` mudou de formato, sem compatibilidade com o anterior. Backend e frontend sobem juntos. A Fase 35 não traz migração nem variável nova.
+- Conferir na `staging` as leituras ao vivo no Painel, as grandezas por fase na aba Grandezas Elétricas e o fechamento do stream ao sair.
+- Conferir no DevTools os bytes por minuto do `/api/iot/stream` (critério 1 do #521).
 
 **Próximo:** promoção da `staging` à `main` e detalhamento da Fase 36.
