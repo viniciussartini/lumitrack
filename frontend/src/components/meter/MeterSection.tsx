@@ -88,7 +88,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         className="text-status-danger h-5 w-5 shrink-0"
                         aria-hidden="true"
                     />
-                    <p className="text-status-danger/85 text-sm">
+                    <p className="text-status-danger text-sm">
                         {meterQuery.error instanceof Error
                             ? meterQuery.error.message
                             : "Não foi possível carregar o medidor."}

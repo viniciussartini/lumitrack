@@ -171,7 +171,7 @@ const ErrorState = ({ message, onRetry }: ErrorStateProps) => (
             <h3 className="font-heading text-status-danger font-semibold uppercase">
                 Não foi possível carregar
             </h3>
-            <p className="text-status-danger/85 mt-1 text-sm">{message}</p>
+            <p className="text-status-danger mt-1 text-sm">{message}</p>
         </div>
         <Button onClick={onRetry} variant="secondary">
             Tentar novamente

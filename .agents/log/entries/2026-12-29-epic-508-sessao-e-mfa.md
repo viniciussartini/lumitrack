@@ -78,3 +78,15 @@
 - **Para o deploy:** todas as sessões web caem uma vez. Conferir na `staging`, antes da promoção, login, alteração de dado, renovação, saída e os nomes dos cookies no navegador.
 - **Verificação:** testes de `auth`, `session`, `user` e `shared`, incluindo um arquivo com o ambiente simulado de produção; testes do CSRF no frontend; tipos, lint e regra de dependência.
 - **Pendências:** nenhuma. A remoção do `express.urlencoded` e o `iss`/`aud` do JWT, previstos junto, já estavam feitos.
+
+## 2026-12-30 — Contraste do vermelho de erro
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#702)
+- **O que mudou:**
+  - No tema escuro, `--color-status-danger` passou a `#f2a798` e `--color-status-danger-strong` a `#e08a76`, tons que o projeto já usava sobre fundo escuro. O contraste foi de 2,2:1 para pelo menos 5,9:1 no texto de erro.
+  - O selo de notificações usa texto escuro no tema escuro.
+  - O texto de erro deixou de ser desenhado a 85%, que no tema claro ficava em 4,1:1.
+- **Arquivos principais:** `frontend/src/styles/industry.css`, `statusContrast.test.ts`.
+- **Verificação:** teste de contraste nos dois temas, testes dos componentes alterados, tipos, lint e captura do diálogo de exclusão no tema escuro.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, o contraste do verde e do amarelo (no escuro, 2,3:1 e 2,7:1; o amarelo também fica em 4,3:1 no claro). O design versionado ainda traz o vermelho antigo no escuro.
