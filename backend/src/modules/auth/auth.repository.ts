@@ -1,3 +1,4 @@
+import { lockUserSessions } from "@/shared/database/lockUserSessions.js"
 import { PrismaClient, Role } from "@/generated/prisma/client.js"
 import { withPurgeTimeout } from "@/shared/database/withPurgeTimeout.js"
 
@@ -524,32 +525,45 @@ export class AuthRepository {
     // ─── Refresh token (canal WEB) ──────────────────────────────────────────
 
     /**
-     * Persiste um novo refresh token e, atomicamente, revoga o token anterior
-     * (quando `replacesTokenId` é fornecido) linkando a cadeia de rotação.
+     * Grava o par de tokens de uma sessão web. Na renovação, confere que a
+     * sessão continua viva e troca o refresh token anterior, tudo na mesma
+     * transação.
      *
-     * @param data - Dados do refresh token a criar.
-     * @param data.userId - Id do usuário dono do refresh token.
-     * @param data.token - Hash do refresh token (nunca o valor em claro).
+     * @param data - Refresh token novo e os dados da sessão.
+     * @param data.userId - Dono da sessão.
+     * @param data.token - Hash do refresh token.
      * @param data.expiresAt - Expiração do refresh token.
-     * @param data.replacesTokenId - Id do refresh token que este substitui, quando é uma rotação.
-     * @param data.sessionId - Sessão a que o refresh token pertence, mantida na rotação.
-     * @param data.sessionStartedAt - Login que abriu a sessão, mantido na rotação.
-     * @param data.deviceLabel - Rótulo reduzido do dispositivo do último acesso.
-     * @param data.origin - IP mascarado do último acesso.
-     * @returns Id do refresh token criado.
+     * @param data.sessionId - Sessão a que os tokens pertencem, mantida na troca.
+     * @param data.sessionStartedAt - Início da sessão, base do teto de duração.
+     * @param data.deviceLabel - Rótulo reduzido do dispositivo.
+     * @param data.origin - IP mascarado.
+     * @param data.accessToken - Token de acesso da mesma emissão.
+     * @param data.accessToken.token - Hash do token de acesso.
+     * @param data.accessToken.expiresAt - Expiração do token de acesso.
+     * @param data.renewal - Presente na renovação; `replacesTokenId` é o token a trocar.
+     * @returns `false` se a sessão foi encerrada antes da gravação, e nada é criado.
      */
     async createRefreshToken(data: {
         userId: string
         token: string
         expiresAt: Date
-        replacesTokenId?: string
         sessionId: string
         sessionStartedAt: Date
         deviceLabel: string | null
         origin: string | null
-    }): Promise<{ id: string }> {
+        accessToken: { token: string; expiresAt: Date }
+        renewal: { replacesTokenId?: string } | undefined
+    }): Promise<boolean> {
         const now = new Date()
+        const { userId, sessionId, renewal, accessToken } = data
         return this.prisma.$transaction(async (tx) => {
+            if (renewal) {
+                await lockUserSessions(tx, userId)
+                const live = await tx.refreshToken.count({
+                    where: { userId, sessionId, revokedAt: null, expiresAt: { gt: now } },
+                })
+                if (live === 0) return false
+            }
             const created = await tx.refreshToken.create({
                 data: {
                     userId: data.userId,
@@ -562,12 +576,13 @@ export class AuthRepository {
                 },
                 select: { id: true },
             })
-            if (data.replacesTokenId) {
+            if (renewal?.replacesTokenId) {
                 // O token substituído deixa de guardar dispositivo e origem: a
                 // sessão só mostra os do token vigente, e mantê-los nos
                 // anteriores deixaria uma trilha de IPs além da vida da sessão.
-                await tx.refreshToken.update({
-                    where: { id: data.replacesTokenId },
+                // A aba vizinha pode ter trocado este token primeiro.
+                await tx.refreshToken.updateMany({
+                    where: { id: renewal.replacesTokenId, revokedAt: null },
                     data: {
                         revokedAt: now,
                         replacedByTokenId: created.id,
@@ -576,7 +591,16 @@ export class AuthRepository {
                     },
                 })
             }
-            return created
+            await tx.authToken.create({
+                data: {
+                    userId,
+                    sessionId,
+                    channel: "WEB",
+                    token: accessToken.token,
+                    expiresAt: accessToken.expiresAt,
+                },
+            })
+            return true
         })
     }
 
@@ -670,6 +694,7 @@ export class AuthRepository {
         const where = { ...owner, revokedAt: null }
         const data = { revokedAt: new Date() }
         await this.prisma.$transaction([
+            lockUserSessions(this.prisma, owner.userId),
             this.prisma.authToken.updateMany({ where, data }),
             this.prisma.refreshToken.updateMany({ where, data }),
         ])

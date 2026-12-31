@@ -173,3 +173,15 @@
 - **Arquivos principais:** `backend/src/modules/auth/`, `backend/src/modules/user/user.repository.ts`, `backend/src/modules/iot/removeDeletedMeters.test.ts`, `frontend/src/contexts/RealtimeContext.tsx`.
 - **Verificação:** testes novos falhando antes; módulos `auth`, `user`, `export`, `iot` e `shared/pdf` do backend, `contexts` e `styles` do frontend, e2e de perfil e configurações, tipos, lint e arquitetura.
 - **Pendências:** corrigidas, nenhuma. Sugerida: a rotação do refresh token não confere, na escrita, se o token anterior ainda vale (P2, S, sub-issue do #508).
+
+## 2026-12-30 — Refresh em andamento não sobrevive à revogação
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#707)
+- **O que mudou:**
+  - A renovação grava o par de tokens numa transação que bloqueia a linha do usuário e só emite se a sessão continuar viva. O logout, o reuso e a tela de sessões usam o mesmo bloqueio.
+  - O token de acesso web passou a ser gravado junto com o refresh token.
+  - Duas abas renovando ao mesmo tempo continuam com a sessão.
+- **Arquivos principais:** `backend/src/modules/auth/auth.repository.ts`, `auth.service.ts`, `auth.refresh-race.test.ts`, `backend/src/modules/session/session.repository.ts`, `backend/src/shared/database/lockUserSessions.ts`.
+- **Verificação:** testes falhando antes, inclusive o de revogação simultânea; `auth`, `session`, `export` e `shared`, tipos, lint e regra de dependência.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.

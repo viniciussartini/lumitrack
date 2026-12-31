@@ -80,7 +80,7 @@ type SessionIssue = {
     sessionId: string
     startedAt: Date
     context: RequestContext
-    replacesRefreshTokenId?: string
+    renewal?: { replacesTokenId?: string }
 }
 
 const NO_CONTEXT: RequestContext = { ipAddress: null, userAgent: null }
@@ -507,7 +507,7 @@ export class AuthService {
             sessionId: stored.sessionId,
             startedAt: stored.sessionStartedAt,
             context,
-            replacesRefreshTokenId: stored.id,
+            renewal: { replacesTokenId: stored.id },
         })
     }
 
@@ -554,6 +554,7 @@ export class AuthService {
                 sessionId: stored.sessionId,
                 startedAt: stored.sessionStartedAt,
                 context,
+                renewal: {},
             })
         }
 
@@ -635,28 +636,32 @@ export class AuthService {
         const origin = maskIp(session.context.ipAddress)
         const isMobile = channel === "MOBILE"
 
-        await this.authRepository.createAuthToken({
-            userId,
-            token: hashToken(token),
-            channel,
-            expiresAt,
-            sessionId: session.sessionId,
-            deviceLabel: isMobile ? deviceLabel : null,
-            origin: isMobile ? origin : null,
-        })
+        const accessToken = { token: hashToken(token), expiresAt }
 
-        const refreshToken =
-            channel === "WEB"
-                ? await this.issueRefreshToken(userId, session, { deviceLabel, origin })
-                : null
+        if (isMobile) {
+            await this.authRepository.createAuthToken({
+                userId,
+                ...accessToken,
+                channel,
+                sessionId: session.sessionId,
+                deviceLabel,
+                origin,
+            })
+        }
+        const refreshToken = isMobile
+            ? null
+            : await this.issueRefreshToken(userId, session, accessToken, { deviceLabel, origin })
 
         return { token, refreshToken, channel, userId, sessionId: session.sessionId }
     }
 
-    // Gera um token opaco de alta entropia, persiste apenas o hash.
+    // Gera um token opaco de alta entropia, persiste apenas o hash. O token de
+    // acesso da mesma emissão é gravado junto, para uma revogação não deixar
+    // um dos dois de pé.
     private async issueRefreshToken(
         userId: string,
         session: SessionIssue,
+        accessToken: { token: string; expiresAt: Date },
         origin: { deviceLabel: string; origin: string | null },
     ): Promise<string> {
         const raw = randomBytes(32).toString("hex")
@@ -666,7 +671,7 @@ export class AuthService {
                 sessionCeiling(session.startedAt),
             ),
         )
-        await this.authRepository.createRefreshToken({
+        const stored = await this.authRepository.createRefreshToken({
             userId,
             token: hashToken(raw),
             expiresAt,
@@ -674,10 +679,10 @@ export class AuthService {
             sessionStartedAt: session.startedAt,
             deviceLabel: origin.deviceLabel,
             origin: origin.origin,
-            ...(session.replacesRefreshTokenId !== undefined && {
-                replacesTokenId: session.replacesRefreshTokenId,
-            }),
+            accessToken,
+            renewal: session.renewal,
         })
+        if (!stored) throw new UnauthorizedError("Refresh token inválido")
         return raw
     }
 
