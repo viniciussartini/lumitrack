@@ -53,7 +53,7 @@ export const RealtimeChartCard = ({
                 <div className="flex items-center gap-3.5">
                     <LiveBadge
                         label="Ao vivo"
-                        className="font-heading text-11 text-status-live gap-1.5 font-semibold tracking-[.07em] uppercase"
+                        className="font-heading text-11 text-status-success gap-1.5 font-semibold tracking-[.07em] uppercase"
                     />
                 </div>
             </div>

@@ -170,7 +170,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         ) : (
                             <LiveBadge
                                 label="Conectado"
-                                className="font-heading text-11 text-status-live gap-1.5 font-semibold tracking-[.07em] uppercase"
+                                className="font-heading text-11 text-status-success gap-1.5 font-semibold tracking-[.07em] uppercase"
                             />
                         )}
                     </div>

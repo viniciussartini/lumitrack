@@ -123,3 +123,16 @@
 - **Arquivos principais:** `frontend/src/lib/sse/appStream.ts` e o teste.
 - **Verificação:** testes de `lib/sse` e `contexts`, tipos, lint e dependency-cruiser. No Chromium com backend local e token de 5 s: antes, o stream parava aos 62 s; depois, reabriu a cada encerramento.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-30 — Verde e amarelo de status com contraste nos dois temas
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#704)
+- **O que mudou:**
+  - No claro, `--color-status-success` passou a `#2b663a` e `--color-status-warning` a `#84500f`. No escuro, usam os tons das bandeiras (`#8fd0a0` e `#e0b563`).
+  - O ✓ dos requisitos de senha usa a cor do fundo, e o texto de aviso dos documentos deixou de ser desenhado a 90%.
+  - O texto "Dados ao vivo" usava `--color-status-live`, entre 3,3:1 e 4,0:1, e passou a usar `--color-status-success`. O ponto continua com o verde "live".
+  - 56 telas do design receberam os mesmos valores no `<helmet>`, no canvas e na cópia versionada.
+- **Arquivos principais:** `frontend/src/styles/industry.css`, `statusContrast.test.ts`, `PasswordRequirements.tsx`, os cinco componentes com o selo ao vivo, `.agents/design/2026-12-28-lumitrack-design/project/`, `.agents/context/10-design-system.md`.
+- **Verificação:** teste de contraste nos dois temas, falhando antes; testes dos componentes que usam as cores, tipos e lint.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.

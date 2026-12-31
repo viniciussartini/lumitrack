@@ -39,7 +39,7 @@ export const industryMarkdownComponents: Components = {
                 strokeWidth={1.5}
                 aria-hidden="true"
             />
-            <div className="text-status-warning/90 text-13-5 [&_p]:m-0 [&_p]:text-inherit">
+            <div className="text-status-warning text-13-5 [&_p]:m-0 [&_p]:text-inherit">
                 {children}
             </div>
         </div>

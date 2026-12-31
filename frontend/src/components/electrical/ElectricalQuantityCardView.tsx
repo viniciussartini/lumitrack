@@ -27,7 +27,7 @@ export const ElectricalQuantityCardView = ({
             </span>
             <LiveBadge
                 label="Ao vivo"
-                className="font-heading text-10 text-status-live shrink-0 gap-1.5 font-semibold tracking-[.07em] uppercase"
+                className="font-heading text-10 text-status-success shrink-0 gap-1.5 font-semibold tracking-[.07em] uppercase"
             />
         </div>
 

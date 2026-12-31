@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 
@@ -43,13 +43,20 @@ function contrast(first: Rgb, second: Rgb): number {
 const tint = (color: Rgb, ground: Rgb, alpha: number): Rgb =>
     color.map((value, index) => value * alpha + ground[index]! * (1 - alpha))
 
+const STATUS_COLORS = [
+    "--color-status-success",
+    "--color-status-warning",
+    "--color-status-danger",
+    "--color-status-danger-strong",
+]
+
 const cases = Object.entries(themes).flatMap(([theme, tokens]) =>
-    ["--color-status-danger", "--color-status-danger-strong"].flatMap((name) =>
+    STATUS_COLORS.flatMap((name) =>
         ["--color-bg", "--color-surface"].map((ground) => ({ theme, tokens, name, ground })),
     ),
 )
 
-describe("contraste do vermelho de erro", () => {
+describe("contraste das cores de status", () => {
     it.each(cases)("$name sobre $ground no tema $theme", ({ tokens, name, ground }) => {
         const color = colorOf(tokens, tokens[name]!)
         const background = colorOf(tokens, tokens[ground]!)
@@ -70,4 +77,26 @@ describe("contraste do vermelho de erro", () => {
             /:root\[data-theme="dark"\] \.lt-iconbtn-badge \{\s*color: var\(--color-bg\);/,
         )
     })
+})
+
+// O ✓ do requisito de senha atendido é desenhado na cor do fundo sobre o verde.
+describe.each(Object.entries(themes))("marca sobre o verde no tema %s", (_theme, tokens) => {
+    it("tem contraste de texto", () => {
+        const success = colorOf(tokens, tokens["--color-status-success"]!)
+        const mark = colorOf(tokens, tokens["--color-bg"]!)
+
+        expect(contrast(mark, success)).toBeGreaterThanOrEqual(4.5)
+    })
+})
+
+// O verde "live" (menos de 4,5:1 como texto) fica para o ponto indicador.
+it("nenhum texto usa o verde do indicador ao vivo", () => {
+    const source = path.join(import.meta.dirname, "..")
+    const offenders = readdirSync(source, { recursive: true, encoding: "utf-8" })
+        .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+        .filter((file) =>
+            readFileSync(path.join(source, file), "utf-8").includes("text-status-live"),
+        )
+
+    expect(offenders).toEqual([])
 })

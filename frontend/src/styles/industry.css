@@ -602,9 +602,12 @@ textarea.input {
     --color-accent-700: #a8c6e2;
     --color-accent-100: #22344a;
 
-    /* O vermelho do tema claro fica em 2,2:1 sobre o fundo escuro. São os tons
-       claros que o painel do simulador e as bandeiras sobre fundo escuro já
-       usam; o "strong" continua sendo o mais saturado dos dois. */
+    /* As cores de status do tema claro ficam entre 2,2:1 e 2,7:1 sobre o fundo
+       escuro. São os tons claros que o painel do simulador e as bandeiras sobre
+       fundo escuro já usam; o "strong" continua sendo o mais saturado dos dois
+       vermelhos. */
+    --color-status-success: var(--color-flag-green);
+    --color-status-warning: var(--color-flag-yellow);
     --color-status-danger: #f2a798;
     --color-status-danger-strong: var(--color-flag-red-p1);
 
@@ -650,8 +653,8 @@ textarea.input {
    contraste, em :root[data-theme="dark"] acima.
    ══════════════════════════════════════════════════════════════════════ */
 :root {
-    --color-status-success: #2f6f3f; /* verde — bandeira verde, requisito atendido */
-    --color-status-warning: #9a5f14; /* amarela — bandeira amarela */
+    --color-status-success: #2b663a; /* verde — bandeira verde, requisito atendido */
+    --color-status-warning: #84500f; /* amarela — bandeira amarela */
     --color-status-danger: #a53b2c; /* vermelha P1 — erro, ação destrutiva */
     --color-status-danger-strong: #7d241a; /* vermelha P2 — severidade maior */
     --color-status-highlight: #d98a1e; /* destaque de sidebar/navegação ativa */

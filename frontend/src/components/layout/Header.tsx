@@ -63,7 +63,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                 {isConnected && (
                     <LiveBadge
                         label="Dados ao vivo"
-                        className="font-heading text-11 text-status-live gap-[7px] font-semibold tracking-[.07em] uppercase"
+                        className="font-heading text-11 text-status-success gap-[7px] font-semibold tracking-[.07em] uppercase"
                     />
                 )}
                 <WarningBadge />
