@@ -29,8 +29,14 @@ function withConnectionManager(
  * conexão IoT real (ver `withConnectionManager`), sem bloquear a resposta.
  */
 export class MeterController {
-    /** @param meterService - Serviço de medidores, composto manualmente nas rotas do módulo. */
-    constructor(private readonly meterService: MeterService) {}
+    /**
+     * @param meterService - Serviço de medidores, composto manualmente nas rotas do módulo.
+     * @param onMeterCreated - Aviso de medidor criado, com o dono dele.
+     */
+    constructor(
+        private readonly meterService: MeterService,
+        private readonly onMeterCreated: (userId: string) => void = () => {},
+    ) {}
 
     /**
      * `POST /api/meters` — cria o medidor e, em segundo plano, inicia a
@@ -44,6 +50,7 @@ export class MeterController {
         try {
             const { id: userId, isDemo } = (req as AuthenticatedRequest).user
             const meter = await this.meterService.create(userId, req.body, isDemo)
+            this.onMeterCreated(userId)
 
             withConnectionManager(async (manager) => {
                 const config = await this.meterService.getConnectionConfig(meter.id)

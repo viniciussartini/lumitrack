@@ -33,8 +33,18 @@ export type SessionProof =
 
 /** Acesso a dados de autenticação, sessão, MFA e recuperação de conta persistidos. */
 export class AuthRepository {
-    /** @param prisma - Cliente Prisma usado para todas as queries do módulo. */
-    constructor(private readonly prisma: PrismaClient) {}
+    /**
+     * @param prisma - Cliente Prisma usado para todas as queries do módulo.
+     * @param onSessionsRevoked - Aviso, já com a revogação gravada, de que o
+     * usuário perdeu uma ou mais sessões; sem a lista, todas.
+     */
+    constructor(
+        private readonly prisma: PrismaClient,
+        private readonly onSessionsRevoked: (
+            userId: string,
+            sessionIds?: string[],
+        ) => void = () => {},
+    ) {}
 
     /**
      * Grava o token de um login mobile, se as credenciais conferidas ainda
@@ -180,7 +190,7 @@ export class AuthRepository {
         hashedPassword: string
     }): Promise<boolean> {
         const now = new Date()
-        return this.prisma.$transaction(async (tx) => {
+        const changed = await this.prisma.$transaction(async (tx) => {
             await lockUserSessions(tx, params.userId)
             const consumed = await tx.passwordReset.updateMany({
                 where: { id: params.resetId, usedAt: null },
@@ -202,6 +212,8 @@ export class AuthRepository {
             await this.discardPreviousAccess(tx, params.userId, now)
             return true
         })
+        if (changed) this.onSessionsRevoked(params.userId)
+        return changed
     }
 
     // Encerra o que foi obtido com a credencial anterior: sessões e pedidos
@@ -285,7 +297,7 @@ export class AuthRepository {
         newEmail: string
     }): Promise<boolean> {
         const now = new Date()
-        return this.prisma.$transaction(async (tx) => {
+        const changed = await this.prisma.$transaction(async (tx) => {
             await lockUserSessions(tx, params.userId)
             const consumed = await tx.emailChange.updateMany({
                 where: { id: params.changeId, usedAt: null },
@@ -300,6 +312,8 @@ export class AuthRepository {
             await this.discardPreviousAccess(tx, params.userId, now)
             return true
         })
+        if (changed) this.onSessionsRevoked(params.userId)
+        return changed
     }
 
     /**
@@ -757,6 +771,7 @@ export class AuthRepository {
             this.prisma.authToken.updateMany({ where, data }),
             this.prisma.refreshToken.updateMany({ where, data }),
         ])
+        this.onSessionsRevoked(owner.userId, owner.sessionId ? [owner.sessionId] : undefined)
     }
 
     /**

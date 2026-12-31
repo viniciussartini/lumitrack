@@ -43,6 +43,7 @@ vi.mock("@/services/meterReading.service", () => ({
 }))
 
 vi.mock("@/contexts/RealtimeContext", () => ({
+    useReadingDetail: vi.fn(),
     useRealtimeReadings: vi.fn(() => ({ readingsByMeterId: {} })),
 }))
 

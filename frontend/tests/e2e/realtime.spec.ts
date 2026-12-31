@@ -187,7 +187,7 @@ test.describe("SSE — RealtimeContext (reading, alert-firing, notification)", (
             if (firingCalls === 1) resolveFirstFiringCall()
         })
 
-        await page.route("**/api/iot/stream", async (route) => {
+        await page.route("**/api/iot/stream*", async (route) => {
             await firstFiringCallDone
             return route.fulfill({
                 status: 200,
@@ -262,7 +262,7 @@ test.describe("SSE — RealtimeContext (reading, alert-firing, notification)", (
             }
             return route.continue()
         })
-        await page.route("**/api/iot/stream", async (route) => {
+        await page.route("**/api/iot/stream*", async (route) => {
             await firstNotificationsCallDone
             notifications = [notification]
             return route.fulfill({

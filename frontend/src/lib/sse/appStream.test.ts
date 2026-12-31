@@ -48,6 +48,12 @@ describe("createAppStream — conexão", () => {
         expect(openedWith().openWhenHidden).toBe(true)
     })
 
+    it("pede o detalhe do medidor na URL", () => {
+        createAppStream({ detailMeterId: "meter-1" })
+
+        expect(mockedFetchEventSource.mock.calls[0]![0]).toBe("/api/iot/stream?detail=meter-1")
+    })
+
     it("a função de cleanup aborta a conexão", () => {
         const cleanup = createAppStream({})
 
@@ -122,21 +128,42 @@ describe("createAppStream — abertura e reconexão", () => {
         expect(() => openedWith().onerror!(error)).toThrow(/SSE failed to open/)
     })
 
-    it("queda de conexão deixa a biblioteca reconectar no intervalo padrão", () => {
+    it("a primeira queda de conexão é tentada de novo em 1 s", () => {
         const onError = vi.fn()
         createAppStream({ onError })
         const failure = new Error("conexão caiu")
 
-        expect(openedWith().onerror!(failure)).toBeUndefined()
+        expect(openedWith().onerror!(failure)).toBe(1000)
         expect(onError).toHaveBeenCalledWith(failure)
     })
 
-    it("limite de streams (429) não desiste: pede nova tentativa em 30 s", async () => {
+    it("sem rede, espaça as tentativas até o teto de 30 s", () => {
         createAppStream({})
+        const { onerror } = openedWith()
 
+        const delays = Array.from({ length: 7 }, () => onerror!(new TypeError("Failed to fetch")))
+
+        expect(delays).toEqual([1000, 2000, 4000, 8000, 16_000, 30_000, 30_000])
+    })
+
+    it("uma abertura bem-sucedida devolve a espera ao começo", async () => {
+        createAppStream({})
+        const { onerror, onopen } = openedWith()
+        onerror!(new TypeError("Failed to fetch"))
+        onerror!(new TypeError("Failed to fetch"))
+
+        await onopen!(new Response(null, { headers: { "content-type": "text/event-stream" } }))
+
+        expect(onerror!(new TypeError("Failed to fetch"))).toBe(1000)
+    })
+
+    it("limite de streams (429) tenta uma vez logo e depois de 30 em 30 s", async () => {
+        createAppStream({})
         const error = await rejectedOpen({ ok: false, status: 429, headers: new Headers() })
 
-        expect(openedWith().onerror!(error)).toBe(30_000)
+        const delays = [1, 2, 3].map(() => openedWith().onerror!(error))
+
+        expect(delays).toEqual([1000, 30_000, 30_000])
     })
 })
 

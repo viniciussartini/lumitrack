@@ -28,8 +28,18 @@ const LIVE_ACCESS_TOKEN = (now: Date) => ({
 
 /** Acesso aos tokens vigentes de um usuário, base da lista de sessões ativas. */
 export class SessionRepository {
-    /** @param prisma - Cliente Prisma usado para todas as queries do módulo. */
-    constructor(private readonly prisma: PrismaClient) {}
+    /**
+     * @param prisma - Cliente Prisma usado para todas as queries do módulo.
+     * @param onSessionsRevoked - Aviso, já com a revogação gravada, de que o
+     * usuário perdeu uma ou mais sessões.
+     */
+    constructor(
+        private readonly prisma: PrismaClient,
+        private readonly onSessionsRevoked: (
+            userId: string,
+            sessionIds: string[],
+        ) => void = () => {},
+    ) {}
 
     /**
      * Refresh tokens vigentes (não revogados e não expirados) do usuário — uma
@@ -179,6 +189,7 @@ export class SessionRepository {
                 data,
             }),
         ])
+        this.onSessionsRevoked(userId, sessionIds)
         return refresh.count + access.count
     }
 }

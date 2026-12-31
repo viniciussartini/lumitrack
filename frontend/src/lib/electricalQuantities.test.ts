@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest"
 import { buildElectricalQuantityCards } from "@/lib/electricalQuantities"
-import type { ReadingPayload } from "@/lib/sse/appStream"
+import type { DetailedReadingPayload } from "@/lib/sse/appStream"
 
-const FULL_READING: ReadingPayload = {
+const FULL_READING: DetailedReadingPayload = {
     meterId: "meter-1",
     voltage: 220,
     current: 10,
@@ -136,7 +136,7 @@ describe("buildElectricalQuantityCards", () => {
     })
 
     it("medidor que não mede nenhuma grandeza por fase: todo card cai em '-', nunca 0", () => {
-        const bareReading: ReadingPayload = {
+        const bareReading: DetailedReadingPayload = {
             meterId: "meter-1",
             voltage: 220,
             current: 10,

@@ -8,7 +8,7 @@ import {
     formatReactivePowerKvar,
     formatVoltageRms,
 } from "@/lib/format"
-import type { ReadingPayload } from "@/lib/sse/appStream"
+import type { DetailedReadingPayload } from "@/lib/sse/appStream"
 
 /** Grandeza não fornecida pelo medidor aparece assim, nunca como 0. */
 const ABSENT_VALUE = "-"
@@ -53,7 +53,7 @@ const sumOfPhases = (
 ): number | undefined =>
     a === undefined || b === undefined || c === undefined ? undefined : a + b + c
 
-function buildVoltageCard(reading: ReadingPayload): ElectricalQuantityCard {
+function buildVoltageCard(reading: DetailedReadingPayload): ElectricalQuantityCard {
     const { voltagePhaseA, voltagePhaseB, voltagePhaseC } = reading
     const average = meanOfPhases(voltagePhaseA, voltagePhaseB, voltagePhaseC)
 
@@ -73,7 +73,7 @@ function buildVoltageCard(reading: ReadingPayload): ElectricalQuantityCard {
     }
 }
 
-function buildCurrentCard(reading: ReadingPayload): ElectricalQuantityCard {
+function buildCurrentCard(reading: DetailedReadingPayload): ElectricalQuantityCard {
     const { currentPhaseA, currentPhaseB, currentPhaseC } = reading
     const average = meanOfPhases(currentPhaseA, currentPhaseB, currentPhaseC)
 
@@ -93,7 +93,7 @@ function buildCurrentCard(reading: ReadingPayload): ElectricalQuantityCard {
     }
 }
 
-function buildPowerCard(reading: ReadingPayload): ElectricalQuantityCard {
+function buildPowerCard(reading: DetailedReadingPayload): ElectricalQuantityCard {
     const { activePowerPhaseA, activePowerPhaseB, activePowerPhaseC } = reading
     const total = sumOfPhases(activePowerPhaseA, activePowerPhaseB, activePowerPhaseC)
 
@@ -112,7 +112,7 @@ function buildPowerCard(reading: ReadingPayload): ElectricalQuantityCard {
     }
 }
 
-function buildPowerFactorCard(reading: ReadingPayload): ElectricalQuantityCard {
+function buildPowerFactorCard(reading: DetailedReadingPayload): ElectricalQuantityCard {
     const { powerFactorPhaseA, powerFactorPhaseB, powerFactorPhaseC } = reading
     const average = meanOfPhases(powerFactorPhaseA, powerFactorPhaseB, powerFactorPhaseC)
 
@@ -128,7 +128,7 @@ function buildPowerFactorCard(reading: ReadingPayload): ElectricalQuantityCard {
     }
 }
 
-function buildThdCard(reading: ReadingPayload): ElectricalQuantityCard {
+function buildThdCard(reading: DetailedReadingPayload): ElectricalQuantityCard {
     return {
         key: "thd",
         title: "Distorção harmônica",
@@ -174,7 +174,9 @@ function buildThdCard(reading: ReadingPayload): ElectricalQuantityCard {
  * agregadas; as 22 por fase são individualmente opcionais).
  * @returns Os 5 cards, na ordem do design.
  */
-export function buildElectricalQuantityCards(reading: ReadingPayload): ElectricalQuantityCard[] {
+export function buildElectricalQuantityCards(
+    reading: DetailedReadingPayload,
+): ElectricalQuantityCard[] {
     return [
         buildVoltageCard(reading),
         buildCurrentCard(reading),

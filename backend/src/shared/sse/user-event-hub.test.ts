@@ -104,3 +104,45 @@ describe("UserEventHub", () => {
         expect(hub.activeListenerCount()).toBe(1)
     })
 })
+
+describe("UserEventHub — pedidos de conferência", () => {
+    it("chama só quem observa a conta, sem passar pelos listeners de evento", () => {
+        const hub = new UserEventHub()
+        const event = vi.fn()
+        const own = vi.fn()
+        const foreign = vi.fn()
+        hub.addListener("user-1", event)
+        hub.addRevalidationListener("user-1", own)
+        hub.addRevalidationListener("user-2", foreign)
+
+        hub.requestRevalidation("user-1")
+
+        expect(own).toHaveBeenCalledTimes(1)
+        expect(foreign).not.toHaveBeenCalled()
+        expect(event).not.toHaveBeenCalled()
+    })
+
+    it("para de chamar depois do cleanup", () => {
+        const hub = new UserEventHub()
+        const listener = vi.fn()
+        const remove = hub.addRevalidationListener("user-1", listener)
+
+        remove()
+        hub.requestRevalidation("user-1")
+
+        expect(listener).not.toHaveBeenCalled()
+    })
+
+    it("com sessões informadas, alcança só as conexões delas", () => {
+        const hub = new UserEventHub()
+        const revoked = vi.fn()
+        const kept = vi.fn()
+        hub.addRevalidationListener("user-1", revoked, "session-1")
+        hub.addRevalidationListener("user-1", kept, "session-2")
+
+        hub.requestRevalidation("user-1", ["session-1"])
+
+        expect(revoked).toHaveBeenCalledTimes(1)
+        expect(kept).not.toHaveBeenCalled()
+    })
+})
