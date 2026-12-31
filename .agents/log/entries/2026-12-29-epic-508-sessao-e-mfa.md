@@ -146,3 +146,14 @@
 - **Arquivos principais:** `.agents/design/2026-12-28-lumitrack-design/project/`, `.agents/context/10-design-system.md`.
 - **Verificação:** antes da alteração, as telas do canvas eram iguais às da cópia versionada, fora os caminhos dos arquivos.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-30 — README do backend revisado
+
+- **Tipo:** docs
+- **Branch:** `epic/508-sessao-e-mfa` (#508)
+- **O que mudou:**
+  - O `JWT_SECRET` também protege o token contra CSRF, e o README passou a dizer isso.
+  - A seção de testes separa os bancos pelo auxiliar que o teste importa. A tabela antiga separava pelo nome do arquivo, o que não vale para vários testes.
+- **Arquivos principais:** `backend/README.md`.
+- **Verificação:** `verificar-docs.mjs` sem erros; documento carimbado. Restam dois avisos que já existiam (requisitos não citados e variáveis do arquivo de exemplo sem documentação).
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.

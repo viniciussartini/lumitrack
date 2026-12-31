@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-29 hash=85d98e4e7dc3 -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-30 hash=c5125d40c125 -->
 
 # LumiTrack: backend
 
@@ -65,7 +65,7 @@ As obrigatórias, sem valor padrão:
 | Variável | Para que serve |
 | --- | --- |
 | `DATABASE_URL` | Banco da aplicação |
-| `JWT_SECRET` | Assina os tokens de sessão |
+| `JWT_SECRET` | Assina os tokens de sessão e o token contra CSRF (requisição forjada por outro site) |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de e-mail. Os valores do exemplo bastam para subir, mas nenhum e-mail é entregue |
 | `CPF_CNPJ_ENCRYPTION_KEY`, `CPF_CNPJ_BLIND_INDEX_KEY` | Criptografam CPF e CNPJ e permitem buscá-los sem decifrar |
 | `MFA_SECRET_ENCRYPTION_KEY` | Criptografa o segredo da verificação em duas etapas |
@@ -96,10 +96,12 @@ A lista completa está em [Configuração](docs/configuracao.md). Se uma variáv
 npm test
 ```
 
-| Arquivo | O que cobre | Banco |
+Os testes que usam banco escolhem qual pelo auxiliar que importam de `src/shared/test/`:
+
+| Auxiliar | Banco | Onde aparece |
 | --- | --- | --- |
-| `*.service.test.ts`, `*.repository.test.ts` | Regras de negócio e acesso a dados | `DATABASE_TEST_URL` |
-| `*.routes.test.ts` | Rotas completas via HTTP | `DATABASE_HTTP_TEST_URL` |
+| `prisma-test` | `DATABASE_TEST_URL` | A maior parte das regras de negócio e do acesso a dados |
+| `prisma-http-test` | `DATABASE_HTTP_TEST_URL` | Rotas completas via HTTP (`*.routes.test.ts` e os testes da aplicação montada) |
 
 Os testes de ponta a ponta, com navegador, ficam no [frontend](../frontend/README.md#testes). Os mesmos comandos rodam no [CI](../.github/workflows/ci.yml).
 
