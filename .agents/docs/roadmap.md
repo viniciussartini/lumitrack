@@ -4312,7 +4312,7 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
   - O #523 não foi implementado. Com 11 medidores e o processador quatro vezes mais lento, o re-render custa no máximo 10,5 ms por segundo.
   - No #522, o aviso leva só a conta, e cada stream refaz a checagem da própria sessão.
   - No #524, o acúmulo de listeners já não existia; só o intervalo de reconexão mudou.
-- **Medição do #521:** o evento `reading` cai de 703 para 159 bytes. O número vem de cálculo sobre amostras do simulador, e a conferência no DevTools continua pendente.
+- **Medição do #521:** num servidor real, com 11 medidores a 1 Hz, o evento `reading` cai de 730 para 163 bytes, ou de 470 para 105 KiB por minuto. A conferência no DevTools continua pendente.
 - **Pendências abertas:** #710 (E2E de leitura obsoleta instável) e #711 (preparo lento dos testes de posse), as duas P3 e fora das fases.
 
 **Milestone `Endurecimento pós-Fase 30`:** restam o épico #512 (Fase 36), o #576 e os épicos #508 e #510 até a promoção.
