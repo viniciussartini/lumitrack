@@ -17,6 +17,7 @@ const SSE_URL = "/api/iot/stream"
 // Insistir depressa contra um limite atingido ou um servidor fora do ar só
 // consome requisições.
 const SLOW_RECONNECT_DELAY_MS = 30_000
+const FIRST_NETWORK_RETRY_MS = 1000
 const UNAUTHORIZED = 401
 const FORBIDDEN = 403
 const TOO_MANY_REQUESTS = 429
@@ -244,6 +245,28 @@ function buildHandlers(options: AppStreamOptions): StreamHandlers {
     }
 }
 
+// Espera antes da próxima tentativa; `undefined` mantém o intervalo padrão da
+// biblioteca. Sem rede não há resposta que diga quanto esperar, então a espera
+// dobra a cada falha seguida, até o intervalo lento.
+function createRetryPolicy(): {
+    delayFor: (error: unknown) => number | undefined
+    reset: () => void
+} {
+    let failures = 0
+
+    return {
+        delayFor: (error) => {
+            if (error instanceof StreamUnavailableError) return SLOW_RECONNECT_DELAY_MS
+            if (error instanceof StreamRetryError) return undefined
+            const delay = FIRST_NETWORK_RETRY_MS * 2 ** failures++
+            return Math.min(delay, SLOW_RECONNECT_DELAY_MS)
+        },
+        reset: () => {
+            failures = 0
+        },
+    }
+}
+
 // A própria biblioteca reconecta, e o cookie de sessão vigente acompanha cada
 // tentativa.
 function connect(
@@ -252,19 +275,24 @@ function connect(
     handlers: StreamHandlers,
     onError: ((error: unknown) => void) | undefined,
 ): void {
+    const retry = createRetryPolicy()
+
     fetchEventSource(url, {
         signal: controller.signal,
         headers: { Accept: "text/event-stream" },
         credentials: "include",
         openWhenHidden: true,
         ...handlers,
+        onopen: async (response) => {
+            await handlers.onopen(response)
+            retry.reset()
+        },
         onerror: (err) => {
             onError?.(err)
             if (err instanceof FatalStreamError) {
                 throw err
             }
-            // undefined mantém o intervalo padrão da biblioteca.
-            return err instanceof StreamUnavailableError ? SLOW_RECONNECT_DELAY_MS : undefined
+            return retry.delayFor(err)
         },
     }).catch((err) => {
         if (controller.signal.aborted) return
