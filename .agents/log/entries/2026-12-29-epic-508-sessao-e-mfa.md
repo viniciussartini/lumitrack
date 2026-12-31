@@ -136,3 +136,13 @@
 - **Arquivos principais:** `frontend/src/styles/industry.css`, `statusContrast.test.ts`, `PasswordRequirements.tsx`, os cinco componentes com o selo ao vivo, `.agents/design/2026-12-28-lumitrack-design/project/`, `.agents/context/10-design-system.md`.
 - **Verificação:** teste de contraste nos dois temas, falhando antes; testes dos componentes que usam as cores, tipos e lint.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-30 — "Dados ao vivo" nas telas do design
+
+- **Tipo:** docs
+- **Branch:** `epic/508-sessao-e-mfa` (#704)
+- **O que mudou:**
+  - O texto "Dados ao vivo" passou a usar o verde de status em 133 telas, no canvas e na cópia versionada, como no código. As 141 telas que usam cores de status carregam o mesmo trecho no `<helmet>`.
+- **Arquivos principais:** `.agents/design/2026-12-28-lumitrack-design/project/`, `.agents/context/10-design-system.md`.
+- **Verificação:** antes da alteração, as telas do canvas eram iguais às da cópia versionada, fora os caminhos dos arquivos.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
