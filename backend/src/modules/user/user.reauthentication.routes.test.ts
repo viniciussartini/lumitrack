@@ -114,7 +114,8 @@ describe("excluir a conta exige a senha", () => {
     })
 })
 
-describe("excluir a conta com MFA exige também o código", () => {
+// Ativar o MFA gera o hash de dez códigos de backup: passa do limite padrão no CI.
+describe("excluir a conta com MFA exige também o código", { timeout: 15_000 }, () => {
     const app = buildApp()
 
     it("sem o código: 422 e a conta continua", async () => {
