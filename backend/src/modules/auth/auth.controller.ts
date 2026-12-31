@@ -5,7 +5,7 @@ import type { UserService } from "@/modules/user/user.service.js"
 import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 import type { AuditService } from "@/shared/audit/audit.service.js"
 import { getRequestContext } from "@/shared/audit/requestContext.js"
-import { UnauthorizedError } from "@/shared/errors/AppError.js"
+import { TooManyRequestsError, UnauthorizedError } from "@/shared/errors/AppError.js"
 import { env } from "@/config/env.js"
 import { generateBlindIndex } from "@/shared/crypto/blindIndex.js"
 import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
@@ -172,13 +172,16 @@ export class AuthController {
 
             this.respondWithSession(res, session)
         } catch (error) {
-            if (error instanceof UnauthorizedError) {
+            // A recusa durante a espera também é registrada: sem ela, um ataque
+            // que insiste com a etapa bloqueada não deixaria rastro.
+            const lockedOut = error instanceof TooManyRequestsError
+            if (lockedOut || error instanceof UnauthorizedError) {
                 await this.auditService.record({
                     userId: null,
                     action: "LOGIN",
                     outcome: "FAILURE",
                     resourceType: "User",
-                    metadata: { mfaStep: true },
+                    metadata: { mfaStep: true, ...(lockedOut && { lockedOut }) },
                     ...getRequestContext(req),
                 })
             }

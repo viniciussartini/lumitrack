@@ -131,7 +131,8 @@ describe("código de backup", () => {
     })
 })
 
-describe("espera progressiva por conta", () => {
+// Cada tentativa refaz o login, com bcrypt: os blocos passam do limite padrão.
+describe("espera progressiva por conta", { timeout: 30_000 }, () => {
     it("o quinto erro bloqueia a etapa, mesmo com outro mfaToken e o código certo", async () => {
         await failTimes(5)
 
@@ -172,8 +173,7 @@ describe("espera progressiva por conta", () => {
         expect(evaluated.length).toBeLessThanOrEqual(5)
     })
 
-    it("redefinir a senha libera a etapa", async () => {
-        await failTimes(5)
+    const resetPassword = async (): Promise<void> => {
         await repository.createPasswordReset({
             userId,
             token: "hash-de-teste",
@@ -187,7 +187,38 @@ describe("espera progressiva por conta", () => {
             resetId: reset!.id,
             hashedPassword: user.password,
         })
+    }
+
+    it("redefinir a senha libera a etapa", async () => {
+        await failTimes(5)
+
+        await resetPassword()
 
         await expect(attempt(await rightCode())).resolves.toBeDefined()
+    })
+
+    it("redefinir a senha não devolve a espera ao começo", async () => {
+        await failTimes(5)
+        await resetPassword()
+
+        await failTimes(5)
+
+        await expectLockedFor(HOUR_MS)
+    })
+
+    it("desativar o MFA zera os erros, a espera e o nível", async () => {
+        await failTimes(5)
+
+        await authService.disableMfa(userId, {
+            password: credentials.password,
+            code: await rightCode(),
+        })
+
+        const user = await prismaTest.user.findUniqueOrThrow({ where: { id: userId } })
+        expect(user).toMatchObject({
+            mfaFailedAttempts: 0,
+            mfaLockoutLevel: 0,
+            mfaLockedUntil: null,
+        })
     })
 })

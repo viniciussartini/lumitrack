@@ -10,7 +10,7 @@ O código TOTP podia ser usado várias vezes na janela de cerca de 90 s, o códi
 
 ## Decisão
 
-Cada código vale uma vez. No login, 5 erros seguidos deixam a etapa do segundo fator em espera **por conta**: 15 min, 1 h, depois 24 h a cada novo bloco de erros. Um acerto, a redefinição de senha ou a desativação do MFA zeram a contagem. A tentativa é contada antes de o código ser conferido, para que pedidos simultâneos não passem do limite.
+Cada código vale uma vez. No login, 5 erros seguidos deixam a etapa do segundo fator em espera **por conta**: 15 min, 1 h, depois 24 h a cada novo bloco de erros. Um acerto ou a desativação do MFA zeram os erros e o nível da espera. A redefinição de senha libera a espera e zera os erros, mas mantém o nível: quem controla o e-mail da conta recupera o acesso na hora sem voltar à espera mais curta. A recusa durante a espera entra no log de auditoria. A tentativa é contada antes de o código ser conferido, para que pedidos simultâneos não passem do limite.
 
 ## Alternativas consideradas
 
@@ -21,6 +21,6 @@ Cada código vale uma vez. No login, 5 erros seguidos deixam a etapa do segundo 
 ## Consequências
 
 - Positivas: a força bruta do código deixa de crescer com o número de endereços.
-- Negativas: quem tem a senha consegue segurar o dono fora da conta por até 24 h; a saída é redefinir a senha. Ativar o MFA e entrar nos mesmos 30 s exige o código seguinte.
+- Negativas: quem tem a senha consegue segurar o dono fora da conta por até 24 h; a saída é redefinir a senha, o que dá a quem controla o e-mail mais 5 tentativas por redefinição, com a espera seguinte já no nível acumulado. Ativar o MFA e entrar nos mesmos 30 s exige o código seguinte.
 - A objeção ao bloqueio de conta (travar a conta alheia sabendo só o e-mail) não se aplica a esta etapa. O bloqueio no login por senha segue em aberto no `07`.
 - O MFA é recusado nas contas de demonstração, que não são afetadas.

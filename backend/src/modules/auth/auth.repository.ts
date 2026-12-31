@@ -125,9 +125,14 @@ export class AuthRepository {
         await this.prisma.$transaction([
             this.prisma.user.update({
                 where: { id: params.userId },
-                // Quem redefine a senha provou posse do e-mail e tira o acesso
-                // de quem estava errando o segundo fator.
-                data: { password: params.hashedPassword, ...NO_MFA_LOCKOUT },
+                // Quem redefine a senha provou posse do e-mail e libera a etapa.
+                // O nível da espera fica: senão, quem controla o e-mail ganharia
+                // a cada redefinição as tentativas e a espera mais curta.
+                data: {
+                    password: params.hashedPassword,
+                    mfaFailedAttempts: 0,
+                    mfaLockedUntil: null,
+                },
             }),
             this.prisma.passwordReset.update({
                 where: { id: params.resetId },

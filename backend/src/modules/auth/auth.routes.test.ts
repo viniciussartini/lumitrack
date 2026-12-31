@@ -984,6 +984,47 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(response.status).toBe(401)
         })
 
+        it("o perfil não expõe o estado interno do segundo fator", async () => {
+            const token = await registerAndLoginMobile()
+            await enableMfaViaHttp(token)
+
+            const response = await request(app)
+                .get("/api/auth/me")
+                .set("Authorization", `Bearer ${token}`)
+
+            expect(response.status).toBe(200)
+            const keys = Object.keys(response.body.data as object)
+            expect(keys).not.toContain("mfaLastUsedStep")
+            expect(keys).not.toContain("mfaFailedAttempts")
+            expect(keys).not.toContain("mfaLockoutLevel")
+            expect(keys).not.toContain("mfaLockedUntil")
+        })
+
+        it("audita a tentativa recusada durante a espera", async () => {
+            const token = await registerAndLoginMobile()
+            await enableMfaViaHttp(token)
+            const loginRes = await request(app).post("/api/auth/login").send({
+                email: validUser.email,
+                password: validUser.password,
+                channel: "MOBILE",
+            })
+            const { mfaToken } = loginRes.body.data as { mfaToken: string }
+            const tryCode = () =>
+                request(app).post("/api/auth/login/mfa").send({ mfaToken, code: "000000" })
+            for (let index = 0; index < 5; index += 1) await tryCode()
+
+            const response = await tryCode()
+
+            expect(response.status).toBe(429)
+            const logs = await prismaHttpTest.auditLog.findMany({
+                where: { action: "LOGIN", outcome: "FAILURE" },
+            })
+            expect(logs.map((log) => log.metadata)).toContainEqual({
+                mfaStep: true,
+                lockedOut: true,
+            })
+        })
+
         it("registra LOGIN/SUCCESS apenas ao completar o MFA, não na primeira etapa", async () => {
             const token = await registerAndLoginMobile() // 1 LOGIN/SUCCESS (sem MFA ainda)
             const { secret } = await enableMfaViaHttp(token)
