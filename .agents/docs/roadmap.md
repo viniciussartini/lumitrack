@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2026-12-31 · Próximo: promover a `staging` à `main` com as Fases 34 e 35 juntas e detalhar a Fase 36
+> Última atualização: 2026-12-31 · Próximo: épico #512 (Fase 36)
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -48,7 +48,7 @@
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
-| 36 | Qualidade — componentes e travas; fecha a milestone | Planejada — #544, #548 e #554 entregues no épico #665; falta o épico #512 (#530–#533) |
+| 36 | Qualidade — componentes e travas; fecha a milestone | **Detalhada** — #544, #548 e #554 entregues no épico #665; faltam o épico #512 (#532, #533, #531 e #530, nesta ordem), o #710 e o #711 |
 
 ## Fase 1 — Fundação Industry + Autenticação
 
@@ -3335,13 +3335,85 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ### Fase 36 — Qualidade: componentes e travas
 
-**Entrega (milestone):** `Endurecimento pós-Fase 30` (Fases 32–36). **É a última fase da entrega: ao concluí-la, fechar a milestone no GitHub e mover para o backlog o que sobrar dos pacotes de baixa prioridade.**
+**Entrega (milestone):** `Endurecimento pós-Fase 30` (Fases 32–36). É a última fase da entrega. A milestone só fecha na promoção à `main`, porque os épicos ficam abertos até lá; o que sobrar dos pacotes de baixa prioridade vai para o backlog nesse momento.
 
-> **Gate:** as travas mecânicas fecham a porta da reincidência, depois que o código foi arrumado nas fases anteriores. **Será detalhada ao chegar.** Fonte: `2026-10-12-qualidade-audit.md`.
+> **Gate:** as travas mecânicas fecham a porta da reincidência, depois que o código foi arrumado nas fases anteriores. Fonte: `2026-10-12-qualidade-audit.md`, com o débito medido de novo em 2026-12-31.
 
-- **#544 (P1 · M)** — quebrar `PropertyForm` em subcomponentes (e eliminar os casts de `watch`).
-- **Épico #512 (P1 · L), nesta ordem:** #533 escopo do JSDoc (M) → #532 `#NNN` e "Fase N" na trava de rastreabilidade e varredura dos ~45 pontos (M) → #531 regex de tokens de design e tokens de `leading` e título (M) → #530 catálogo de exceções do ESLint, **por último**, porque os tetos só podem ser medidos com o código final.
-- **Oportunistas:** #548 (conta demo, e-mail, lint e simulador; o item de `blockDemoWrite` não subiu para a Fase 32 e continua aqui, o item de e-mail já saiu, com o #657 e o PR #663, e o #543 só move o arquivo) e #554 (constantes, tipagem e testes, com o Q-16).
+**Já entregue:** #544, #548 e #554, no épico #665.
+
+**Épico #512 (P1 · L), nesta ordem:** #532, #533, #531 e #530, na branch `epic/512-travas-de-qualidade`. A trava de rastreabilidade vem antes do JSDoc para conferir os comentários novos, e os tetos do ESLint ficam por último porque só podem ser medidos com o código final.
+
+**Gate do épico:** cada regra nova tem o débito medido antes e um teste que falha se ela for removida; `npm run lint` passa nos quatro pacotes.
+
+### Trava de rastreabilidade (#532)
+
+- **Comportamento:** comentário que cita número de issue ou "Fase N" reprova.
+- **Cobre:** achado Q-09. Sem RF.
+- **Priority:** P1 · **Size:** M
+- **Áreas:** `eslint-rules/no-comment-req-refs.js` e `eslint.config.js` dos quatro pacotes, `scripts/` da raiz, `.github/workflows/ci.yml`, `06`
+- **Critérios de aceite:**
+  1. A regra dos quatro pacotes pega `#NNN` e "Fase N" em `.ts`, `.tsx` e `*.config.js`, com teste.
+  2. Um script na raiz cobre `scripts/`, CSS e `schema.prisma`, que o lint não alcança, e roda no CI.
+  3. A varredura zera os pontos existentes, incluídos os nomes de teste que o laudo cita.
+- **Depende de:** —.
+- **Risco/observações:** em 2026-12-31 havia 35 linhas com "Fase N" em 16 arquivos, além de `#NNN` em três conectores do IoT e em nomes de teste. Medir os falsos positivos antes de ligar: cor em hexadecimal só com dígitos casa com `#NNN`, e a "fase A/B/C" elétrica não leva número.
+
+### JSDoc obrigatório (#533)
+
+- **Comportamento:** todo export público de `shared/` e dos módulos tem contrato documentado.
+- **Cobre:** achado Q-17. Sem RF.
+- **Priority:** P1 · **Size:** L (era M)
+- **Áreas:** `backend/eslint.config.js`, `src/shared/`, `src/modules/`, `src/app.ts`, `06`
+- **Critérios de aceite:**
+  1. A regra cobre `src/shared/**`, `src/modules/**` e `app.ts`, sem rotas, schemas e testes.
+  2. O débito é zerado, com blocos que explicam contrato e motivo em vez de repetir o nome.
+  3. Tipos e interfaces não entram na regra: o `06` não pede.
+  4. O `06` descreve o escopo novo.
+- **Depende de:** #532.
+- **Risco/observações:** medido em 2026-12-31: 414 violações em 73 arquivos, com 294 exports sem bloco (142 em `shared/`, 97 no `iot-worker`, 55 nos arquivos de módulo sem sufixo). A issue estimava cerca de 25 em `shared/`. Sozinhos, rotas são mais 57 violações e, com tipos e interfaces, o total iria a 566.
+
+### Tokens de design (#531)
+
+- **Comportamento:** valor arbitrário novo no frontend reprova no lint.
+- **Cobre:** achado Q-06. Sem RF.
+- **Priority:** P1 · **Size:** M
+- **Áreas:** `frontend/eslint.config.js`, `styles/industry.css`, componentes e páginas
+- **Critérios de aceite:**
+  1. A regra pega também `clamp`, `ch`, `vh`, `vw` e valores que começam por ponto, como `.07em`.
+  2. Valor repetido 8 vezes ou mais vira token, com o mesmo valor de hoje, sem mudança visual.
+  3. O resto é catalogado por contagem, com as supressões do ESLint, em vez de desligar a regra no arquivo inteiro.
+  4. O `/design-sync` fica fora.
+- **Depende de:** —.
+- **Risco/observações:** medido em 2026-12-31: 214 ocorrências em 61 arquivos. A maior família é `tracking` (66), que a issue não cita e a trava atual não vê; depois `leading` (39) e `gap` (35).
+
+### Exceções do ESLint (#530)
+
+- **Comportamento:** uma exceção de complexidade ou de linhas não sobrevive ao arquivo nem ao motivo dela.
+- **Cobre:** achado Q-05. Sem RF.
+- **Priority:** P1 · **Size:** S
+- **Áreas:** `eslint.config.js` dos pacotes, `scripts/` da raiz, `.github/workflows/ci.yml`
+- **Critérios de aceite:**
+  1. As exceções mortas saem, e os tetos são medidos com o código final, arredondados para a dezena acima.
+  2. O CI falha se uma exceção apontar para arquivo que não existe ou ficar folgada. Isso substitui o "revisar na Fase 18".
+  3. Nenhum componente é refatorado só por causa do teto.
+- **Depende de:** #532, #533 e #531, que mexem nos mesmos arquivos.
+- **Risco/observações:** em 2026-12-31, 7 arquivos listados não existiam mais e 4 exceções já cabiam na regra global. O item do `ConsumptionService` já está resolvido.
+
+### E2E de leitura obsoleta instável (#710)
+
+- **Comportamento:** o teste de leitura obsoleta passa ou falha pelo que o código faz.
+- **Priority:** P3 · **Size:** XS
+- **Áreas:** `frontend/tests/e2e/realtime.spec.ts`
+- **Critérios de aceite:** causa identificada e corrigida, com o teste passando em execuções repetidas.
+- **Depende de:** —.
+
+### Preparo lento dos testes de posse (#711)
+
+- **Comportamento:** a suíte de posse deixa de estourar o limite de tempo no preparo.
+- **Priority:** P3 · **Size:** S
+- **Áreas:** `app.ownership-404.test.ts`
+- **Critérios de aceite:** causa identificada e corrigida, ou registrada com medição.
+- **Depende de:** —.
 
 ## Itens avulsos, fora das fases
 
@@ -4334,3 +4406,14 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - Conferir no DevTools os bytes por minuto do `/api/iot/stream` (critério 1 do #521).
 
 **Próximo:** promoção da `staging` à `main` e detalhamento da Fase 36.
+
+### Replanejamento de 2026-12-31 (detalhamento da Fase 36)
+
+**O que mudou:**
+
+- O épico #512 foi detalhado, com o débito de cada trava medido de novo. O #532 passa à frente do #533, e o #533 sobe de M para L.
+- O #710 e o #711 entram na fase: CI instável atrapalha mais com uma promoção grande pela frente.
+- O #576 e o #637 continuam sem correção publicada (`braces` 3.0.3 é a última versão, e o `@prisma/config` ainda traz `effect` 3.20.0); o #676 aguarda decisão; o #315 é da milestone do simulador.
+- **A promoção à `main` fica para depois**, por decisão do usuário: a maior parte do que falta sobe de uma vez (Fase 36 e épicos C e B da Fase 31). Até lá, as correções da Fase 34 ficam fora de produção. Em 2026-12-31 o lote tinha 37 commits, 265 arquivos e 2 migrações. As conferências das Fases 34 e 35 continuam valendo.
+
+**Próximo:** épico #512; depois, os épicos C e B da Fase 31.
