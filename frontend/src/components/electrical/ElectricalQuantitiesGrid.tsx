@@ -1,7 +1,8 @@
 import { Activity, AlertCircle, Gauge, Plug, Waves, Zap, type LucideIcon } from "lucide-react"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { ElectricalQuantityCardView } from "@/components/electrical/ElectricalQuantityCardView"
-import { useRealtimeReadings } from "@/contexts/RealtimeContext"
+import { useReadingDetail, useRealtimeReadings } from "@/contexts/RealtimeContext"
+import { isDetailedReading } from "@/lib/sse/appStream"
 import {
     buildElectricalQuantityCards,
     type ElectricalQuantityKey,
@@ -34,7 +35,7 @@ interface ElectricalQuantitiesGridProps {
  *     sem isso, `meterId` undefined por erro parecia "sem medidor", uma
  *     afirmação falsa;
  *   - sem medidor vinculado: `EmptyState`;
- *   - medidor sem nenhuma leitura SSE ainda: mesmo bloco "Aguardando
+ *   - medidor sem nenhuma leitura detalhada ainda: mesmo bloco "Aguardando
  *     leituras..." de `RealtimePowerChart` — nunca mostra os cards com 0;
  *   - leitura presente: os 5 cards de `buildElectricalQuantityCards`, cada
  *     grandeza ausente dentro deles vira "-", não a grade inteira.
@@ -45,6 +46,7 @@ export const ElectricalQuantitiesGrid = ({
     isMeterError,
 }: ElectricalQuantitiesGridProps) => {
     const { readingsByMeterId } = useRealtimeReadings()
+    useReadingDetail(meterId)
 
     if (isMeterLoading) {
         return (
@@ -77,7 +79,7 @@ export const ElectricalQuantitiesGrid = ({
 
     const reading = readingsByMeterId[meterId]
 
-    if (!reading) {
+    if (!reading || !isDetailedReading(reading)) {
         return (
             <div
                 data-testid="electrical-quantities-empty"

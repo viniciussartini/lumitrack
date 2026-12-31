@@ -15,17 +15,18 @@
  *
  * Contrato de eventos:
  *   connected     { meterCount }
- *   reading       { meterId, voltage, current, powerW, powerFactor, receivedAt }
+ *   reading       { meterId, voltage, current, powerW, receivedAt }; o medidor
+ *                 pedido em `?detail=` leva também o fator de potência e as
+ *                 grandezas por fase
  *   alert-firing  { type: "start"|"end", alertId, alertName, meterId, startedAt, endedAt? }
  *   notification  { ...Notification }
  */
 import { createStreamConnectionLimiter } from "@/modules/iot/sse-connection-limiter.js"
+import { createReadingSerializer } from "@/modules/iot/reading-serializer.js"
+import { z } from "zod"
 import { Router, type Request, type RequestHandler, type Response } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
-import type {
-    IoTDataProcessor,
-    MeterReadingSample,
-} from "@/modules/iot/iot-worker/IoTDataProcessor.js"
+import type { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 import type { UserEventHub } from "@/shared/sse/user-event-hub.js"
 import { logger } from "@/shared/logger/logger.js"
@@ -203,6 +204,16 @@ function startMembershipRefresh(options: {
     }, intervalMs)
 }
 
+// Não confere posse: só chegam à conexão amostras dos medidores do usuário, e
+// pedir o detalhe de outro não muda nada.
+const streamQuerySchema = z.object({ detail: z.uuid().optional() })
+
+// Antes do limitador, para um pedido inválido não ocupar vaga de conexão.
+const validateStreamQuery: RequestHandler = (req, _res, next) => {
+    const parsed = streamQuerySchema.safeParse(req.query)
+    next(parsed.success ? undefined : parsed.error)
+}
+
 // Corpo da conexão SSE em si (uma vez já autenticada por qualquer um dos
 // dois caminhos acima) — extraído pelo mesmo motivo do middleware acima.
 function createStreamHandler(
@@ -212,19 +223,12 @@ function createStreamHandler(
     authRepository: AuthRepository,
     membershipRefreshIntervalMs: number,
 ) {
-    // Compartilhado entre TODAS as conexões deste router (não por conexão) —
-    // uma amostra processada é o mesmo objeto para todo listener que a
-    // recebe (IoTDataProcessor.process() itera um Set de listeners com a
-    // mesma referência, ver processo lá). Múltiplas conexões do mesmo
-    // usuário (abas/dispositivos diferentes) hoje serializavam a mesma
-    // amostra uma vez por conexão; a WeakMap garante uma serialização por
-    // amostra, e o próprio GC libera a entrada quando a amostra deixa de ser
-    // referenciada por qualquer listener.
-    const serializedSampleCache = new WeakMap<MeterReadingSample, string>()
+    const serializeReading = createReadingSerializer()
 
     return async (req: Request, res: Response): Promise<void> => {
         const { id: userId } = (req as AuthenticatedRequest).user
         const { authToken } = req as AuthenticatedRequest
+        const { detail } = streamQuerySchema.parse(req.query)
 
         // Configura os headers SSE obrigatórios.
         res.setHeader("Content-Type", "text/event-stream")
@@ -243,13 +247,7 @@ function createStreamHandler(
         const readingUnsub = processor.addSampleListener((sample) => {
             if (!userMeterIds.has(sample.meterId)) return
 
-            let payload = serializedSampleCache.get(sample)
-            if (payload === undefined) {
-                payload = JSON.stringify(sample)
-                serializedSampleCache.set(sample, payload)
-            }
-
-            writeEvent("reading", payload)
+            writeEvent("reading", serializeReading(sample, sample.meterId === detail))
         })
 
         // ─── Listener de eventos por usuário (alert-firing, notification) ────
@@ -315,6 +313,7 @@ export function iotStreamRoutes(
     router.get(
         "/stream",
         authenticate,
+        validateStreamQuery,
         createStreamConnectionLimiter(),
         createStreamHandler(
             new MeterRepository(prismaClient),

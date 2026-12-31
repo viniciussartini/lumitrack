@@ -41,8 +41,9 @@ class StreamRetryError extends Error {
 /**
  * Contrato de eventos (ver backend/src/modules/iot/iot-stream.routes.ts):
  *   connected     { meterCount }
- *   reading       { meterId, voltage, current, powerW, powerFactor, receivedAt,
- *                    ...grandezas por fase opcionais (ADR-0022) }
+ *   reading       { meterId, voltage, current, powerW, receivedAt }; o medidor
+ *                    de `?detail=` leva também `powerFactor` e as grandezas por
+ *                    fase (ADR-0022)
  *   alert-firing  { type: "start"|"end", alertId, alertName, meterId, startedAt, endedAt? }
  *   notification  { ...Notification }
  */
@@ -93,9 +94,15 @@ export interface ReadingPayload extends OptionalElectricalFields {
     voltage: number
     current: number
     powerW: number
-    powerFactor: number
+    /** Só vem no medidor cujo detalhe foi pedido, como as grandezas por fase. */
+    powerFactor?: number
     receivedAt: string
 }
+
+export type DetailedReadingPayload = ReadingPayload & { powerFactor: number }
+
+export const isDetailedReading = (reading: ReadingPayload): reading is DetailedReadingPayload =>
+    reading.powerFactor !== undefined
 
 export interface AlertFiringPayload {
     type: "start" | "end"
@@ -107,6 +114,8 @@ export interface AlertFiringPayload {
 }
 
 export interface AppStreamOptions {
+    /** Medidor que deve chegar com todas as grandezas. */
+    detailMeterId?: string | undefined
     onConnected?: (payload: ConnectedPayload) => void
     onReading?: (payload: ReadingPayload) => void
     onAlertFiring?: (payload: AlertFiringPayload) => void
@@ -238,11 +247,12 @@ function buildHandlers(options: AppStreamOptions): StreamHandlers {
 // A própria biblioteca reconecta, e o cookie de sessão vigente acompanha cada
 // tentativa.
 function connect(
+    url: string,
     controller: AbortController,
     handlers: StreamHandlers,
     onError: ((error: unknown) => void) | undefined,
 ): void {
-    fetchEventSource(SSE_URL, {
+    fetchEventSource(url, {
         signal: controller.signal,
         headers: { Accept: "text/event-stream" },
         credentials: "include",
@@ -265,7 +275,10 @@ function connect(
 export const createAppStream = (options: AppStreamOptions): (() => void) => {
     const controller = new AbortController()
 
-    connect(controller, buildHandlers(options), options.onError)
+    const { detailMeterId } = options
+    const url = detailMeterId ? `${SSE_URL}?detail=${encodeURIComponent(detailMeterId)}` : SSE_URL
+
+    connect(url, controller, buildHandlers(options), options.onError)
 
     return () => {
         controller.abort()

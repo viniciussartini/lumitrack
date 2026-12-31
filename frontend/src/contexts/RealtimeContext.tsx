@@ -6,6 +6,7 @@ import {
     useState,
     type ReactNode,
     useRef,
+    type RefObject,
 } from "react"
 import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router"
@@ -42,6 +43,9 @@ const RealtimeReadingsContext = createContext<RealtimeReadingsContextValue>({
     readingsByMeterId: {},
 })
 
+// Contexto à parte, com valor estável: quem pede detalhe não re-renderiza por isso.
+const ReadingDetailContext = createContext<(meterId: string | undefined) => void>(() => {})
+
 interface RealtimeProviderProps {
     children: ReactNode
 }
@@ -50,6 +54,8 @@ interface StreamHandlerDeps {
     queryClient: QueryClient
     openPath: (path: string) => void
     setIsConnected: (value: boolean) => void
+    /** Sobrevive à troca de detalhe: a reabertura também precisa buscar o que perdeu. */
+    hasOpenedRef: RefObject<boolean>
     setReadingsByMeterId: (
         updater: (prev: Record<string, ReadingPayload>) => Record<string, ReadingPayload>,
     ) => void
@@ -64,9 +70,9 @@ const buildStreamHandlers = ({
     queryClient,
     openPath,
     setIsConnected,
+    hasOpenedRef,
     setReadingsByMeterId,
 }: StreamHandlerDeps): AppStreamOptions => {
-    let hasOpened = false
     // `alerts.all` é prefixo da chave dos disparos: uma invalidação cobre as duas.
     const refreshAlerts = (): void => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all })
@@ -77,11 +83,11 @@ const buildStreamHandlers = ({
             setIsConnected(true)
             // O stream não reenvia o que aconteceu enquanto esteve fora: a
             // reabertura busca de novo. Na primeira, as telas acabaram de buscar.
-            if (hasOpened) {
+            if (hasOpenedRef.current) {
                 void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list() })
                 refreshAlerts()
             }
-            hasOpened = true
+            hasOpenedRef.current = true
         },
 
         onReading: (reading) => {
@@ -173,6 +179,8 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
     // A conexão depende de quem está logado, não do objeto `user`: atualizar o
     // perfil não pode derrubar e reabrir o stream.
     const userId = user?.id
+    const [detailMeterId, setDetailMeterId] = useState<string | undefined>(undefined)
+    const hasOpenedRef = useRef(false)
     // O `navigate` muda a cada troca de página, e o stream só precisa do atual
     // quando alguém clica num aviso.
     const navigateRef = useRef(navigate)
@@ -180,27 +188,31 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
         navigateRef.current = navigate
     }, [navigate])
 
+    // O que foi recebido pertence à sessão, não à conexão: reabrir o stream para
+    // trocar o detalhe mantém as leituras e o indicador de conexão.
+    useEffect(
+        () => () => {
+            hasOpenedRef.current = false
+            setReadingsByMeterId({})
+            setIsConnected(false)
+        },
+        [userId, isAuthenticated],
+    )
+
     useEffect(() => {
-        // Nada a fazer sem sessão — `isConnected` já começa `false`
-        // (useState inicial) e, se veio de uma sessão conectada, o cleanup
-        // do efeito anterior (abaixo) já zerou antes deste corpo rodar.
         if (!isAuthenticated || !userId) return
 
-        const cleanup = createAppStream(
-            buildStreamHandlers({
+        return createAppStream({
+            ...buildStreamHandlers({
                 queryClient,
                 openPath: (path) => void navigateRef.current(path),
                 setIsConnected,
+                hasOpenedRef,
                 setReadingsByMeterId,
             }),
-        )
-
-        return () => {
-            cleanup()
-            setReadingsByMeterId({})
-            setIsConnected(false)
-        }
-    }, [userId, isAuthenticated, queryClient])
+            detailMeterId,
+        })
+    }, [userId, isAuthenticated, queryClient, detailMeterId])
 
     // Memoização explícita, não deixada por conta do React Compiler: os dois
     // objetos de `value` são recriados a cada render de `RealtimeProvider`
@@ -213,7 +225,9 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
     return (
         <RealtimeConnectionContext.Provider value={connectionValue}>
             <RealtimeReadingsContext.Provider value={readingsValue}>
-                {children}
+                <ReadingDetailContext.Provider value={setDetailMeterId}>
+                    {children}
+                </ReadingDetailContext.Provider>
             </RealtimeReadingsContext.Provider>
         </RealtimeConnectionContext.Provider>
     )
@@ -224,3 +238,19 @@ export const useRealtimeConnection = (): RealtimeConnectionContextValue =>
 
 export const useRealtimeReadings = (): RealtimeReadingsContextValue =>
     useContext(RealtimeReadingsContext)
+
+/**
+ * Pede que o stream traga todas as grandezas de um medidor enquanto o
+ * componente estiver montado. Um medidor por vez.
+ *
+ * @param meterId - Medidor exibido; `undefined` enquanto não se sabe qual é.
+ */
+export const useReadingDetail = (meterId: string | undefined): void => {
+    const setDetailMeterId = useContext(ReadingDetailContext)
+
+    useEffect(() => {
+        if (!meterId) return
+        setDetailMeterId(meterId)
+        return () => setDetailMeterId(undefined)
+    }, [meterId, setDetailMeterId])
+}

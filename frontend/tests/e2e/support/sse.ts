@@ -47,7 +47,7 @@ const STRICT_MODE_MOUNT_ATTEMPTS = 2
 export const mockSseStream = async (page: Page, initialBody: string): Promise<void> => {
     let requestCount = 0
 
-    await page.route("**/api/iot/stream", (route) => {
+    await page.route("**/api/iot/stream*", (route) => {
         requestCount += 1
 
         const isStrictModeMountAttempt = requestCount <= STRICT_MODE_MOUNT_ATTEMPTS

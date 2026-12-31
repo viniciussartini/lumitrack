@@ -159,12 +159,12 @@ Cada usuário guarda até 100 relatórios emitidos por `POST /api/reports`; no t
 
 | Método e rota | Descrição |
 | --- | --- |
-| `GET /stream` | Abre o SSE, por cookie ou Bearer |
+| `GET /stream` | Abre o SSE, por cookie ou Bearer. `?detail=<meterId>` pede todas as grandezas de um medidor |
 
 | Evento | Conteúdo |
 | --- | --- |
 | `connected` | `{ meterCount }` |
-| `reading` | `{ meterId, voltage, current, powerW, powerFactor, receivedAt }` |
+| `reading` | `{ meterId, voltage, current, powerW, receivedAt }`; o medidor de `detail` leva também `powerFactor` e as grandezas por fase |
 | `alert-firing` | `{ type: "start" \| "end", alertId, alertName, meterId, startedAt, endedAt? }` |
 | `notification` | A notificação completa |
 

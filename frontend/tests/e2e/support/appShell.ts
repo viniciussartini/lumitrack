@@ -72,7 +72,7 @@ export const mockAppShellBackground = async (page: Page) => {
     // response.ok E content-type começando com `text/event-stream` — senão
     // lança FatalStreamError e não retenta. Body vazio = conexão aberta que
     // nunca emite evento, que é o que a maioria dos specs quer.
-    await page.route("**/api/iot/stream", (route) =>
+    await page.route("**/api/iot/stream*", (route) =>
         route.fulfill({ status: 200, contentType: "text/event-stream", body: "" }),
     )
 }

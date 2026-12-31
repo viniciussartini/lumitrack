@@ -48,6 +48,12 @@ describe("createAppStream — conexão", () => {
         expect(openedWith().openWhenHidden).toBe(true)
     })
 
+    it("pede o detalhe do medidor na URL", () => {
+        createAppStream({ detailMeterId: "meter-1" })
+
+        expect(mockedFetchEventSource.mock.calls[0]![0]).toBe("/api/iot/stream?detail=meter-1")
+    })
+
     it("a função de cleanup aborta a conexão", () => {
         const cleanup = createAppStream({})
 
