@@ -9,3 +9,14 @@
 - **Medição:** com 11 medidores a 1 Hz, sobre amostras do gerador do simulador, o evento cai de 703 para 159 bytes, ou de cerca de 453 para 102 KiB por minuto por aba.
 - **Decisão:** sem compressão no SSE, porque o evento compacto já resolve o volume.
 - **Pendências:** conferir os bytes por minuto no DevTools. O E2E de leitura obsoleta (`realtime.spec.ts`) é instável, com e sem esta mudança.
+
+## 2026-12-31 — Stream corta na hora ao encerrar a sessão
+
+- **Tipo:** feature
+- **Branch:** `epic/510-tempo-real-sse`
+- **O que mudou:**
+  - Revogar sessão (logout, lista de sessões, reuso de refresh, teto, redefinição de senha, troca de e-mail, exclusão da conta) pede aos streams da conta que confiram o acesso na hora. Só fecham os das sessões revogadas.
+  - Criar medidor ou excluir qualquer registro atualiza o conjunto de medidores das conexões abertas.
+  - O pedido usa um canal à parte no `UserEventHub` e não chega ao navegador. A conferência periódica continua.
+- **Decisão:** o aviso leva só a conta, e cada conexão refaz a própria checagem no banco. O hub é em memória, o que basta com uma instância do backend.
+- **Pendências:** nenhuma.

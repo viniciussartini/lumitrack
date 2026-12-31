@@ -168,6 +168,6 @@ Cada usuário guarda até 100 relatórios emitidos por `POST /api/reports`; no t
 | `alert-firing` | `{ type: "start" \| "end", alertId, alertName, meterId, startedAt, endedAt? }` |
 | `notification` | A notificação completa |
 
-A cada 60 s o servidor revalida a sessão e a lista de medidores, e envia um sinal de vida a cada 30 s. Por isso um logout encerra o stream em até um minuto.
+Uma revogação de sessão fecha na hora os streams das sessões encerradas, e criar ou excluir medidor, imóvel, área ou dispositivo atualiza o que o stream transmite. A cada 60 s o servidor ainda confere a sessão e os medidores, para o que não passa pela API, como a expiração, e envia um sinal de vida a cada 30 s.
 
 Cada conta mantém até 5 streams abertos ao mesmo tempo, e o sexto recebe `429`. Nas contas de demonstração, que são compartilhadas, o limite vale por sessão.

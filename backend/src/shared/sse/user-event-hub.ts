@@ -20,6 +20,7 @@ export type UserEventListener = (event: string, payload: unknown) => void
 
 export class UserEventHub {
     private readonly listeners = new Map<string, Set<UserEventListener>>()
+    private readonly revalidations = new Map<string, Set<() => void>>()
 
     /**
      * Registra um listener para o userId.
@@ -60,6 +61,36 @@ export class UserEventHub {
                 logger.error({ module: "UserEventHub", userId, event, err }, "Erro em listener SSE")
             }
         }
+    }
+
+    /**
+     * Registra quem precisa conferir de novo o acesso do userId. Canal à parte
+     * dos eventos: nada daqui é escrito no stream.
+     *
+     * @param userId - Conta observada.
+     * @param listener - Chamado a cada pedido de conferência.
+     * @returns Função que remove o registro.
+     */
+    addRevalidationListener(userId: string, listener: () => void): () => void {
+        const registered = this.revalidations.get(userId) ?? new Set<() => void>()
+        this.revalidations.set(userId, registered.add(listener))
+
+        return () => {
+            registered.delete(listener)
+            if (registered.size === 0 && this.revalidations.get(userId) === registered) {
+                this.revalidations.delete(userId)
+            }
+        }
+    }
+
+    /**
+     * Pede que as conexões do userId confiram já a sessão e os medidores, depois
+     * de uma revogação ou de uma mudança no cadastro.
+     *
+     * @param userId - Conta afetada.
+     */
+    requestRevalidation(userId: string): void {
+        for (const listener of this.revalidations.get(userId) ?? []) listener()
     }
 
     /**

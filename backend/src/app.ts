@@ -123,6 +123,22 @@ function mountPublicAuthRateLimiters(app: Express, authRateLimiters: RequestHand
     app.post("/api/users", authRateLimiters)
 }
 
+// Uma exclusão pode encerrar sessões (conta, sessão) ou levar medidores em
+// cascata: o worker larga o que saiu do banco e os streams conferem o acesso.
+function mountDeletionNotices(
+    app: Express,
+    revalidateStreams: (userId: string) => void,
+    onRecordDeleted?: () => void,
+): void {
+    app.use(
+        "/api",
+        afterDelete((userId) => {
+            onRecordDeleted?.()
+            if (userId) revalidateStreams(userId)
+        }),
+    )
+}
+
 export function createApp(deps: AppDependencies = {}) {
     const prismaClient = deps.prismaClient ?? prisma
     const sendPasswordResetEmail = deps.sendPasswordResetEmail ?? realSendPasswordResetEmail
@@ -253,9 +269,8 @@ export function createApp(deps: AppDependencies = {}) {
         app.use(createQueryCountMiddleware(["/api/alerts", "/api/consumption"]))
     }
 
-    if (deps.onRecordDeleted) {
-        app.use("/api", afterDelete(deps.onRecordDeleted))
-    }
+    const revalidateStreams = (userId: string): void => userEventHub?.requestRevalidation(userId)
+    mountDeletionNotices(app, revalidateStreams, deps.onRecordDeleted)
 
     const authenticate = createAuthenticateMiddleware(prismaClient)
     const auditService = new AuditService(new AuditRepository(prismaClient))
@@ -285,6 +300,7 @@ export function createApp(deps: AppDependencies = {}) {
             sendEmailChangedNotice,
             auditService,
             passwordCheckRateLimiter,
+            revalidateStreams,
         ),
     )
     app.use("/api/distributors", distributorRoutes(authenticate, prismaClient))
@@ -296,13 +312,16 @@ export function createApp(deps: AppDependencies = {}) {
     app.use("/api/pld-quotes", pldQuoteRoutes(authenticate, prismaClient))
     app.use("/api/alert-events", alertEventRoutes(authenticate, prismaClient))
     app.use("/api/notifications", notificationRoutes(authenticate, notificationStore))
-    app.use("/api/meters", meterRoutes(authenticate, prismaClient))
+    app.use("/api/meters", meterRoutes(authenticate, prismaClient, revalidateStreams))
     app.use("/api/meter-readings", meterReadingRoutes(authenticate, prismaClient))
     app.use("/api/consumption", consumptionRoutes(authenticate, prismaClient))
     app.use("/api/reports", reportRoutes(authenticate, prismaClient, auditService))
     app.use("/api/report-schedules", reportScheduleRoutes(authenticate, prismaClient))
     app.use("/api/goals", goalRoutes(authenticate, prismaClient))
-    app.use("/api/sessions", sessionRoutes(authenticate, prismaClient, auditService))
+    app.use(
+        "/api/sessions",
+        sessionRoutes(authenticate, prismaClient, auditService, revalidateStreams),
+    )
     app.use("/api/demand", demandRoutes(authenticate, prismaClient))
 
     if (processor && userEventHub) {

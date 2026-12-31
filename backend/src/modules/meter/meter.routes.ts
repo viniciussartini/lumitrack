@@ -11,7 +11,11 @@ import { blockDemoWrite } from "@/shared/middlewares/blockDemoWrite.js"
 // Rota top-level: /api/meters — medidor é um recurso independente,
 // vinculável a Property, Area ou Device (não aninhado sob nenhum deles).
 // Montada diretamente no app.ts.
-export function meterRoutes(authenticate: RequestHandler, prismaClient: PrismaClient): Router {
+export function meterRoutes(
+    authenticate: RequestHandler,
+    prismaClient: PrismaClient,
+    onMeterCreated?: (userId: string) => void,
+): Router {
     const router = Router()
 
     const meterRepository = new MeterRepository(prismaClient)
@@ -24,7 +28,7 @@ export function meterRoutes(authenticate: RequestHandler, prismaClient: PrismaCl
         areaRepository,
         deviceRepository,
     )
-    const controller = new MeterController(meterService)
+    const controller = new MeterController(meterService, onMeterCreated)
 
     router.post("/", authenticate, blockDemoWrite, (req, res, next) =>
         controller.create(req, res, next),
