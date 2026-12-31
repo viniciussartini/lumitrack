@@ -40,7 +40,9 @@ const authed = (token: string) => ({ Authorization: `Bearer ${token}` })
 
 const cookieValue = (response: request.Response, name: string): string => {
     const lines = response.headers["set-cookie"] as unknown as string[] | undefined
-    const line = lines?.find((entry) => entry.startsWith(`${name}=`))
+    const line = lines?.find(
+        (entry) => entry.startsWith(`${name}=`) && !entry.startsWith(`${name}=;`),
+    )
     if (!line) throw new Error(`Cookie ${name} não encontrado`)
     return line.split(";")[0]!.split("=")[1]!
 }

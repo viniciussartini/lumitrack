@@ -5,7 +5,14 @@ import { generateBlindIndex } from "@/shared/crypto/blindIndex.js"
 
 export type UserWithoutPassword = Omit<
     Awaited<ReturnType<PrismaClient["user"]["findUniqueOrThrow"]>>,
-    "password" | "cpfBlindIndex" | "cnpjBlindIndex" | "mfaSecret"
+    | "password"
+    | "cpfBlindIndex"
+    | "cnpjBlindIndex"
+    | "mfaSecret"
+    | "mfaLastUsedStep"
+    | "mfaFailedAttempts"
+    | "mfaLockoutLevel"
+    | "mfaLockedUntil"
 >
 
 // cpf/cnpj ficam criptografados em repouso (AES-256-GCM — ver
@@ -24,12 +31,18 @@ function decryptSensitiveFields<T extends { cpf: string | null; cnpj: string | n
 // implementação interno (HMAC usado só para igualdade/unicidade no banco),
 // omitidos de toda leitura junto com a senha. mfaSecret (mesmo cifrado)
 // também nunca é exposto fora do módulo auth, que é quem decifra/verifica
-// — só mfaEnabled (não sensível) é exposto normalmente.
+// — só mfaEnabled (não sensível) é exposto normalmente. O estado do uso único
+// e da espera do segundo fator é interno do controle: quem roubou uma sessão
+// não deve saber quantas tentativas restam.
 const READ_OMIT = {
     password: true,
     cpfBlindIndex: true,
     cnpjBlindIndex: true,
     mfaSecret: true,
+    mfaLastUsedStep: true,
+    mfaFailedAttempts: true,
+    mfaLockoutLevel: true,
+    mfaLockedUntil: true,
 } as const
 
 /** Acesso a contas de usuário persistidas — decifra CPF/CNPJ na borda e nunca expõe senha, blind index ou segredo de MFA fora deste módulo. */

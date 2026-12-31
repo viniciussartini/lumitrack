@@ -3,7 +3,7 @@ import { hashToken } from "@/shared/crypto/hashToken.js"
 import { logger } from "@/shared/logger/logger.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import { confirmEmailChangeSchema } from "@/modules/auth/auth.schema.js"
-import { BadRequestError, ConflictError } from "@/shared/errors/AppError.js"
+import { BadRequestError, ConflictError, UnauthorizedError } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 
 export type SendEmailChangeConfirmationFn = (
@@ -40,24 +40,30 @@ export class EmailChangeService {
      * @param params.userId - Id do usuário que solicitou a troca.
      * @param params.oldEmail - Endereço atual da conta.
      * @param params.newEmail - Endereço para o qual a troca foi solicitada.
+     * @param params.passwordHash - Hash da senha conferida na reautenticação.
      */
     async requestChange(params: {
         userId: string
         oldEmail: string
         newEmail: string
+        passwordHash: string
     }): Promise<void> {
-        const { userId, oldEmail, newEmail } = params
+        const { userId, oldEmail, newEmail, passwordHash } = params
         const confirmToken = randomUUID()
         const expiresAt = new Date(Date.now() + EMAIL_CHANGE_EXPIRES_MS)
 
         // Só o hash é persistido — mesmo padrão de PasswordReset/AuthToken/
         // RefreshToken (A04). O valor puro sai apenas no e-mail.
-        await this.authRepository.createEmailChange({
+        const created = await this.authRepository.createEmailChange({
             userId,
             newEmail,
             token: hashToken(confirmToken),
             expiresAt,
+            current: { email: oldEmail, password: passwordHash },
         })
+        if (!created) {
+            throw new UnauthorizedError("Sessão encerrada. Faça login novamente")
+        }
 
         await this.sendEmailChangeConfirmation(newEmail, confirmToken)
 
@@ -107,11 +113,15 @@ export class EmailChangeService {
             throw new ConflictError("E-mail já está em uso")
         }
 
-        await this.authRepository.confirmEmailChangeAndRevokeSessions({
+        const changed = await this.authRepository.confirmEmailChangeAndRevokeSessions({
             userId: change.userId,
             changeId: change.id,
             newEmail: change.newEmail,
         })
+        // Outra mudança de credencial invalidou o pedido depois da conferência.
+        if (!changed) {
+            throw new BadRequestError("Token de confirmação inválido ou expirado")
+        }
 
         return { userId: change.userId }
     }

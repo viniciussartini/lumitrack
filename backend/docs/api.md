@@ -14,10 +14,12 @@
 
 | Canal | Como autentica |
 | --- | --- |
-| Web | Cookies `HttpOnly` de sessão e de renovação. Requisições que alteram dados enviam o cabeçalho `x-csrf-token` |
+| Web | Cookies `HttpOnly` de sessão e de renovação. Requisições que alteram dados enviam o cabeçalho `x-csrf-token`, e a renovação envia `x-refresh-csrf-token` |
 | Mobile | `Authorization: Bearer <token>`, sem renovação |
 
 O canal é escolhido no login, pelo campo `channel` (`WEB` ou `MOBILE`).
+
+Cada cabeçalho CSRF repete o valor do cookie correspondente, e o valor só serve para a sessão que o recebeu. Em produção os nomes dos cookies ganham o prefixo `__Host-` ou `__Secure-`.
 
 Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. Cada usuário só alcança os próprios recursos, e pedir o de outra conta responde `404`, como se ele não existisse. As contas de demonstração recebem `403` ao alterar cadastro, medidores, alertas, contratos, metas, agendamentos, sessões e dados da conta, e ao excluir relatório; emitir relatório e simular são permitidos.
 
@@ -27,13 +29,15 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 | --- | --- |
 | `200`, `201`, `204` | Sucesso, criado, sem conteúdo |
 | `400` | Requisição malformada ou host não reconhecido |
-| `401` | Sem sessão, sessão expirada ou revogada, ou CSRF inválido |
-| `403` | Sem permissão ou conta de demonstração |
+| `401` | Sem sessão, sessão expirada ou revogada, ou CSRF de renovação inválido |
+| `403` | Sem permissão, conta de demonstração ou CSRF inválido |
 | `404` | Recurso não encontrado ou de outra conta |
 | `409` | Duplicidade, como e-mail ou CPF já cadastrado |
 | `422` | Dados inválidos |
 | `429` | Limite de requisições |
 | `500` | Erro interno. A mensagem é genérica; o detalhe fica no log |
+
+A exclusão da conta, a troca de e-mail e a desativação do MFA pedem a senha de novo. Senha ou código errado responde `403`, e a sessão continua valendo. As três rotas dividem uma cota de 10 requisições por 15 minutos para cada usuário; acima disso, `429`.
 
 O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. Nessas rotas há um limite por IP e e-mail e outro só por IP. O restante usa o limite geral. A API recebe apenas JSON, e a senha tem no máximo 72 bytes.
 
@@ -42,9 +46,9 @@ O limite estrito vale para login (inclusive segundo fator e demonstração), rec
 | Método e rota | Descrição |
 | --- | --- |
 | `POST /login` | Pública. `{ email, password, channel }`. Com verificação em duas etapas, devolve `{ mfaRequired: true, mfaToken }` |
-| `POST /login/mfa` | `{ mfaToken, code }`, com código do autenticador ou de reserva |
+| `POST /login/mfa` | `{ mfaToken, code }`, com código do autenticador ou de reserva. Cada código vale uma vez; 5 erros seguidos respondem 429 até o fim da espera (15 min, 1 h, 24 h) |
 | `POST /demo-login` | Pública, se `DEMO_LOGIN_ENABLED`. `{ profile: "residential" \| "commercial", channel }` |
-| `POST /refresh` | Renova a sessão web, pelo cookie de renovação. Reuso de token já trocado encerra as sessões |
+| `POST /refresh` | Renova a sessão web, pelo cookie de renovação. Reuso de token já trocado encerra todas as sessões; na conta demo, só a do token |
 | `POST /forgot-password` | Pública. Responde igual exista ou não a conta |
 | `POST /reset-password` | Pública. `{ token, newPassword }`. Encerra todas as sessões |
 | `POST /confirm-email-change` | Pública. `{ token }`. Encerra todas as sessões |
@@ -59,7 +63,7 @@ O limite estrito vale para login (inclusive segundo fator e demonstração), rec
 | Método e rota | Descrição |
 | --- | --- |
 | `POST /api/users` | Pública, se `REGISTRATION_ENABLED`. Pessoa física (`INDIVIDUAL`) ou jurídica (`COMPANY`), com aceite dos termos |
-| `GET`, `PUT`, `DELETE /api/users/:id` | Só a própria conta. Trocar o e-mail exige a senha atual e confirmação por link |
+| `GET`, `PUT`, `DELETE /api/users/:id` | Só a própria conta. Excluir leva `{ password, code }` no corpo (`code` só com MFA ativo). Trocar o e-mail exige a senha atual e confirmação por link |
 | `GET /api/users/me/data-export?format=json\|pdf` | Exporta os dados pessoais |
 | `GET /api/sessions` | Sessões ativas, com navegador, sistema e IP mascarado |
 | `DELETE /api/sessions/:id` | Encerra uma sessão |

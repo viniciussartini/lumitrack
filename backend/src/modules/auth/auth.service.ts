@@ -1,14 +1,20 @@
 import bcrypt from "bcryptjs"
 import { randomUUID, randomBytes } from "crypto"
 import { env } from "@/config/env.js"
+import { isCsrfTokenForSession } from "@/shared/security/csrf.js"
 import { signToken, verifyToken, TOKEN_AUDIENCE } from "@/shared/security/jwt.js"
 import { logger } from "@/shared/logger/logger.js"
 import { hashToken } from "@/shared/crypto/hashToken.js"
 import { parseJwtExpiry } from "@/shared/time/parseJwtExpiry.js"
-import { encryptMfaSecret, decryptMfaSecret } from "@/shared/crypto/mfaEncryption.js"
-import { generateTotpSecret, generateTotpUri, verifyTotpCode } from "@/shared/crypto/totp.js"
+import { encryptMfaSecret } from "@/shared/crypto/mfaEncryption.js"
+import { generateTotpSecret, generateTotpUri, matchTotpStep } from "@/shared/crypto/totp.js"
 import { generateQrCodeDataUrl } from "@/shared/crypto/qrcode.js"
-import { AuthRepository } from "@/modules/auth/auth.repository.js"
+import {
+    AuthRepository,
+    type LoginProof,
+    type SessionProof,
+} from "@/modules/auth/auth.repository.js"
+import { ReauthenticationService } from "@/modules/auth/reauthentication.service.js"
 import {
     DEMO_ACCOUNT_EMAILS,
     DEMO_RESIDENTIAL_EMAIL,
@@ -23,7 +29,12 @@ import {
     mfaSetupVerifySchema,
     mfaDisableSchema,
 } from "@/modules/auth/auth.schema.js"
-import { UnauthorizedError, BadRequestError, ForbiddenError } from "@/shared/errors/AppError.js"
+import {
+    UnauthorizedError,
+    BadRequestError,
+    ForbiddenError,
+    TooManyRequestsError,
+} from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import type { RequestContext } from "@/shared/audit/requestContext.js"
 import { describeDevice, maskIp } from "@/shared/session/sessionOrigin.js"
@@ -51,22 +62,28 @@ const MFA_TOKEN_EXPIRES_IN: StringValue = "5m"
 const MFA_TOKEN_PURPOSE = "mfa-pending"
 const BACKUP_CODE_COUNT = 10
 
+// Erros seguidos no segundo fator que iniciam uma espera, e a duração de cada
+// uma. Passada a última, as seguintes repetem o maior valor.
+const MFA_MAX_ATTEMPTS = 5
+const MFA_LOCKOUT_MS = [15 * 60 * 1000, 60 * 60 * 1000, 24 * 60 * 60 * 1000] as const
+
 type SessionResult = {
     token: string
     refreshToken: string | null // preenchido apenas para WEB
     channel: "WEB" | "MOBILE"
     userId: string
+    sessionId: string
 }
 type LoginResult =
     (SessionResult & { mfaRequired: false }) | { mfaRequired: true; mfaToken: string }
 
-// Sessão de um token que está sendo emitido: o id (novo no login, herdado no
-// refresh), a requisição de onde veio e, na rotação, o refresh token que ele
-// substitui.
+// Sessão de um token que está sendo emitido: o id e o início (novos no login,
+// herdados no refresh), a requisição de onde veio e o que autoriza a emissão.
 type SessionIssue = {
     sessionId: string
+    startedAt: Date
     context: RequestContext
-    replacesRefreshTokenId?: string
+    proof: SessionProof
 }
 
 const NO_CONTEXT: RequestContext = { ipAddress: null, userAgent: null }
@@ -77,6 +94,13 @@ export type RefreshAuditKind = "REUSE" | "REVOKED"
 /** Callback de auditoria do refresh; recebe o dono do token e o tipo da ocorrência. */
 export type RefreshAuditFn = (userId: string, kind: RefreshAuditKind) => Promise<void>
 
+// Instante em que a sessão WEB termina, por mais que seja usada.
+const sessionCeiling = (startedAt: Date): number =>
+    startedAt.getTime() + parseJwtExpiry(env.SESSION_ABSOLUTE_MAX)
+
+const mfaLockedError = (): TooManyRequestsError =>
+    new TooManyRequestsError("Muitos códigos errados. Aguarde antes de tentar de novo.")
+
 type StoredRefreshToken = NonNullable<Awaited<ReturnType<AuthRepository["findRefreshToken"]>>>
 
 /**
@@ -84,6 +108,8 @@ type StoredRefreshToken = NonNullable<Awaited<ReturnType<AuthRepository["findRef
  * rotacionado, TOTP com backup codes e o ciclo de esqueci-minha-senha.
  */
 export class AuthService {
+    private readonly reauthentication: ReauthenticationService
+
     /**
      * `demoLoginEnabled` é injetado (não lido de `env` direto no método) —
      * mesmo padrão de DI usado em `UserService.registrationEnabled`: deixa
@@ -98,7 +124,9 @@ export class AuthService {
         private readonly authRepository: AuthRepository,
         private readonly sendPasswordResetEmail: SendPasswordResetEmailFn,
         private readonly demoLoginEnabled: boolean = false,
-    ) {}
+    ) {
+        this.reauthentication = new ReauthenticationService(authRepository)
+    }
 
     /**
      * Valida e-mail e senha; se a conta tiver MFA habilitado, devolve um
@@ -121,12 +149,14 @@ export class AuthService {
         }
 
         if (user.mfaEnabled) {
-            return { mfaRequired: true, mfaToken: this.issueMfaToken(user.id, channel) }
+            return { mfaRequired: true, mfaToken: this.issueMfaToken(user, channel) }
         }
 
         const session = await this.issueSessionToken(user.id, user.email, user.userType, channel, {
             sessionId: randomUUID(),
+            startedAt: new Date(),
             context,
+            proof: loginProof(user),
         })
         return { ...session, mfaRequired: false }
     }
@@ -160,19 +190,27 @@ export class AuthService {
         // verifyMfaSetup) — este branch é mantido só por simetria/defesa em
         // profundidade com login(), não porque é esperado ser exercitado.
         if (user.mfaEnabled) {
-            return { mfaRequired: true, mfaToken: this.issueMfaToken(user.id, channel) }
+            return { mfaRequired: true, mfaToken: this.issueMfaToken(user, channel) }
         }
 
         const session = await this.issueSessionToken(user.id, user.email, user.userType, channel, {
             sessionId: randomUUID(),
+            startedAt: new Date(),
             context,
+            proof: loginProof(user),
         })
         return { ...session, mfaRequired: false }
     }
 
-    private issueMfaToken(userId: string, channel: "WEB" | "MOBILE"): string {
+    // O token fica preso à credencial vigente: trocado o e-mail ou a senha, ele
+    // não serve mais.
+    private issueMfaToken(
+        user: { id: string; email: string; password: string },
+        channel: "WEB" | "MOBILE",
+    ): string {
+        const credential = credentialFingerprint(user)
         return signToken(
-            { purpose: MFA_TOKEN_PURPOSE, userId, channel },
+            { purpose: MFA_TOKEN_PURPOSE, userId: user.id, channel, credential },
             TOKEN_AUDIENCE.mfa,
             MFA_TOKEN_EXPIRES_IN,
         )
@@ -193,7 +231,12 @@ export class AuthService {
     ): Promise<SessionResult> {
         const { mfaToken, code } = parseOrThrow(mfaLoginVerifySchema, input)
 
-        let payload: { purpose: string; userId: string; channel: "WEB" | "MOBILE" }
+        let payload: {
+            purpose: string
+            userId: string
+            channel: "WEB" | "MOBILE"
+            credential: string
+        }
         try {
             payload = verifyToken(mfaToken, TOKEN_AUDIENCE.mfa) as typeof payload
         } catch {
@@ -210,15 +253,17 @@ export class AuthService {
             throw new UnauthorizedError("Sessão de MFA inválida ou expirada")
         }
 
-        const isValidCode = await this.verifyMfaCode(user.id, user.mfaSecret, code)
-
-        if (!isValidCode) {
-            throw new UnauthorizedError("Código inválido")
+        if (payload.credential !== credentialFingerprint(user)) {
+            throw new UnauthorizedError("Sessão de MFA inválida ou expirada")
         }
+
+        await this.verifySecondFactorWithBackoff(user.id, user.mfaSecret, code)
 
         return this.issueSessionToken(user.id, user.email, user.userType, payload.channel, {
             sessionId: randomUUID(),
+            startedAt: new Date(),
             context,
+            proof: loginProof(user),
         })
     }
 
@@ -274,7 +319,8 @@ export class AuthService {
             )
         }
 
-        if (!(await verifyTotpCode(secret, code))) {
+        const step = await matchTotpStep(secret, code)
+        if (step === null || !(await this.authRepository.claimTotpStep(userId, step))) {
             throw new UnauthorizedError("Código inválido")
         }
 
@@ -312,14 +358,7 @@ export class AuthService {
             throw new ForbiddenError("Conta de demonstração é somente leitura")
         }
 
-        const isValidPassword = await bcrypt.compare(password, user.password)
-        if (!isValidPassword) {
-            throw new UnauthorizedError("Credenciais inválidas")
-        }
-
-        if (!(await this.verifyMfaCode(user.id, user.mfaSecret, code))) {
-            throw new UnauthorizedError("Código inválido")
-        }
+        await this.reauthentication.confirm(userId, { password, code })
 
         await this.authRepository.disableMfa(userId)
     }
@@ -356,11 +395,15 @@ export class AuthService {
         // RefreshToken (A04): em caso de vazamento do dump do banco, o
         // hash não permite reconstruir um token de reset válido. O valor
         // puro sai apenas no e-mail, nunca é gravado em lugar nenhum.
-        await this.authRepository.createPasswordReset({
+        const created = await this.authRepository.createPasswordReset({
             userId: user.id,
+            email: user.email,
             token: hashToken(resetToken),
             expiresAt,
         })
+        // O e-mail da conta mudou durante o pedido: nada a enviar, e a resposta
+        // é a mesma de sempre.
+        if (!created) return
 
         // Sem esperar o SMTP: a demora do envio só existe quando a conta
         // existe, e a entregaria pelo tempo de resposta.
@@ -401,16 +444,20 @@ export class AuthService {
         // conta comprometida — revoga toda sessão (AuthToken) e refresh
         // token existente na mesma transação da troca de senha, para que um
         // atacante não sobreviva ao reset com uma sessão ainda válida.
-        await this.authRepository.resetPasswordAndRevokeSessions({
+        const changed = await this.authRepository.resetPasswordAndRevokeSessions({
             userId: reset.userId,
             resetId: reset.id,
             hashedPassword,
         })
+        // Outra mudança de credencial invalidou o pedido depois da conferência.
+        if (!changed) {
+            throw new BadRequestError("Token de redefinição inválido ou expirado")
+        }
     }
 
     /**
-     * Encerra a sessão atual (revoga o token de sessão) e, se um refresh
-     * token ainda ativo foi informado, revoga-o também.
+     * Encerra a sessão atual por inteiro e, se o refresh token informado é de
+     * outra sessão, encerra essa também.
      *
      * @param sessionToken - JWT de sessão em claro, do usuário autenticado.
      * @param rawRefreshToken - Refresh token em claro, quando o canal é WEB.
@@ -427,14 +474,18 @@ export class AuthService {
             throw new UnauthorizedError("Token já foi revogado")
         }
 
-        await this.authRepository.revokeToken(hashedToken)
-        await this.authRepository.revokeSessionRefreshTokens(stored.userId, stored.sessionId)
+        await this.authRepository.revokeSessionTokens(stored.userId, stored.sessionId)
 
         if (rawRefreshToken) {
             const hashedRefresh = hashToken(rawRefreshToken)
             const storedRefresh = await this.authRepository.findRefreshToken(hashedRefresh)
-            if (storedRefresh && storedRefresh.revokedAt === null) {
-                await this.authRepository.revokeRefreshToken(storedRefresh.id)
+            // O cookie pode ser de outra sessão. Vale mesmo que este token já
+            // tenha sido trocado: a sessão dele continua com o sucessor.
+            if (storedRefresh && storedRefresh.sessionId !== stored.sessionId) {
+                await this.authRepository.revokeSessionTokens(
+                    storedRefresh.userId,
+                    storedRefresh.sessionId,
+                )
             }
         }
     }
@@ -442,16 +493,19 @@ export class AuthService {
     /**
      * Renova a sessão WEB: valida o refresh token, rotaciona-o e emite um
      * novo JWT + novo refresh token. Detecta reuso de tokens já rotacionados
-     * (sinal de roubo) e revoga todas as sessões do usuário nesse caso; token
-     * cortado sem rotação (logout, sessão encerrada) só é recusado.
+     * (sinal de roubo) e revoga todas as sessões do usuário nesse caso, ou só a
+     * do token quando a conta é de demonstração compartilhada; token cortado sem
+     * rotação (logout, sessão encerrada) só é recusado.
      *
      * @param rawRefreshToken - Refresh token em claro, recebido do cookie.
+     * @param csrfToken - Token CSRF de refresh; precisa ser o da sessão do refresh token.
      * @param auditFn - Callback opcional acionado quando um token já revogado é apresentado.
      * @param context - IP e user-agent da requisição; a sessão passa a mostrar a origem do último acesso.
      * @returns A nova sessão emitida.
      */
     async refresh(
         rawRefreshToken: string,
+        csrfToken: string | undefined,
         auditFn?: RefreshAuditFn,
         context: RequestContext = NO_CONTEXT,
     ): Promise<SessionResult> {
@@ -462,9 +516,19 @@ export class AuthService {
             throw new UnauthorizedError("Refresh token inválido")
         }
 
+        // Antes de qualquer efeito: um token CSRF plantado não pode rotacionar,
+        // revogar nem registrar nada.
+        if (!isCsrfTokenForSession(csrfToken, stored.sessionId, env.JWT_SECRET)) {
+            throw new UnauthorizedError("Token CSRF de refresh inválido")
+        }
+
         if (stored.revokedAt !== null) {
             return this.refreshWithRevokedToken(stored, stored.revokedAt, auditFn, context)
         }
+
+        // Antes da expiração: o refresh token também para no teto, e só este
+        // caminho revoga o resto da sessão.
+        await this.assertWithinCeiling(stored)
 
         if (stored.expiresAt < new Date()) {
             throw new UnauthorizedError("Refresh token expirado")
@@ -475,8 +539,9 @@ export class AuthService {
 
         return this.issueSessionToken(user.id, user.email, user.userType, "WEB", {
             sessionId: stored.sessionId,
+            startedAt: stored.sessionStartedAt,
             context,
-            replacesRefreshTokenId: stored.id,
+            proof: { kind: "rotation", replacesTokenId: stored.id },
         })
     }
 
@@ -501,6 +566,8 @@ export class AuthService {
 
         const withinGrace = Date.now() - revokedAt.getTime() <= env.REFRESH_TOKEN_GRACE_PERIOD_MS
         if (withinGrace) {
+            await this.assertWithinCeiling(stored)
+
             // Corrida entre abas: o token foi rotacionado há instantes, mas a
             // sessão só é reemitida se ainda estiver de pé. Se foi encerrada
             // depois da rotação (o sucessor também foi revogado), a graça
@@ -519,18 +586,44 @@ export class AuthService {
             if (!user) throw new UnauthorizedError("Refresh token inválido")
             return this.issueSessionToken(user.id, user.email, user.userType, "WEB", {
                 sessionId: stored.sessionId,
+                startedAt: stored.sessionStartedAt,
                 context,
+                proof: { kind: "grace" },
             })
         }
 
-        // Reuso real (token rotacionado usado fora da janela de graça) —
-        // compromisso potencial: revogar tudo e forçar re-login.
-        await this.authRepository.revokeAllRefreshTokensForUser(stored.userId)
+        // Reuso real (token rotacionado usado fora da janela de graça).
+        await this.revokeAfterReuse(stored)
         if (auditFn) await auditFn(stored.userId, "REUSE")
         throw new UnauthorizedError("Refresh token inválido")
     }
 
     // ─── Helpers privados ───────────────────────────────────────────────────
+
+    // Passado o teto, a sessão termina por inteiro, mesmo em uso contínuo.
+    private async assertWithinCeiling(stored: StoredRefreshToken): Promise<void> {
+        if (Date.now() < sessionCeiling(stored.sessionStartedAt)) return
+        await this.authRepository.revokeSessionTokens(stored.userId, stored.sessionId)
+        throw new UnauthorizedError("Sessão expirada")
+    }
+
+    // O reuso indica roubo, e o padrão é encerrar todas as sessões do usuário.
+    // A exceção existe só por causa das contas de demonstração: com o login de
+    // demonstração ligado, a mesma conta é usada por visitantes que não se
+    // conhecem, e um deles derrubaria os outros quando quisesse. Ali cai apenas
+    // a sessão do token reapresentado. Desligado o login de demonstração, a
+    // exceção deixa de valer.
+    private async revokeAfterReuse(stored: StoredRefreshToken): Promise<void> {
+        const user = await this.authRepository.findUserById(stored.userId)
+        const sharedByVisitors =
+            this.demoLoginEnabled && user !== null && DEMO_ACCOUNT_EMAILS.has(user.email)
+
+        if (sharedByVisitors) {
+            await this.authRepository.revokeSessionTokens(stored.userId, stored.sessionId)
+            return
+        }
+        await this.authRepository.revokeAllTokensForUser(stored.userId)
+    }
 
     // Emite a sessão real (JWT assinado + persistência do hash em
     // auth_tokens) — extraído para ser reaproveitado tanto pelo login
@@ -554,9 +647,18 @@ export class AuthService {
             WEB: env.JWT_WEB_EXPIRES_IN as StringValue,
             MOBILE: env.MOBILE_TOKEN_EXPIRES_IN as StringValue,
         }
-        const token = signToken(jwtPayload, TOKEN_AUDIENCE.session, expiresInByChannel[channel])
-
-        const expiresAt = new Date(Date.now() + parseJwtExpiry(expiresInByChannel[channel]))
+        // O token de acesso WEB também não passa do teto da sessão.
+        const lifetimeMs = parseJwtExpiry(expiresInByChannel[channel])
+        const expiresAt = new Date(
+            channel === "WEB"
+                ? Math.min(Date.now() + lifetimeMs, sessionCeiling(session.startedAt))
+                : Date.now() + lifetimeMs,
+        )
+        const token = signToken(
+            jwtPayload,
+            TOKEN_AUDIENCE.session,
+            Math.floor((expiresAt.getTime() - Date.now()) / 1000),
+        )
 
         // O JWT em si nunca é persistido — apenas seu hash (SHA-256). Em caso
         // de vazamento do dump do banco, o hash não permite reconstruir um
@@ -568,84 +670,113 @@ export class AuthService {
         const origin = maskIp(session.context.ipAddress)
         const isMobile = channel === "MOBILE"
 
-        await this.authRepository.createAuthToken({
-            userId,
-            token: hashToken(token),
-            channel,
-            expiresAt,
-            sessionId: session.sessionId,
-            deviceLabel: isMobile ? deviceLabel : null,
-            origin: isMobile ? origin : null,
+        const accessToken = { token: hashToken(token), expiresAt }
+        const emission = { token, channel, userId, sessionId: session.sessionId }
+
+        if (isMobile) {
+            // O canal mobile não renova sessão: só um login o autoriza.
+            if (session.proof.kind !== "login") throw emissionRefusedError(session.proof)
+            const stored = await this.authRepository.createMobileToken({
+                userId,
+                ...accessToken,
+                sessionId: session.sessionId,
+                deviceLabel,
+                origin,
+                proof: session.proof,
+            })
+            if (!stored) throw emissionRefusedError(session.proof)
+            return { ...emission, refreshToken: null }
+        }
+
+        const refreshToken = await this.issueRefreshToken(userId, session, accessToken, {
+            deviceLabel,
+            origin,
         })
-
-        const refreshToken =
-            channel === "WEB"
-                ? await this.issueRefreshToken(userId, session, { deviceLabel, origin })
-                : null
-
-        return { token, refreshToken, channel, userId }
+        return { ...emission, refreshToken }
     }
 
-    // Gera um token opaco de alta entropia, persiste apenas o hash.
+    // Gera um token opaco de alta entropia, persiste apenas o hash. O token de
+    // acesso da mesma emissão é gravado junto, para uma revogação não deixar
+    // um dos dois de pé.
     private async issueRefreshToken(
         userId: string,
         session: SessionIssue,
+        accessToken: { token: string; expiresAt: Date },
         origin: { deviceLabel: string; origin: string | null },
     ): Promise<string> {
         const raw = randomBytes(32).toString("hex")
         const expiresAt = new Date(
-            Date.now() + parseJwtExpiry(env.JWT_REFRESH_EXPIRES_IN as StringValue),
+            Math.min(
+                Date.now() + parseJwtExpiry(env.JWT_REFRESH_EXPIRES_IN as StringValue),
+                sessionCeiling(session.startedAt),
+            ),
         )
-        await this.authRepository.createRefreshToken({
+        const stored = await this.authRepository.createWebSessionTokens({
             userId,
             token: hashToken(raw),
             expiresAt,
             sessionId: session.sessionId,
+            sessionStartedAt: session.startedAt,
             deviceLabel: origin.deviceLabel,
             origin: origin.origin,
-            ...(session.replacesRefreshTokenId !== undefined && {
-                replacesTokenId: session.replacesRefreshTokenId,
-            }),
+            accessToken,
+            proof: session.proof,
         })
+        if (!stored) throw emissionRefusedError(session.proof)
         return raw
     }
 
-    // Verifica um código contra o secret TOTP do usuário; se não bater,
-    // tenta contra os backup codes não-usados (bcrypt.compare em cada um —
-    // são poucos, no máximo BACKUP_CODE_COUNT). Marca o backup code como
-    // usado em caso de acerto, para que não possa ser reutilizado.
-    private async verifyMfaCode(
+    // Segundo fator do login, com espera por conta. O limite por IP não segura
+    // quem já tem a senha e tenta de muitos endereços; e só quem acertou a
+    // senha chega aqui, então ninguém segura a conta alheia sabendo o e-mail.
+    private async verifySecondFactorWithBackoff(
         userId: string,
         encryptedSecret: string,
         code: string,
-    ): Promise<boolean> {
-        const secret = decryptMfaSecret(encryptedSecret)
+    ): Promise<void> {
+        const attempt = await this.authRepository.reserveMfaAttempt(userId, new Date())
+        if (!attempt) throw mfaLockedError()
 
-        if (await verifyTotpCode(secret, code)) {
-            return true
+        const lockOut = (): Promise<void> => {
+            const level = Math.min(attempt.mfaLockoutLevel, MFA_LOCKOUT_MS.length - 1)
+            return this.authRepository.startMfaLockout(
+                userId,
+                MFA_MAX_ATTEMPTS,
+                new Date(Date.now() + MFA_LOCKOUT_MS[level]!),
+            )
         }
 
-        // Otimização: backup codes sempre têm o formato "XXXXX-XXXXX" (hex
-        // com hífen) — um código puramente numérico de 6 dígitos nunca é um
-        // backup code válido. Pula o loop de bcrypt.compare nesse caso (cada
-        // comparação custa ~100-300ms com BCRYPT_ROUNDS=12; até
-        // BACKUP_CODE_COUNT delas em sequência seria latência desnecessária
-        // para o caso mais comum de erro: um TOTP digitado errado).
-        if (/^\d{6}$/.test(code)) {
-            return false
+        // Acima do limite só chega um pedido simultâneo, ou o que sobrou de uma
+        // tentativa interrompida antes de iniciar a espera.
+        if (attempt.mfaFailedAttempts > MFA_MAX_ATTEMPTS) {
+            await lockOut()
+            throw mfaLockedError()
         }
 
-        const unusedCodes = await this.authRepository.findUnusedBackupCodes(userId)
-
-        for (const backupCode of unusedCodes) {
-            if (await bcrypt.compare(code, backupCode.codeHash)) {
-                await this.authRepository.markBackupCodeUsed(backupCode.id)
-                return true
-            }
+        if (await this.reauthentication.verifyMfaCode(userId, encryptedSecret, code)) {
+            await this.authRepository.clearMfaLockout(userId)
+            return
         }
 
-        return false
+        if (attempt.mfaFailedAttempts === MFA_MAX_ATTEMPTS) await lockOut()
+        throw new UnauthorizedError("Código inválido")
     }
+}
+
+// Identifica o par e-mail e senha sem expor o hash da senha.
+function credentialFingerprint(user: { email: string; password: string }): string {
+    return hashToken(JSON.stringify([user.email, user.password]))
+}
+
+function loginProof(user: { email: string; password: string }): LoginProof {
+    return { kind: "login", email: user.email, passwordHash: user.password }
+}
+
+// Quem perdeu a corrida recebe a mesma recusa de quem chegou depois dela.
+function emissionRefusedError(proof: SessionProof): UnauthorizedError {
+    return new UnauthorizedError(
+        proof.kind === "login" ? "Credenciais inválidas" : "Refresh token inválido",
+    )
 }
 
 // Código de backup legível: 10 caracteres hex em maiúsculo, formatados em

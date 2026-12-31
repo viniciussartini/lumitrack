@@ -42,7 +42,9 @@ const validUser = {
 // específico do header Set-Cookie de uma resposta supertest.
 function findSetCookieLine(response: request.Response, cookieName: string): string | undefined {
     const setCookie = response.headers["set-cookie"] as unknown as string[] | undefined
-    return setCookie?.find((line) => line.startsWith(`${cookieName}=`))
+    const lines = setCookie?.filter((line) => line.startsWith(`${cookieName}=`))
+    // A linha que grava um valor vem antes das que só apagam o cookie.
+    return lines?.find((line) => !line.startsWith(`${cookieName}=;`)) ?? lines?.[0]
 }
 
 function extractCookieValue(response: request.Response, cookieName: string): string {
@@ -160,7 +162,8 @@ describe("POST /api/auth/login", () => {
 
         expect(refreshCsrfCookie).toBeDefined()
         expect(refreshCsrfCookie).not.toContain("HttpOnly")
-        expect(refreshCsrfCookie).toContain("Path=/api/auth")
+        // document.cookie só entrega cookie cujo path cobre a tela aberta.
+        expect(refreshCsrfCookie).toContain("Path=/;")
     })
 
     it("deve retornar 401 para e-mail inexistente", async () => {
@@ -278,6 +281,21 @@ describe("GET /api/auth/me", () => {
         const response = await request(app).get("/api/auth/me")
 
         expect(response.status).toBe(401)
+    })
+})
+
+describe("cookie CSRF de refresh em path antigo", () => {
+    it("o login web apaga o cookie de path /api/auth, que venceria o novo no envio", async () => {
+        const { loginRes } = await registerAndLoginWeb()
+
+        const lines = loginRes.headers["set-cookie"] as unknown as string[]
+        const removal = lines.find(
+            (line) =>
+                line.startsWith(`${env.REFRESH_CSRF_COOKIE_NAME}=;`) &&
+                line.includes("Path=/api/auth"),
+        )
+
+        expect(removal).toContain("Expires=Thu, 01 Jan 1970")
     })
 })
 
@@ -807,6 +825,9 @@ describe("MFA", { timeout: 15000 }, () => {
             .post("/api/auth/mfa/verify-setup")
             .set("Authorization", `Bearer ${token}`)
             .send({ secret, code })
+        // O código que ativou o MFA não vale de novo, e os testes entram no
+        // mesmo passo de 30 s: libera o passo como se ele já tivesse passado.
+        await prismaHttpTest.user.updateMany({ data: { mfaLastUsedStep: null } })
 
         return { secret, backupCodes: verifyRes.body.data.backupCodes as string[] }
     }
@@ -963,6 +984,47 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(response.status).toBe(401)
         })
 
+        it("o perfil não expõe o estado interno do segundo fator", async () => {
+            const token = await registerAndLoginMobile()
+            await enableMfaViaHttp(token)
+
+            const response = await request(app)
+                .get("/api/auth/me")
+                .set("Authorization", `Bearer ${token}`)
+
+            expect(response.status).toBe(200)
+            const keys = Object.keys(response.body.data as object)
+            expect(keys).not.toContain("mfaLastUsedStep")
+            expect(keys).not.toContain("mfaFailedAttempts")
+            expect(keys).not.toContain("mfaLockoutLevel")
+            expect(keys).not.toContain("mfaLockedUntil")
+        })
+
+        it("audita a tentativa recusada durante a espera", async () => {
+            const token = await registerAndLoginMobile()
+            await enableMfaViaHttp(token)
+            const loginRes = await request(app).post("/api/auth/login").send({
+                email: validUser.email,
+                password: validUser.password,
+                channel: "MOBILE",
+            })
+            const { mfaToken } = loginRes.body.data as { mfaToken: string }
+            const tryCode = () =>
+                request(app).post("/api/auth/login/mfa").send({ mfaToken, code: "000000" })
+            for (let index = 0; index < 5; index += 1) await tryCode()
+
+            const response = await tryCode()
+
+            expect(response.status).toBe(429)
+            const logs = await prismaHttpTest.auditLog.findMany({
+                where: { action: "LOGIN", outcome: "FAILURE" },
+            })
+            expect(logs.map((log) => log.metadata)).toContainEqual({
+                mfaStep: true,
+                lockedOut: true,
+            })
+        })
+
         it("registra LOGIN/SUCCESS apenas ao completar o MFA, não na primeira etapa", async () => {
             const token = await registerAndLoginMobile() // 1 LOGIN/SUCCESS (sem MFA ainda)
             const { secret } = await enableMfaViaHttp(token)
@@ -1021,7 +1083,7 @@ describe("MFA", { timeout: 15000 }, () => {
             expect(loginRes.body.data.token).toBeTruthy()
         })
 
-        it("retorna 401 para senha incorreta, sem desabilitar o MFA", async () => {
+        it("retorna 403 para senha incorreta, sem desabilitar o MFA", async () => {
             const token = await registerAndLoginMobile()
             const { secret } = await enableMfaViaHttp(token)
             const code = await generate({ secret })
@@ -1031,7 +1093,7 @@ describe("MFA", { timeout: 15000 }, () => {
                 .set("Authorization", `Bearer ${token}`)
                 .send({ password: "SenhaErrada@123", code })
 
-            expect(response.status).toBe(401)
+            expect(response.status).toBe(403)
 
             const loginRes = await request(app).post("/api/auth/login").send({
                 email: validUser.email,

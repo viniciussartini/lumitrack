@@ -124,10 +124,10 @@ Uma linha por operação identificável no schema (`backend/prisma/schema.prisma
 
 | Campo | Conteúdo |
 |---|---|
-| Tabelas | `mfa_backup_codes`, `users.mfaSecret` |
+| Tabelas | `mfa_backup_codes`; em `users`, `mfaSecret`, `mfaLastUsedStep`, `mfaFailedAttempts`, `mfaLockoutLevel` e `mfaLockedUntil` |
 | Finalidade | Segundo fator de autenticação, opcional (opt-in do titular). |
 | Titulares | Usuários que habilitam o MFA. |
-| Categorias de dados | Segredo TOTP (cifrado AES-256-GCM, chave própria em `shared/crypto/mfaEncryption.ts`, nunca em texto claro); códigos de backup (hash bcrypt, uso único). |
+| Categorias de dados | Segredo TOTP (cifrado AES-256-GCM, chave própria em `shared/crypto/mfaEncryption.ts`, nunca em texto claro); códigos de backup (hash bcrypt, uso único); último passo TOTP usado, contagem de erros, nível e fim da espera, para impedir reuso e força bruta. |
 | Base legal (Art. 7º) | Consentimento (I), por ser uma funcionalidade opt-in. |
 | Retenção | Apagado ao desabilitar o MFA ou excluir a conta. Código de backup já usado é apagado 30 dias depois do uso (`DATA_RETENTION_MFA_BACKUP_CODE_DAYS`). O código não usado fica enquanto o fator estiver ativo. |
 | Operadores | Nenhum além do provedor de infraestrutura (ver item 1). |

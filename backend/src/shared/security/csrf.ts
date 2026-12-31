@@ -1,9 +1,50 @@
-import { randomBytes, timingSafeEqual } from "crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "crypto"
 
-// Token CSRF — valor aleatório de alta entropia, sem necessidade de
-// persistência (comparação stateless cookie-vs-header a cada requisição).
-export function generateCsrfToken(): string {
-    return randomBytes(32).toString("hex")
+// Subchave própria, para a assinatura do CSRF não reaproveitar a chave que
+// assina os JWTs.
+const csrfKey = (secret: string): Buffer =>
+    createHmac("sha256", secret).update("lumitrack:csrf").digest()
+
+const signNonce = (nonce: string, sessionId: string, secret: string): string =>
+    createHmac("sha256", csrfKey(secret)).update(`${sessionId}.${nonce}`).digest("hex")
+
+// Checa o tamanho antes porque `timingSafeEqual` lança se os buffers diferirem.
+function safeEqual(left: string, right: string): boolean {
+    const leftBuffer = Buffer.from(left)
+    const rightBuffer = Buffer.from(right)
+    return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer)
+}
+
+/**
+ * Gera um token CSRF que só vale para uma sessão: um nonce aleatório e a
+ * assinatura dele com o id da sessão. Um valor plantado por outro site do mesmo
+ * domínio não tem a assinatura da sessão da vítima.
+ *
+ * @param sessionId - Sessão que recebe o token.
+ * @param secret - Segredo do servidor, de onde a subchave é derivada.
+ * @returns O token no formato `nonce.assinatura`.
+ */
+export function generateCsrfToken(sessionId: string, secret: string): string {
+    const nonce = randomBytes(32).toString("hex")
+    return `${nonce}.${signNonce(nonce, sessionId, secret)}`
+}
+
+/**
+ * Confere se o token CSRF foi emitido para a sessão.
+ *
+ * @param token - Token recebido do cliente.
+ * @param sessionId - Sessão do JWT ou do refresh token da requisição.
+ * @param secret - Segredo do servidor.
+ * @returns `true` só para um token assinado para esta sessão.
+ */
+export function isCsrfTokenForSession(
+    token: string | undefined,
+    sessionId: string,
+    secret: string,
+): boolean {
+    const [nonce, signature, ...rest] = token?.split(".") ?? []
+    if (!nonce || !signature || rest.length > 0) return false
+    return safeEqual(signature, signNonce(nonce, sessionId, secret))
 }
 
 interface CookieOptions {
@@ -37,11 +78,9 @@ export function getCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieO
     }
 }
 
-// Cookies de refresh: mesmas regras do par de sessão, mas com path restrito
-// a "/api/auth" — o browser só os envia para rotas de autenticação, reduzindo
-// a superfície de exposição. O CSRF de refresh tem maxAge igual ao refresh
-// token (7 d por padrão), diferente do CSRF de sessão (15 min) — a distinção
-// é o que permite o endpoint /refresh ser protegido mesmo com o JWT expirado.
+// Cookie do refresh token: mesmas regras do cookie de sessão, mas com path
+// restrito a "/api/auth" — o browser só o envia para rotas de autenticação,
+// reduzindo a superfície de exposição.
 export function getRefreshCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         httpOnly: true,
@@ -52,16 +91,39 @@ export function getRefreshCookieOptions(nodeEnv: string, maxAgeMs: number): Cook
     }
 }
 
+// O CSRF de refresh vive tanto quanto o refresh token, mais que o CSRF de
+// sessão, para o /refresh continuar protegido com o JWT expirado. O path é "/"
+// porque `document.cookie` só entrega o cookie cujo path cobre a tela aberta:
+// restrito a "/api/auth", a SPA não conseguiria ecoá-lo no header.
 export function getRefreshCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         ...getRefreshCookieOptions(nodeEnv, maxAgeMs),
         httpOnly: false,
+        path: "/",
     }
 }
 
-// Compara o cookie CSRF com o header enviado pelo cliente (double-submit).
-// Usa comparação de tempo constante para evitar timing attacks; checa o
-// tamanho antes, já que `timingSafeEqual` lança se os buffers diferirem.
+/**
+ * Nome com que o cookie é gravado. O prefixo faz o navegador recusar um cookie
+ * de mesmo nome plantado por um subdomínio: `__Host-` exige Secure, path "/" e
+ * nenhum Domain; `__Secure-` exige só Secure. Sem Secure (fora de produção) o
+ * navegador descartaria o cookie prefixado, então o nome fica como está.
+ *
+ * @param name - Nome configurado.
+ * @param options - Atributos com que o cookie é gravado.
+ * @returns O nome, com o prefixo que os atributos permitem.
+ */
+export function prefixedCookieName(
+    name: string,
+    options: { secure: boolean; path: string },
+): string {
+    if (!options.secure) return name
+    return options.path === "/" ? `__Host-${name}` : `__Secure-${name}`
+}
+
+// Compara o cookie CSRF com o header enviado pelo cliente (double-submit), em
+// tempo constante. Não consulta o banco: barra a requisição forjada antes de
+// se saber qual é a sessão.
 export function validateCsrf(
     cookieValue: string | undefined,
     headerValue: string | undefined,
@@ -70,12 +132,5 @@ export function validateCsrf(
         return false
     }
 
-    const cookieBuffer = Buffer.from(cookieValue)
-    const headerBuffer = Buffer.from(headerValue)
-
-    if (cookieBuffer.length !== headerBuffer.length) {
-        return false
-    }
-
-    return timingSafeEqual(cookieBuffer, headerBuffer)
+    return safeEqual(cookieValue, headerValue)
 }

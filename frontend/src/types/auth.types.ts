@@ -115,3 +115,10 @@ export interface CompanyRegisterInput extends BaseRegisterInput {
 }
 
 export type RegisterInput = IndividualRegisterInput | CompanyRegisterInput
+
+/** Corpo de `DELETE /api/users/:id`: a reautenticação do titular. */
+export interface DeleteAccountInput {
+    password: string
+    /** Código do autenticador ou de backup, exigido com MFA ativo. */
+    code?: string
+}

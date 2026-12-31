@@ -33,7 +33,7 @@ export const SectionError = ({ message, onRetry }: SectionErrorProps) => (
         className="border-status-danger/40 m-5 flex flex-wrap items-center gap-3 border p-4"
     >
         <AlertCircle className="text-status-danger h-5 w-5 shrink-0" aria-hidden="true" />
-        <p className="text-status-danger/85 m-0 flex-1 text-sm">{message}</p>
+        <p className="text-status-danger m-0 flex-1 text-sm">{message}</p>
         <Button onClick={onRetry} variant="secondary">
             Tentar novamente
         </Button>

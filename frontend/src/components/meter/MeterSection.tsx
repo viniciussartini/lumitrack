@@ -88,7 +88,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         className="text-status-danger h-5 w-5 shrink-0"
                         aria-hidden="true"
                     />
-                    <p className="text-status-danger/85 text-sm">
+                    <p className="text-status-danger text-sm">
                         {meterQuery.error instanceof Error
                             ? meterQuery.error.message
                             : "Não foi possível carregar o medidor."}
@@ -170,7 +170,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         ) : (
                             <LiveBadge
                                 label="Conectado"
-                                className="font-heading text-11 text-status-live gap-1.5 font-semibold tracking-[.07em] uppercase"
+                                className="font-heading text-11 text-status-success gap-1.5 font-semibold tracking-[.07em] uppercase"
                             />
                         )}
                     </div>

@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import { AxiosError, type AxiosResponse } from "axios"
 import { authService } from "@/services/auth.service"
 import type { IndividualRegisterInput, User } from "@/types/auth.types"
 
@@ -12,7 +13,7 @@ vi.mock("@/services/api", () => ({
     ensureFreshSession: vi.fn(),
 }))
 
-import { api } from "@/services/api"
+import { api, ensureFreshSession } from "@/services/api"
 
 const mockUser: User = {
     id: "user-123",
@@ -251,6 +252,50 @@ describe("authService.logout", () => {
     })
 })
 
+const httpError = (status: number): AxiosError =>
+    new AxiosError("falhou", undefined, undefined, undefined, { status } as AxiosResponse)
+
+describe("authService.getCurrentUser — token de acesso vencido", () => {
+    beforeEach(() => {
+        document.cookie = "lumitrack_refresh_csrf=token-de-renovacao"
+    })
+
+    afterEach(() => {
+        document.cookie = "lumitrack_refresh_csrf=; Max-Age=0"
+    })
+
+    it("renova a sessão e busca o usuário de novo", async () => {
+        vi.mocked(api.get)
+            .mockRejectedValueOnce(httpError(401))
+            .mockResolvedValueOnce({ data: { status: "success", data: mockUser } })
+        vi.mocked(ensureFreshSession).mockResolvedValueOnce(undefined)
+
+        const user = await authService.getCurrentUser()
+
+        expect(ensureFreshSession).toHaveBeenCalledOnce()
+        expect(user).toEqual(mockUser)
+    })
+
+    it("retorna null quando a renovação é recusada", async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(httpError(401))
+        vi.mocked(ensureFreshSession).mockRejectedValueOnce(httpError(401))
+
+        const user = await authService.getCurrentUser()
+
+        expect(user).toBeNull()
+        expect(api.get).toHaveBeenCalledOnce()
+    })
+
+    it("não renova quando a falha não é de autenticação", async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(httpError(500))
+
+        const user = await authService.getCurrentUser()
+
+        expect(user).toBeNull()
+        expect(ensureFreshSession).not.toHaveBeenCalled()
+    })
+})
+
 describe("authService.getCurrentUser", () => {
     it("retorna o usuário quando há sessão ativa", async () => {
         vi.mocked(api.get).mockResolvedValueOnce({
@@ -264,11 +309,12 @@ describe("authService.getCurrentUser", () => {
     })
 
     it("retorna null quando não há sessão (401)", async () => {
-        vi.mocked(api.get).mockRejectedValueOnce(new Error("401"))
+        vi.mocked(api.get).mockRejectedValueOnce(httpError(401))
 
         const user = await authService.getCurrentUser()
 
         expect(user).toBeNull()
+        expect(ensureFreshSession).not.toHaveBeenCalled()
     })
 })
 

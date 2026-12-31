@@ -6,6 +6,7 @@ import rateLimit, {
 import type { RequestHandler } from "express"
 import { env } from "@/config/env.js"
 import { TooManyRequestsError } from "@/shared/errors/AppError.js"
+import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 
 // Em ambiente de teste o rate limit é desabilitado por padrão para não
 // interferir nas suítes que disparam muitas requisições contra a mesma app.
@@ -57,6 +58,27 @@ export function createAuthIpRateLimiter(overrides: Partial<Options> = {}): RateL
         windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
         limit: env.AUTH_IP_RATE_LIMIT_MAX,
         skip: skipInTest,
+        ...sharedOptions,
+        ...overrides,
+    })
+}
+
+/**
+ * Limiter das rotas autenticadas que conferem a senha atual. A chave é o
+ * usuário: trocar de endereço não renova a cota de quem tem a sessão. Vai
+ * depois do middleware `authenticate`.
+ *
+ * @param overrides - Ajustes para testes.
+ * @returns O middleware.
+ */
+export function createPasswordCheckRateLimiter(
+    overrides: Partial<Options> = {},
+): RateLimitRequestHandler {
+    return rateLimit({
+        windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+        limit: env.AUTH_RATE_LIMIT_MAX,
+        skip: skipInTest,
+        keyGenerator: (req) => (req as AuthenticatedRequest).user.id,
         ...sharedOptions,
         ...overrides,
     })

@@ -110,6 +110,16 @@ export const updateUserSchema = z.object({
     tradeName: z.string().optional(),
 })
 
+// ─── Schema de exclusão ───────────────────────────────────────────────────────
+// O código só é obrigatório com MFA ativo, o que depende da conta: quem decide
+// é a reautenticação, não o schema.
+export const deleteAccountSchema = z.object({
+    password: z.string({ message: "Senha atual é obrigatória" }).min(1, {
+        message: "Senha atual é obrigatória",
+    }),
+    code: z.string().min(1).optional(),
+})
+
 // ─── Tipos inferidos ──────────────────────────────────────────────────────────
 // Inferimos os tipos TypeScript diretamente do schema Zod.
 // Isso garante que o tipo e a validação nunca ficam dessincronizados —

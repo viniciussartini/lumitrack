@@ -13,6 +13,7 @@ import { createAuthenticateMiddleware } from "@/shared/middlewares/authenticate.
 import {
     createGlobalRateLimiter,
     createAuthRateLimiters,
+    createPasswordCheckRateLimiter,
 } from "@/shared/middlewares/rateLimiter.js"
 import { decideHttpsRedirect, isHealthCheck } from "@/shared/security/httpsRedirect.js"
 import { AuditRepository } from "@/shared/audit/audit.repository.js"
@@ -76,6 +77,7 @@ export interface AppDependencies {
     globalRateLimiter?: RequestHandler
     authRateLimiter?: RequestHandler
     authIpRateLimiter?: RequestHandler
+    passwordCheckRateLimiter?: RequestHandler
     // Injeção só usada em teste — permite capturar o stream do pino com
     // `level` habilitado (o logger singleton fica "silent" em NODE_ENV=test)
     // para asserção de não-vazamento de dado sensível no log estruturado.
@@ -99,6 +101,28 @@ function registerHealthRoutes(app: Express, ingestionHealth?: () => IngestionHea
 
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 
+// Vem depois do parser de JSON, para a chave poder considerar o e-mail.
+function mountPublicAuthRateLimiters(app: Express, authRateLimiters: RequestHandler[]): void {
+    // Rate limit estrito nos endpoints públicos de autenticação (brute force).
+    // `app.use("/api/auth/login", ...)` é um mount point — por semântica de
+    // prefixo do Express, isso já cobre `/api/auth/login/mfa` também,
+    // que é exatamente o alvo de brute force de um código TOTP de 6 dígitos
+    // (baixa entropia, precisa do mesmo limiter estrito que a senha).
+    app.use("/api/auth/login", authRateLimiters)
+    app.use("/api/auth/demo-login", authRateLimiters)
+    app.use("/api/auth/forgot-password", authRateLimiters)
+    app.use("/api/auth/reset-password", authRateLimiters)
+    // Efetiva troca de e-mail — endpoint público consumidor de token, mesma
+    // classe de abuso dos outros 4.
+    app.use("/api/auth/confirm-email-change", authRateLimiters)
+    // Cadastro público — mesmo alvo de abuso/enumeração dos endpoints
+    // acima. `app.post` (não `app.use`) porque "/api/users" é
+    // prefixo também de GET/PUT/DELETE /api/users/:id (autenticados, já
+    // cobertos pelo rate limit global) — `app.use` aplicaria o limiter
+    // estrito a esses também, o que não é o objetivo aqui.
+    app.post("/api/users", authRateLimiters)
+}
+
 export function createApp(deps: AppDependencies = {}) {
     const prismaClient = deps.prismaClient ?? prisma
     const sendPasswordResetEmail = deps.sendPasswordResetEmail ?? realSendPasswordResetEmail
@@ -111,6 +135,10 @@ export function createApp(deps: AppDependencies = {}) {
     const notificationStore = deps.notificationStore ?? new NotificationStore()
     const globalRateLimiter = deps.globalRateLimiter ?? createGlobalRateLimiter()
     const authRateLimiters = createAuthRateLimiters(deps.authIpRateLimiter, deps.authRateLimiter)
+    // Uma instância só: a cota por usuário vale para a soma das rotas que
+    // conferem a senha.
+    const passwordCheckRateLimiter =
+        deps.passwordCheckRateLimiter ?? createPasswordCheckRateLimiter()
     const appLogger = deps.logger ?? logger
 
     const app = express()
@@ -232,25 +260,7 @@ export function createApp(deps: AppDependencies = {}) {
     const authenticate = createAuthenticateMiddleware(prismaClient)
     const auditService = new AuditService(new AuditRepository(prismaClient))
 
-    // Rate limit estrito nos endpoints públicos de autenticação (brute force).
-    // Aplicado após o parser de JSON para que a chave possa considerar o e-mail.
-    // `app.use("/api/auth/login", ...)` é um mount point — por semântica de
-    // prefixo do Express, isso já cobre `/api/auth/login/mfa` também,
-    // que é exatamente o alvo de brute force de um código TOTP de 6 dígitos
-    // (baixa entropia, precisa do mesmo limiter estrito que a senha).
-    app.use("/api/auth/login", authRateLimiters)
-    app.use("/api/auth/demo-login", authRateLimiters)
-    app.use("/api/auth/forgot-password", authRateLimiters)
-    app.use("/api/auth/reset-password", authRateLimiters)
-    // Efetiva troca de e-mail — endpoint público consumidor de token, mesma
-    // classe de abuso dos outros 4.
-    app.use("/api/auth/confirm-email-change", authRateLimiters)
-    // Cadastro público — mesmo alvo de abuso/enumeração dos endpoints
-    // acima. `app.post` (não `app.use`) porque "/api/users" é
-    // prefixo também de GET/PUT/DELETE /api/users/:id (autenticados, já
-    // cobertos pelo rate limit global) — `app.use` aplicaria o limiter
-    // estrito a esses também, o que não é o objetivo aqui.
-    app.post("/api/users", authRateLimiters)
+    mountPublicAuthRateLimiters(app, authRateLimiters)
 
     app.use("/api/users", exportRoutes(authenticate, prismaClient, auditService))
     app.use(
@@ -261,6 +271,7 @@ export function createApp(deps: AppDependencies = {}) {
             sendEmailChangeConfirmation,
             sendEmailChangedNotice,
             auditService,
+            passwordCheckRateLimiter,
         ),
     )
     app.use("/api/admin", adminRoutes(authenticate, prismaClient, auditService))
@@ -273,6 +284,7 @@ export function createApp(deps: AppDependencies = {}) {
             sendEmailChangeConfirmation,
             sendEmailChangedNotice,
             auditService,
+            passwordCheckRateLimiter,
         ),
     )
     app.use("/api/distributors", distributorRoutes(authenticate, prismaClient))

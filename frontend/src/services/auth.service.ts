@@ -1,4 +1,7 @@
-import { api } from "@/services/api"
+import { isAxiosError } from "axios"
+
+import { getRefreshCsrfToken } from "@/lib/csrf"
+import { api, ensureFreshSession } from "@/services/api"
 import type {
     DemoProfile,
     LoginInput,
@@ -16,6 +19,17 @@ import type {
 interface ApiEnvelope<T> {
     status: "success"
     data: T
+}
+
+async function fetchCurrentUser(): Promise<User> {
+    const { data } = await api.get<ApiEnvelope<User>>("/auth/me")
+    return data.data
+}
+
+// Sem o cookie de renovação não há o que tentar: é o caso do visitante
+// anônimo, que não deve gerar um POST /auth/refresh a cada carga.
+function canRenewSession(error: unknown): boolean {
+    return isAxiosError(error) && error.response?.status === 401 && getRefreshCsrfToken() !== null
 }
 
 export const authService = {
@@ -144,16 +158,23 @@ export const authService = {
     },
 
     /**
-     * Busca o usuário autenticado via cookie/sessão atual. Retorna null se
-     * não houver sessão (401) — usado no boot da app para restaurar o
-     * estado de autenticação sem decodificar nada no cliente.
+     * Usuário da sessão atual. O token de acesso dura bem menos que o de
+     * renovação, e na carga da página o interceptor de `api.ts` ainda não
+     * sabe que há sessão; por isso o 401 aqui tenta renovar uma vez antes de
+     * concluir que não há usuário.
      *
-     * @returns O usuário autenticado, ou `null` se não houver sessão.
+     * @returns O usuário, ou `null` quando não há sessão que possa ser retomada.
      */
     getCurrentUser: async (): Promise<User | null> => {
         try {
-            const { data } = await api.get<ApiEnvelope<User>>("/auth/me")
-            return data.data
+            return await fetchCurrentUser()
+        } catch (error) {
+            if (!canRenewSession(error)) return null
+        }
+
+        try {
+            await ensureFreshSession()
+            return await fetchCurrentUser()
         } catch {
             return null
         }

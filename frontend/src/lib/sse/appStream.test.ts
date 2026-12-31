@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
+import { AxiosError, type AxiosResponse } from "axios"
 import { fetchEventSource, type FetchEventSourceInit } from "@microsoft/fetch-event-source"
 import type { createAppStream as CreateAppStream } from "@/lib/sse/appStream"
 
@@ -12,6 +13,9 @@ vi.mock("@microsoft/fetch-event-source", () => ({
 }))
 
 const mockedFetchEventSource = vi.mocked(fetchEventSource)
+
+const ensureFreshSession = vi.hoisted(() => vi.fn<() => Promise<void>>())
+vi.mock("@/services/api", () => ({ ensureFreshSession }))
 
 let createAppStream: typeof CreateAppStream
 
@@ -133,5 +137,95 @@ describe("createAppStream — abertura e reconexão", () => {
         const error = await rejectedOpen({ ok: false, status: 429, headers: new Headers() })
 
         expect(openedWith().onerror!(error)).toBe(30_000)
+    })
+})
+
+describe("createAppStream — sessão vencida", () => {
+    const EVENT_STREAM = new Headers({ "content-type": "text/event-stream" })
+
+    const openWith = (status: number): Promise<unknown> =>
+        openedWith().onopen!({ ok: status === 200, status, headers: EVENT_STREAM } as Response)
+            .then(() => undefined)
+            .catch((error: unknown) => error)
+
+    const retryDelay = (error: unknown) => openedWith().onerror!(error)
+
+    const refused = (status: number): AxiosError =>
+        new AxiosError("falhou", undefined, undefined, undefined, { status } as AxiosResponse)
+
+    beforeEach(() => {
+        ensureFreshSession.mockReset()
+        ensureFreshSession.mockResolvedValue(undefined)
+    })
+
+    it("encerramento pelo servidor leva a uma nova tentativa", () => {
+        createAppStream({})
+
+        let closed: unknown
+        try {
+            openedWith().onclose!()
+        } catch (error) {
+            closed = error
+        }
+
+        expect(closed).toEqual(expect.objectContaining({ name: "StreamRetryError" }))
+        expect(retryDelay(closed)).toBeUndefined()
+    })
+
+    it("401 renova a sessão e tenta de novo", async () => {
+        createAppStream({})
+
+        const error = await openWith(401)
+
+        expect(ensureFreshSession).toHaveBeenCalledOnce()
+        expect(retryDelay(error)).toBeUndefined()
+    })
+
+    it("401 logo depois de renovar é fatal", async () => {
+        createAppStream({})
+        await openWith(401)
+
+        const error = await openWith(401)
+
+        expect(ensureFreshSession).toHaveBeenCalledOnce()
+        expect(() => retryDelay(error)).toThrow()
+    })
+
+    it("uma abertura bem-sucedida libera uma nova renovação", async () => {
+        createAppStream({})
+        await openWith(401)
+        await openWith(200)
+
+        await openWith(401)
+
+        expect(ensureFreshSession).toHaveBeenCalledTimes(2)
+    })
+
+    it.each([401, 403])("renovação recusada com %i encerra o stream", async (status) => {
+        ensureFreshSession.mockRejectedValue(refused(status))
+        createAppStream({})
+
+        const error = await openWith(401)
+
+        expect(() => retryDelay(error)).toThrow()
+    })
+
+    it("renovação que falha por outro motivo é tentada de novo em 30 s", async () => {
+        ensureFreshSession.mockRejectedValueOnce(new AxiosError("Network Error"))
+        createAppStream({})
+
+        const error = await openWith(401)
+        expect(retryDelay(error)).toBe(30_000)
+
+        await openWith(401)
+        expect(ensureFreshSession).toHaveBeenCalledTimes(2)
+    })
+
+    it("servidor fora do ar (503) não desiste", async () => {
+        createAppStream({})
+
+        const error = await openWith(503)
+
+        expect(retryDelay(error)).toBe(30_000)
     })
 })

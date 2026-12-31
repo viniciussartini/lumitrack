@@ -602,6 +602,15 @@ textarea.input {
     --color-accent-700: #a8c6e2;
     --color-accent-100: #22344a;
 
+    /* As cores de status do tema claro ficam entre 2,2:1 e 2,7:1 sobre o fundo
+       escuro. São os tons claros que o painel do simulador e as bandeiras sobre
+       fundo escuro já usam; o "strong" continua sendo o mais saturado dos dois
+       vermelhos. */
+    --color-status-success: var(--color-flag-green);
+    --color-status-warning: var(--color-flag-yellow);
+    --color-status-danger: #f2a798;
+    --color-status-danger-strong: var(--color-flag-red-p1);
+
     /* --color-chart-amber escurece no tema claro (ver :root abaixo) pra manter
        3:1 de contraste contra --color-bg/--color-surface — no escuro o mesmo
        tom que já valia pra --color-status-highlight passa sem ajuste. */
@@ -640,12 +649,12 @@ textarea.input {
    Documentadas no README do handoff ("Cores semânticas — bandeiras
    tarifárias e status"), mas só o bundle top-level as menciona; formalizadas
    aqui como tokens porque 10-design-system.md proíbe hardcode de cor fora da
-   escala. Sem variante dark — o design não especifica uma, e cores de status
-   costumam se manter estáveis entre temas (só o fundo/tag ao redor muda).
+   escala. O design não especifica variante dark; verde, amarelo e vermelho
+   têm uma, por contraste, em :root[data-theme="dark"] acima.
    ══════════════════════════════════════════════════════════════════════ */
 :root {
-    --color-status-success: #2f6f3f; /* verde — bandeira verde, requisito atendido */
-    --color-status-warning: #9a5f14; /* amarela — bandeira amarela */
+    --color-status-success: #2b663a; /* verde — bandeira verde, requisito atendido */
+    --color-status-warning: #84500f; /* amarela — bandeira amarela */
     --color-status-danger: #a53b2c; /* vermelha P1 — erro, ação destrutiva */
     --color-status-danger-strong: #7d241a; /* vermelha P2 — severidade maior */
     --color-status-highlight: #d98a1e; /* destaque de sidebar/navegação ativa */
@@ -1379,4 +1388,8 @@ button.lt-cadtree-main {
     color: #fff;
     font: 600 10px/16px var(--font-body);
     text-align: center;
+}
+/* No escuro o vermelho é claro, e o branco sobre ele não se lê. */
+:root[data-theme="dark"] .lt-iconbtn-badge {
+    color: var(--color-bg);
 }

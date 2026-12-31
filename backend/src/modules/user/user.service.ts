@@ -1,11 +1,14 @@
 import bcrypt from "bcryptjs"
-import { createUserSchema, updateUserSchema } from "@/modules/user/user.schema.js"
+import {
+    createUserSchema,
+    deleteAccountSchema,
+    updateUserSchema,
+} from "@/modules/user/user.schema.js"
 import type { UserRepository } from "@/modules/user/user.repository.js"
 import {
     ConflictError,
     ForbiddenError,
     NotFoundError,
-    UnauthorizedError,
     ValidationError,
 } from "@/shared/errors/AppError.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
@@ -28,15 +31,22 @@ const REGISTRATION_CONFLICT_MESSAGE = "Já existe uma conta cadastrada com os da
 // mesma "tomada elétrica" que o resto do service já usa, para
 // UserService não importar EmailChangeService/AuthRepository (módulo
 // diferente) diretamente. Ver user.routes.ts para a instância real.
-// Dispara o pedido de troca de e-mail — plano fino injetado no construtor,
-// mesma "tomada elétrica" que o resto do service já usa, para
-// UserService não importar EmailChangeService/AuthRepository (módulo
-// diferente) diretamente. Ver user.routes.ts para a instância real.
 export type RequestEmailChangeFn = (params: {
     userId: string
     oldEmail: string
     newEmail: string
+    passwordHash: string
 }) => Promise<void>
+
+/** Confere a senha atual e, com MFA ativo, o código; lança se não valerem. */
+export type ConfirmIdentityFn = (
+    userId: string,
+    proof: { password: string; code?: string | undefined },
+) => Promise<void>
+
+const throwConfirmIdentityNotConfigured: ConfirmIdentityFn = async () => {
+    throw new Error("UserService: confirmIdentity não foi configurado")
+}
 
 // Default falha fechado, não um no-op silencioso: se algum composition
 // root esquecer de conectar essa dependência, uma troca de e-mail real
@@ -53,11 +63,13 @@ export class UserService {
      * @param userRepository - Acesso a contas de usuário persistidas.
      * @param registrationEnabled - Liga/desliga o cadastro público de novas contas. Injetado (não lido de `env` direto aqui) para o guard ficar testável sem mockar módulo — mesma "tomada elétrica" de DI que o resto do service já usa para o repository. Default `true` aqui é escolha consciente sob a ADR-0014, não o mesmo fail-closed do `env.ts`: o único composition root real (`user.routes.ts`) sempre injeta `env.REGISTRATION_ENABLED` explicitamente, então este default só afeta quem instanciar `UserService` sem o 2º argumento — hoje, só a suíte de testes (preserva o comportamento dos testes existentes que não são sobre este guard).
      * @param requestEmailChange - Dispara o pedido de troca de e-mail. Plano fino injetado no construtor para UserService não importar EmailChangeService/AuthRepository (módulo diferente) diretamente.
+     * @param confirmIdentity - Reautenticação exigida para excluir a conta, injetada pelo mesmo motivo.
      */
     constructor(
         private readonly userRepository: UserRepository,
         private readonly registrationEnabled: boolean = true,
         private readonly requestEmailChange: RequestEmailChangeFn = throwRequestEmailChangeNotConfigured,
+        private readonly confirmIdentity: ConfirmIdentityFn = throwConfirmIdentityNotConfigured,
     ) {}
 
     /**
@@ -166,12 +178,8 @@ export class UserService {
             }
 
             const withPassword = await this.userRepository.findByIdWithPassword(id)
-            const isValidPassword = withPassword
-                ? await bcrypt.compare(currentPassword, withPassword.password)
-                : false
-
-            if (!isValidPassword) {
-                throw new UnauthorizedError("Senha atual incorreta")
+            if (!withPassword || !(await bcrypt.compare(currentPassword, withPassword.password))) {
+                throw new ForbiddenError("Senha atual incorreta")
             }
 
             const emailConflict = await this.userRepository.findByEmail(email)
@@ -180,18 +188,25 @@ export class UserService {
                 throw new ConflictError("E-mail já cadastrado")
             }
 
-            await this.requestEmailChange({ userId: id, oldEmail: existing.email, newEmail: email })
+            await this.requestEmailChange({
+                userId: id,
+                oldEmail: existing.email,
+                newEmail: email,
+                passwordHash: withPassword.password,
+            })
         }
 
         return this.userRepository.update(id, restData)
     }
 
     /**
-     * Remove a conta, bloqueando a exclusão de uma conta de demonstração.
+     * Remove a conta depois de reautenticar o titular, bloqueando a exclusão
+     * de uma conta de demonstração.
      *
      * @param id - Id da conta a remover.
+     * @param input - Corpo bruto da requisição (`password`, `code`), validado aqui.
      */
-    async deleteUser(id: string): Promise<void> {
+    async deleteUser(id: string, input: unknown): Promise<void> {
         const existing = await this.userRepository.findById(id)
 
         if (!existing) {
@@ -203,6 +218,8 @@ export class UserService {
         if (DEMO_ACCOUNT_EMAILS.has(existing.email)) {
             throw new ForbiddenError("Conta de demonstração é somente leitura")
         }
+
+        await this.confirmIdentity(id, parseOrThrow(deleteAccountSchema, input))
 
         await this.userRepository.delete(id)
     }

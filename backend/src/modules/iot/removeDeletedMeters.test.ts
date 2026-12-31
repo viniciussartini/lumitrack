@@ -145,7 +145,11 @@ describe("medidor removido pela exclusão", () => {
         async (target) => {
             const { auth, meterId, paths } = await seedMonitoredMeter()
 
-            const response = await request(app).delete(paths[target]).set(auth)
+            const deletion = request(app).delete(paths[target]).set(auth)
+            // Excluir a conta exige a senha.
+            const response = await (target === "conta"
+                ? deletion.send({ password: "Senha@123" })
+                : deletion)
 
             expect(response.status).toBe(204)
             await waitFor(async () => (forgottenAlerts.includes(meterId) ? true : null))

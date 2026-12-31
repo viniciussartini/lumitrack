@@ -1,4 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client.js"
+import { lockUserSessions } from "@/shared/database/lockUserSessions.js"
 import type { ExportedSession } from "@/modules/session/session.types.js"
 import {
     groupSessionsForExport,
@@ -167,7 +168,8 @@ export class SessionRepository {
         if (sessionIds.length === 0) return 0
         const owned = { userId, sessionId: { in: sessionIds }, revokedAt: null }
         const data = { revokedAt: new Date() }
-        const [refresh, access] = await this.prisma.$transaction([
+        const [, refresh, access] = await this.prisma.$transaction([
+            lockUserSessions(this.prisma, userId),
             this.prisma.refreshToken.updateMany({
                 where: { ...owned, expiresAt: { gt: now } },
                 data,
