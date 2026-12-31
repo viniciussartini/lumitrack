@@ -280,6 +280,8 @@ function createStreamHandler(
         // Na hora, quando algo muda, e periodicamente, para o que não avisa
         // (expiração, mudança feita fora da API).
         const revalidationUnsub = userEventHub.addRevalidationListener(userId, revalidate)
+        // O que mudou entre a autenticação e a assinatura acima não avisou ninguém.
+        revalidate()
         const membershipRefresh = setInterval(revalidate, membershipRefreshIntervalMs)
 
         // Keep-alive: envia um comentário SSE a cada 30 segundos.

@@ -157,12 +157,13 @@ describe("createAppStream — abertura e reconexão", () => {
         expect(onerror!(new TypeError("Failed to fetch"))).toBe(1000)
     })
 
-    it("limite de streams (429) não desiste: pede nova tentativa em 30 s", async () => {
+    it("limite de streams (429) tenta uma vez logo e depois de 30 em 30 s", async () => {
         createAppStream({})
-
         const error = await rejectedOpen({ ok: false, status: 429, headers: new Headers() })
 
-        expect(openedWith().onerror!(error)).toBe(30_000)
+        const delays = [1, 2, 3].map(() => openedWith().onerror!(error))
+
+        expect(delays).toEqual([1000, 30_000, 30_000])
     })
 })
 

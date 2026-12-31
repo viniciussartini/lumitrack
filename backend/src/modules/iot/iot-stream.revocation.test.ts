@@ -9,6 +9,7 @@ import { createApp } from "@/app.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
+import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { UserEventHub } from "@/shared/sse/user-event-hub.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
@@ -71,7 +72,8 @@ const bearer = (token: string): [string, string] => ["Authorization", `Bearer ${
 
 interface Stream {
     text: () => string
-    closed: Promise<boolean>
+    /** O prazo conta da chamada, feita depois da ação que deveria fechar. */
+    closedWithin: (ms: number) => Promise<boolean>
 }
 
 // Resolve quando o `connected` chega, com o stream já assinando os avisos.
@@ -93,12 +95,11 @@ function openStream(token: string): Promise<Stream> {
                     if (!text.includes("event: connected")) return
                     resolve({
                         text: () => text,
-                        closed: Promise.race([
-                            ended.then(() => true),
-                            new Promise<boolean>((done) =>
-                                setTimeout(() => done(false), PROMPT_MS),
-                            ),
-                        ]),
+                        closedWithin: (ms) =>
+                            Promise.race([
+                                ended.then(() => true),
+                                new Promise<boolean>((done) => setTimeout(() => done(false), ms)),
+                            ]),
                     })
                 })
             },
@@ -168,8 +169,8 @@ describe("stream e sessão encerrada", () => {
             .set(...bearer(token))
             .expect(200)
 
-        expect(await stream.closed).toBe(true)
-        expect(await other.closed).toBe(false)
+        expect(await stream.closedWithin(PROMPT_MS)).toBe(true)
+        expect(await other.closedWithin(PROMPT_MS)).toBe(false)
     })
 
     it("fecha ao encerrar a sessão pela lista de sessões", async () => {
@@ -188,7 +189,7 @@ describe("stream e sessão encerrada", () => {
             .set(...bearer(token))
             .expect(200)
 
-        expect(await other.closed).toBe(true)
+        expect(await other.closedWithin(PROMPT_MS)).toBe(true)
     })
 
     it("fecha as demais ao encerrar as outras sessões", async () => {
@@ -201,8 +202,27 @@ describe("stream e sessão encerrada", () => {
             .set(...bearer(token))
             .expect(200)
 
-        expect(await other.closed).toBe(true)
-        expect(await own.closed).toBe(false)
+        expect(await other.closedWithin(PROMPT_MS)).toBe(true)
+        expect(await own.closedWithin(PROMPT_MS)).toBe(false)
+    })
+
+    it("fecha quando a sessão cai enquanto o stream ainda abre", async () => {
+        const { userId, token } = await register()
+        const findIds = MeterRepository.prototype.findIdsOwnedBy
+        // Revogação gravada entre a autenticação e a assinatura do aviso.
+        vi.spyOn(MeterRepository.prototype, "findIdsOwnedBy").mockImplementationOnce(
+            async function (this: MeterRepository, owner: string) {
+                await prismaHttpTest.authToken.updateMany({
+                    where: { userId },
+                    data: { revokedAt: new Date() },
+                })
+                return findIds.call(this, owner)
+            },
+        )
+
+        const stream = await openStream(token)
+
+        expect(await stream.closedWithin(PROMPT_MS)).toBe(true)
     })
 
     it("fecha na redefinição de senha", async () => {
@@ -216,7 +236,7 @@ describe("stream e sessão encerrada", () => {
             .send({ token: resetToken, newPassword: "Outra@12345" })
             .expect(200)
 
-        expect(await stream.closed).toBe(true)
+        expect(await stream.closedWithin(PROMPT_MS)).toBe(true)
     })
 
     it("fecha na exclusão da conta", async () => {
@@ -229,7 +249,7 @@ describe("stream e sessão encerrada", () => {
             .send({ password: user.password })
             .expect(204)
 
-        expect(await stream.closed).toBe(true)
+        expect(await stream.closedWithin(PROMPT_MS)).toBe(true)
     })
 })
 

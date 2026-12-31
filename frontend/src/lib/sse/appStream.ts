@@ -31,6 +31,9 @@ class StreamUnavailableError extends Error {
     }
 }
 
+/** Teto de streams da conta atingido. */
+class StreamLimitError extends StreamUnavailableError {}
+
 /** A conexão pode ser refeita já, no intervalo padrão da biblioteca. */
 class StreamRetryError extends Error {
     constructor(reason: string) {
@@ -184,9 +187,8 @@ function buildOpenHandler(onOpen: (() => void) | undefined): StreamHandlers["ono
         }
 
         const { status } = response
-        if (status === TOO_MANY_REQUESTS || status >= SERVER_ERROR) {
-            throw new StreamUnavailableError(`HTTP ${status}`)
-        }
+        if (status === TOO_MANY_REQUESTS) throw new StreamLimitError(`HTTP ${status}`)
+        if (status >= SERVER_ERROR) throw new StreamUnavailableError(`HTTP ${status}`)
         if (status === UNAUTHORIZED && !renewed) {
             await renewSession()
             renewed = true
@@ -253,9 +255,15 @@ function createRetryPolicy(): {
     reset: () => void
 } {
     let failures = 0
+    let limitHits = 0
 
     return {
         delayFor: (error) => {
+            // Ao reabrir o stream, a vaga da conexão anterior pode ainda não
+            // ter sido liberada no servidor: a primeira nova tentativa é curta.
+            if (error instanceof StreamLimitError && limitHits++ === 0) {
+                return FIRST_NETWORK_RETRY_MS
+            }
             if (error instanceof StreamUnavailableError) return SLOW_RECONNECT_DELAY_MS
             if (error instanceof StreamRetryError) return undefined
             const delay = FIRST_NETWORK_RETRY_MS * 2 ** failures++
@@ -263,6 +271,7 @@ function createRetryPolicy(): {
         },
         reset: () => {
             failures = 0
+            limitHits = 0
         },
     }
 }

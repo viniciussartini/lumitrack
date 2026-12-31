@@ -56,3 +56,14 @@
   - O `backend/README.md` foi conferido com as fontes, o título do passo 1 de "Como rodar" foi corrigido e o carimbo, atualizado.
 - **Decisão:** nenhuma.
 - **Pendências:** nenhuma.
+
+## 2026-12-31 — Correções da revisão no tempo real
+
+- **Tipo:** fix
+- **Branch:** `epic/510-tempo-real-sse`
+- **O que mudou:**
+  - O stream confere o acesso logo depois de assinar o aviso, para não perder revogação ou medidor criado enquanto abria.
+  - Depois de um 429, a primeira nova tentativa sai em 1 s, porque a vaga da conexão anterior pode ainda não ter sido liberada. As seguintes continuam em 30 s.
+  - Os testes de revogação contam o prazo a partir da ação.
+- **Decisão:** nenhuma.
+- **Pendências:** nenhuma.
