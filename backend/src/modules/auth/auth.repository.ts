@@ -109,19 +109,39 @@ export class AuthRepository {
     }
 
     /**
-     * Persiste um pedido de redefinição de senha.
+     * Persiste um pedido de redefinição de senha, se o e-mail informado ainda
+     * é o da conta.
      *
      * @param data - Dados do pedido de reset.
      * @param data.userId - Id do usuário que solicitou o reset.
+     * @param data.email - Endereço para o qual o link será enviado.
      * @param data.token - Hash do token de reset (nunca o valor em claro).
      * @param data.expiresAt - Expiração do pedido de reset.
+     * @returns `false` se o e-mail da conta mudou, e nada é criado.
      */
     async createPasswordReset(data: {
         userId: string
+        email: string
         token: string
         expiresAt: Date
-    }): Promise<void> {
-        await this.prisma.passwordReset.create({ data })
+    }): Promise<boolean> {
+        const { email, ...reset } = data
+        return this.prisma.$transaction(async (tx) => {
+            if (!(await this.lockUserAndMatch(tx, reset.userId, { email }))) return false
+            await tx.passwordReset.create({ data: reset })
+            return true
+        })
+    }
+
+    // Um pedido gravado depois de a credencial mudar escaparia da invalidação:
+    // o bloqueio faz a gravação e a mudança acontecerem uma depois da outra.
+    private async lockUserAndMatch(
+        tx: Prisma.TransactionClient,
+        userId: string,
+        credential: { email: string; password?: string },
+    ): Promise<boolean> {
+        await lockUserSessions(tx, userId)
+        return (await tx.user.count({ where: { id: userId, ...credential } })) > 0
     }
 
     /**
@@ -143,26 +163,32 @@ export class AuthRepository {
     }
 
     /**
-     * Troca a senha, marca o reset como usado e revoga TODAS as
-     * sessões (AuthToken) e refresh tokens do usuário, tudo na mesma
-     * transação — o cenário-alvo do "esqueci minha senha" é recuperar uma
-     * conta comprometida; se a revogação fosse uma chamada separada que
-     * pudesse falhar independente da troca de senha, o atacante poderia
-     * sobreviver ao reset com uma sessão ainda válida.
+     * Troca a senha, encerra TODAS as sessões (AuthToken e refresh tokens) e
+     * invalida os pedidos pendentes de recuperação e de troca de e-mail, tudo
+     * na mesma transação — o cenário-alvo do "esqueci minha senha" é recuperar
+     * uma conta comprometida, e nada obtido antes pode sobreviver à troca.
      *
      * @param params - Dados da troca de senha.
      * @param params.userId - Id do usuário que está redefinindo a senha.
-     * @param params.resetId - Id do pedido de reset a marcar como usado.
+     * @param params.resetId - Id do pedido de reset a consumir.
      * @param params.hashedPassword - Hash bcrypt da nova senha.
+     * @returns `false` se o pedido já não valia, e nada muda.
      */
     async resetPasswordAndRevokeSessions(params: {
         userId: string
         resetId: string
         hashedPassword: string
-    }): Promise<void> {
+    }): Promise<boolean> {
         const now = new Date()
-        await this.prisma.$transaction([
-            this.prisma.user.update({
+        return this.prisma.$transaction(async (tx) => {
+            await lockUserSessions(tx, params.userId)
+            const consumed = await tx.passwordReset.updateMany({
+                where: { id: params.resetId, usedAt: null },
+                data: { usedAt: now },
+            })
+            if (consumed.count === 0) return false
+
+            await tx.user.update({
                 where: { id: params.userId },
                 // Quem redefine a senha provou posse do e-mail e libera a etapa.
                 // O nível da espera fica: senão, quem controla o e-mail ganharia
@@ -172,38 +198,54 @@ export class AuthRepository {
                     mfaFailedAttempts: 0,
                     mfaLockedUntil: null,
                 },
-            }),
-            this.prisma.passwordReset.update({
-                where: { id: params.resetId },
-                data: { usedAt: now },
-            }),
-            this.prisma.authToken.updateMany({
-                where: { userId: params.userId, revokedAt: null },
-                data: { revokedAt: now },
-            }),
-            this.prisma.refreshToken.updateMany({
-                where: { userId: params.userId, revokedAt: null },
-                data: { revokedAt: now },
-            }),
-        ])
+            })
+            await this.discardPreviousAccess(tx, params.userId, now)
+            return true
+        })
+    }
+
+    // Encerra o que foi obtido com a credencial anterior: sessões e pedidos
+    // de recuperação ou de troca de e-mail ainda não usados.
+    private async discardPreviousAccess(
+        tx: Prisma.TransactionClient,
+        userId: string,
+        now: Date,
+    ): Promise<void> {
+        const pending = { where: { userId, usedAt: null }, data: { usedAt: now } }
+        const active = { where: { userId, revokedAt: null }, data: { revokedAt: now } }
+        await tx.passwordReset.updateMany(pending)
+        await tx.emailChange.updateMany(pending)
+        await tx.authToken.updateMany(active)
+        await tx.refreshToken.updateMany(active)
     }
 
     /**
-     * Persiste um pedido de troca de e-mail.
+     * Persiste um pedido de troca de e-mail, se a senha e o e-mail conferidos
+     * na reautenticação ainda são os da conta.
      *
      * @param data - Dados do pedido de troca.
      * @param data.userId - Id do usuário que solicitou a troca.
      * @param data.newEmail - Endereço para o qual a troca foi solicitada.
      * @param data.token - Hash do token de confirmação (nunca o valor em claro).
      * @param data.expiresAt - Expiração do pedido de troca.
+     * @param data.current - Credencial conferida na reautenticação.
+     * @param data.current.email - E-mail da conta na reautenticação.
+     * @param data.current.password - Hash da senha conferida.
+     * @returns `false` se a senha ou o e-mail mudaram, e nada é criado.
      */
     async createEmailChange(data: {
         userId: string
         newEmail: string
         token: string
         expiresAt: Date
-    }): Promise<void> {
-        await this.prisma.emailChange.create({ data })
+        current: { email: string; password: string }
+    }): Promise<boolean> {
+        const { current, ...change } = data
+        return this.prisma.$transaction(async (tx) => {
+            if (!(await this.lockUserAndMatch(tx, change.userId, current))) return false
+            await tx.emailChange.create({ data: change })
+            return true
+        })
     }
 
     /**
@@ -227,40 +269,37 @@ export class AuthRepository {
 
     /**
      * Mesmo raciocínio de resetPasswordAndRevokeSessions: efetiva o novo
-     * e-mail, marca o pedido como usado e revoga toda sessão do usuário,
-     * tudo na mesma transação — quem confirma a troca prova posse do novo
-     * endereço, e uma sessão antiga (potencialmente sequestrada) não deve
-     * sobreviver a isso.
+     * e-mail, encerra toda sessão e invalida os pedidos pendentes, tudo na
+     * mesma transação — quem confirma a troca prova posse do novo endereço, e
+     * nada obtido com o anterior deve sobreviver a isso.
      *
      * @param params - Dados da confirmação de troca.
      * @param params.userId - Id do usuário dono da conta.
-     * @param params.changeId - Id do pedido de troca a marcar como usado.
+     * @param params.changeId - Id do pedido de troca a consumir.
      * @param params.newEmail - Endereço a efetivar na conta.
+     * @returns `false` se o pedido já não valia, e nada muda.
      */
     async confirmEmailChangeAndRevokeSessions(params: {
         userId: string
         changeId: string
         newEmail: string
-    }): Promise<void> {
+    }): Promise<boolean> {
         const now = new Date()
-        await this.prisma.$transaction([
-            this.prisma.user.update({
+        return this.prisma.$transaction(async (tx) => {
+            await lockUserSessions(tx, params.userId)
+            const consumed = await tx.emailChange.updateMany({
+                where: { id: params.changeId, usedAt: null },
+                data: { usedAt: now },
+            })
+            if (consumed.count === 0) return false
+
+            await tx.user.update({
                 where: { id: params.userId },
                 data: { email: params.newEmail },
-            }),
-            this.prisma.emailChange.update({
-                where: { id: params.changeId },
-                data: { usedAt: now },
-            }),
-            this.prisma.authToken.updateMany({
-                where: { userId: params.userId, revokedAt: null },
-                data: { revokedAt: now },
-            }),
-            this.prisma.refreshToken.updateMany({
-                where: { userId: params.userId, revokedAt: null },
-                data: { revokedAt: now },
-            }),
-        ])
+            })
+            await this.discardPreviousAccess(tx, params.userId, now)
+            return true
+        })
     }
 
     /**

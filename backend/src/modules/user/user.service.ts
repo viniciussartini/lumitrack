@@ -35,6 +35,7 @@ export type RequestEmailChangeFn = (params: {
     userId: string
     oldEmail: string
     newEmail: string
+    passwordHash: string
 }) => Promise<void>
 
 /** Confere a senha atual e, com MFA ativo, o código; lança se não valerem. */
@@ -177,11 +178,7 @@ export class UserService {
             }
 
             const withPassword = await this.userRepository.findByIdWithPassword(id)
-            const isValidPassword = withPassword
-                ? await bcrypt.compare(currentPassword, withPassword.password)
-                : false
-
-            if (!isValidPassword) {
+            if (!withPassword || !(await bcrypt.compare(currentPassword, withPassword.password))) {
                 throw new ForbiddenError("Senha atual incorreta")
             }
 
@@ -191,7 +188,12 @@ export class UserService {
                 throw new ConflictError("E-mail já cadastrado")
             }
 
-            await this.requestEmailChange({ userId: id, oldEmail: existing.email, newEmail: email })
+            await this.requestEmailChange({
+                userId: id,
+                oldEmail: existing.email,
+                newEmail: email,
+                passwordHash: withPassword.password,
+            })
         }
 
         return this.userRepository.update(id, restData)

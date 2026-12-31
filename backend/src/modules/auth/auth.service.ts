@@ -394,11 +394,15 @@ export class AuthService {
         // RefreshToken (A04): em caso de vazamento do dump do banco, o
         // hash não permite reconstruir um token de reset válido. O valor
         // puro sai apenas no e-mail, nunca é gravado em lugar nenhum.
-        await this.authRepository.createPasswordReset({
+        const created = await this.authRepository.createPasswordReset({
             userId: user.id,
+            email: user.email,
             token: hashToken(resetToken),
             expiresAt,
         })
+        // O e-mail da conta mudou durante o pedido: nada a enviar, e a resposta
+        // é a mesma de sempre.
+        if (!created) return
 
         // Sem esperar o SMTP: a demora do envio só existe quando a conta
         // existe, e a entregaria pelo tempo de resposta.
@@ -439,11 +443,15 @@ export class AuthService {
         // conta comprometida — revoga toda sessão (AuthToken) e refresh
         // token existente na mesma transação da troca de senha, para que um
         // atacante não sobreviva ao reset com uma sessão ainda válida.
-        await this.authRepository.resetPasswordAndRevokeSessions({
+        const changed = await this.authRepository.resetPasswordAndRevokeSessions({
             userId: reset.userId,
             resetId: reset.id,
             hashedPassword,
         })
+        // Outra mudança de credencial invalidou o pedido depois da conferência.
+        if (!changed) {
+            throw new BadRequestError("Token de redefinição inválido ou expirado")
+        }
     }
 
     /**

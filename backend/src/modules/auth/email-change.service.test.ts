@@ -42,6 +42,17 @@ async function createUserAndGetId(): Promise<string> {
     return user.id
 }
 
+// O pedido leva a credencial conferida na reautenticação, lida do banco.
+async function changeRequest(userId: string) {
+    const user = await prismaTest.user.findUniqueOrThrow({ where: { id: userId } })
+    return {
+        userId,
+        oldEmail: user.email,
+        newEmail: "novo@example.com",
+        passwordHash: user.password,
+    }
+}
+
 // ─── Setup e Teardown ─────────────────────────────────────────────────────────
 
 beforeEach(async () => {
@@ -65,11 +76,7 @@ describe("EmailChangeService", () => {
         it("persiste o hash do token, nunca o valor puro", async () => {
             const userId = await createUserAndGetId()
 
-            await emailChangeService.requestChange({
-                userId,
-                oldEmail: "joao@example.com",
-                newEmail: "novo@example.com",
-            })
+            await emailChangeService.requestChange(await changeRequest(userId))
 
             const rawToken = mockSendEmailChangeConfirmation.mock.calls[0]?.[1] as string
             expect(rawToken).toBeDefined()
@@ -83,11 +90,7 @@ describe("EmailChangeService", () => {
         it("chama as duas funções de e-mail com os endereços certos", async () => {
             const userId = await createUserAndGetId()
 
-            await emailChangeService.requestChange({
-                userId,
-                oldEmail: "joao@example.com",
-                newEmail: "novo@example.com",
-            })
+            await emailChangeService.requestChange(await changeRequest(userId))
 
             expect(mockSendEmailChangeConfirmation).toHaveBeenCalledWith(
                 "novo@example.com",
@@ -104,11 +107,7 @@ describe("EmailChangeService", () => {
             mockSendEmailChangedNotice.mockRejectedValueOnce(new Error("SMTP fora do ar"))
 
             await expect(
-                emailChangeService.requestChange({
-                    userId,
-                    oldEmail: "joao@example.com",
-                    newEmail: "novo@example.com",
-                }),
+                emailChangeService.requestChange(await changeRequest(userId)),
             ).resolves.not.toThrow()
 
             // O pedido foi persistido e o e-mail de confirmação (que carrega
@@ -122,11 +121,7 @@ describe("EmailChangeService", () => {
     describe("confirmChange", () => {
         async function setupRequest() {
             const userId = await createUserAndGetId()
-            await emailChangeService.requestChange({
-                userId,
-                oldEmail: "joao@example.com",
-                newEmail: "novo@example.com",
-            })
+            await emailChangeService.requestChange(await changeRequest(userId))
             const rawToken = mockSendEmailChangeConfirmation.mock.calls[0]?.[1] as string
             return { userId, rawToken }
         }

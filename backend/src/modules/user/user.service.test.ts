@@ -414,6 +414,7 @@ describe("UserService", () => {
                 userId: created.id,
                 oldEmail: "joao@example.com",
                 newEmail: "novo@example.com",
+                passwordHash: expect.stringMatching(/^\$2/),
             })
             // O retorno ainda traz o e-mail ANTIGO — a troca só vale após
             // confirmação pelo novo endereço.

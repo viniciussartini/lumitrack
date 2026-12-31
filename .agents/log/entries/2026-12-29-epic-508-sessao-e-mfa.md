@@ -199,3 +199,15 @@
 - **Arquivos principais:** `backend/src/modules/auth/`, `frontend/src/contexts/RealtimeContext.tsx`.
 - **Verificação:** testes falhando antes; `auth`, `session`, `user`, `admin`, `export`, `shared` e `app`, tipos, lint e regra de dependência. O `app.ownership-404` estoura o limite de tempo nesta máquina com e sem a mudança, e passa com limite maior.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-31 — Pedidos pendentes quando a credencial muda
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#709, PR #706)
+- **O que mudou:**
+  - A redefinição de senha e a confirmação da troca de e-mail invalidam, na mesma transação, os pedidos pendentes de recuperação e de troca.
+  - O pedido é consumido dentro da transação, com a linha do usuário bloqueada; um link usado em paralelo ou invalidado no meio da confirmação é recusado.
+  - A criação de um pedido confere a credencial com o mesmo bloqueio. RN05 atualizada.
+- **Arquivos principais:** `backend/src/modules/auth/auth.repository.ts`, `auth.service.ts`, `email-change.service.ts`, `auth.pending-requests.test.ts`, `backend/src/modules/user/user.service.ts`.
+- **Verificação:** dez testes falhando antes; `auth`, `user`, `session`, `admin`, `shared` e `app`, tipos e lint. O `app.ownership-404` estoura o limite de tempo nesta máquina e passa com limite maior.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.

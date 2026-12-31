@@ -41,12 +41,13 @@ async function liveTokens(userId: string) {
     }
 }
 
-// Os dois outros caminhos que encerram todas as sessões: não pedem o bloqueio
-// explicitamente, dependem de começar a transação alterando o usuário.
+// Os dois outros caminhos que encerram todas as sessões.
 async function resetPassword(userId: string, hashedPassword?: string): Promise<void> {
     const token = hashToken(`reset-${userId}-${Math.random()}`)
+    const { email } = await prismaTest.user.findUniqueOrThrow({ where: { id: userId } })
     await repository.createPasswordReset({
         userId,
+        email,
         token,
         expiresAt: new Date(Date.now() + 60_000),
     })
@@ -61,8 +62,10 @@ async function resetPassword(userId: string, hashedPassword?: string): Promise<v
 
 async function changeEmail(userId: string): Promise<void> {
     const token = hashToken(`email-${userId}-${Math.random()}`)
+    const current = await prismaTest.user.findUniqueOrThrow({ where: { id: userId } })
     await repository.createEmailChange({
         userId,
+        current: { email: current.email, password: current.password },
         newEmail: `novo-${Math.random().toString(36).slice(2)}@example.com`,
         token,
         expiresAt: new Date(Date.now() + 60_000),

@@ -174,13 +174,14 @@ describe("espera progressiva por conta", { timeout: 30_000 }, () => {
     })
 
     const resetPassword = async (): Promise<void> => {
+        const user = await prismaTest.user.findUniqueOrThrow({ where: { id: userId } })
         await repository.createPasswordReset({
             userId,
+            email: user.email,
             token: "hash-de-teste",
             expiresAt: new Date(Date.now() + HOUR_MS),
         })
         const reset = await repository.findPasswordReset("hash-de-teste")
-        const user = await prismaTest.user.findUniqueOrThrow({ where: { id: userId } })
 
         await repository.resetPasswordAndRevokeSessions({
             userId,
