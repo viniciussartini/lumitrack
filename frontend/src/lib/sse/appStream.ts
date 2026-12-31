@@ -3,6 +3,8 @@ import {
     EventStreamContentType,
     type EventSourceMessage,
 } from "@microsoft/fetch-event-source"
+import { isAxiosError } from "axios"
+import { ensureFreshSession } from "@/services/api"
 import type { Notification } from "@/types/notification.types"
 
 /**
@@ -12,15 +14,27 @@ import type { Notification } from "@/types/notification.types"
  */
 const SSE_URL = "/api/iot/stream"
 
-// Insistir depressa contra um 429 só consome o limite de requisições.
-const LIMITED_RECONNECT_DELAY_MS = 30_000
+// Insistir depressa contra um limite atingido ou um servidor fora do ar só
+// consome requisições.
+const SLOW_RECONNECT_DELAY_MS = 30_000
+const UNAUTHORIZED = 401
+const FORBIDDEN = 403
 const TOO_MANY_REQUESTS = 429
+const SERVER_ERROR = 500
 
-/** Limite de streams ou de requisições atingido: passageiro, pede mais espera. */
-class StreamLimitError extends Error {
-    constructor() {
-        super(`SSE failed to open: HTTP ${TOO_MANY_REQUESTS}`)
-        this.name = "StreamLimitError"
+/** Falha passageira (limite, servidor ou rede fora): pede mais espera. */
+class StreamUnavailableError extends Error {
+    constructor(reason: string) {
+        super(`SSE failed to open: ${reason}`)
+        this.name = "StreamUnavailableError"
+    }
+}
+
+/** A conexão pode ser refeita já, no intervalo padrão da biblioteca. */
+class StreamRetryError extends Error {
+    constructor(reason: string) {
+        super(`SSE reconnecting: ${reason}`)
+        this.name = "StreamRetryError"
     }
 }
 
@@ -99,16 +113,16 @@ export interface AppStreamOptions {
     onNotification?: (payload: Notification) => void
     /**
      * Erros de parsing/conexão. NÃO fatal por padrão — a lib reconecta
-     * sozinha, exceto quando o erro é FatalStreamError (401 ou content-type
-     * inválido).
+     * sozinha, exceto quando o erro é FatalStreamError (sessão encerrada ou
+     * resposta que não é um event-stream).
      */
     onError?: (error: unknown) => void
     onOpen?: () => void
 }
 
 /**
- * Sentinela: erro lançado pelo onopen quando a resposta inicial é
- * inválida. `fetch-event-source` trata como fatal e NÃO retenta.
+ * Sentinela: não adianta tentar de novo. O `onerror` a relança, e
+ * `fetch-event-source` desiste da conexão.
  */
 class FatalStreamError extends Error {
     constructor(message: string) {
@@ -130,6 +144,48 @@ function parseAndDispatch<T>(
     }
 }
 
+// Só a recusa do servidor encerra o stream; uma renovação que falha por rede,
+// limite ou erro interno é tentada de novo.
+async function renewSession(): Promise<void> {
+    try {
+        await ensureFreshSession()
+    } catch (error) {
+        const status = isAxiosError(error) ? error.response?.status : undefined
+        if (status === UNAUTHORIZED || status === FORBIDDEN) {
+            throw new FatalStreamError("SSE session ended")
+        }
+        throw new StreamUnavailableError("session renewal failed")
+    }
+}
+
+// O token de acesso vence com a página aberta, e o 401 renova a sessão uma vez.
+// Outro 401 antes de uma abertura bem-sucedida significa que renovar não basta.
+function buildOpenHandler(onOpen: (() => void) | undefined): StreamHandlers["onopen"] {
+    let renewed = false
+
+    return async (response) => {
+        if (
+            response.ok &&
+            response.headers.get("content-type")?.startsWith(EventStreamContentType)
+        ) {
+            renewed = false
+            onOpen?.()
+            return
+        }
+
+        const { status } = response
+        if (status === TOO_MANY_REQUESTS || status >= SERVER_ERROR) {
+            throw new StreamUnavailableError(`HTTP ${status}`)
+        }
+        if (status === UNAUTHORIZED && !renewed) {
+            await renewSession()
+            renewed = true
+            throw new StreamRetryError("session renewed")
+        }
+        throw new FatalStreamError(`SSE failed to open: HTTP ${status}`)
+    }
+}
+
 /**
  * Abre uma conexão SSE única com o backend, despachando por nome de evento.
  * Substitui `createAlertStream` — o contrato deixou de ter um único evento
@@ -144,6 +200,7 @@ function parseAndDispatch<T>(
 interface StreamHandlers {
     onmessage: (event: EventSourceMessage) => void
     onopen: (response: Response) => Promise<void>
+    onclose: () => void
 }
 
 function buildHandlers(options: AppStreamOptions): StreamHandlers {
@@ -169,22 +226,17 @@ function buildHandlers(options: AppStreamOptions): StreamHandlers {
                     return
             }
         },
-        onopen: async (response) => {
-            if (
-                response.ok &&
-                response.headers.get("content-type")?.startsWith(EventStreamContentType)
-            ) {
-                onOpen?.()
-                return
-            }
-            if (response.status === TOO_MANY_REQUESTS) throw new StreamLimitError()
-            throw new FatalStreamError(`SSE failed to open: HTTP ${response.status}`)
+        onopen: buildOpenHandler(onOpen),
+        // O servidor encerra a resposta quando o token vence, e a biblioteca
+        // só reconecta se o encerramento virar erro.
+        onclose: () => {
+            throw new StreamRetryError("closed by server")
         },
     }
 }
 
-// A própria biblioteca reconecta. O cookie de sessão acompanha cada tentativa,
-// então não há nada a renovar entre elas.
+// A própria biblioteca reconecta, e o cookie de sessão vigente acompanha cada
+// tentativa.
 function connect(
     controller: AbortController,
     handlers: StreamHandlers,
@@ -202,7 +254,7 @@ function connect(
                 throw err
             }
             // undefined mantém o intervalo padrão da biblioteca.
-            return err instanceof StreamLimitError ? LIMITED_RECONNECT_DELAY_MS : undefined
+            return err instanceof StreamUnavailableError ? SLOW_RECONNECT_DELAY_MS : undefined
         },
     }).catch((err) => {
         if (controller.signal.aborted) return

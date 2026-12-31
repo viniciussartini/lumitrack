@@ -111,3 +111,15 @@
 - **Arquivos principais:** `frontend/src/services/auth.service.ts` e o teste.
 - **Verificação:** testes do serviço, falhando antes da correção, e do `AuthContext`; tipos e lint. Reprodução no Chromium com backend local e token de 5 s: a recarga fica no painel; sem refresh válido, mostra o login sem alerta.
 - **Pendências:** corrigidas, nenhuma. O agendamento da renovação proativa conta a partir da carga da página e ficou como está: nas chamadas REST o interceptor cobre o atraso. Sugerida: o stream em tempo real para quando o token com que foi aberto vence, porque o servidor encerra a conexão e o cliente não reconecta.
+
+## 2026-12-30 — O tempo real reconecta quando o token vence
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#705)
+- **O que mudou:**
+  - Encerramento do stream pelo servidor passa a gerar nova tentativa; antes a conexão não voltava.
+  - Um 401 na abertura renova a sessão uma vez. Outro 401 antes de uma abertura bem-sucedida, ou a renovação recusada (401 ou 403), encerra o stream.
+  - 429, 5xx e renovação que falha por outro motivo são tentados de novo em 30 s. O 5xx era fatal e mataria o stream num deploy.
+- **Arquivos principais:** `frontend/src/lib/sse/appStream.ts` e o teste.
+- **Verificação:** testes de `lib/sse` e `contexts`, tipos, lint e dependency-cruiser. No Chromium com backend local e token de 5 s: antes, o stream parava aos 62 s; depois, reabriu a cada encerramento.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
