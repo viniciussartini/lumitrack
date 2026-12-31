@@ -47,3 +47,12 @@
   - O roadmap marca a Fase 35 como concluída, aguardando a `main`.
 - **Decisão:** nenhuma.
 - **Pendências:** nenhuma.
+
+## 2026-12-31 — README do backend conferido
+
+- **Tipo:** docs
+- **Branch:** `epic/510-tempo-real-sse`
+- **O que mudou:**
+  - O `backend/README.md` foi conferido com as fontes, o título do passo 1 de "Como rodar" foi corrigido e o carimbo, atualizado.
+- **Decisão:** nenhuma.
+- **Pendências:** nenhuma.

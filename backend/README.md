@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-30 hash=c5125d40c125 -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-31 hash=310a7a1ae12a -->
 
 # LumiTrack: backend
 
@@ -18,7 +18,7 @@ Node.js 24, TypeScript estrito, Express, Prisma e PostgreSQL. Validação com Zo
 
 Você precisa de Node.js 24 e de um PostgreSQL em execução.
 
-1. Instale as dependências e gere o cliente do banco:
+1. Instale as dependências e crie o arquivo de configuração:
 
    ```bash
    cd backend
