@@ -36,11 +36,14 @@ export class AuthRepository {
     /**
      * @param prisma - Cliente Prisma usado para todas as queries do módulo.
      * @param onSessionsRevoked - Aviso, já com a revogação gravada, de que o
-     * usuário perdeu uma ou mais sessões.
+     * usuário perdeu uma ou mais sessões; sem a lista, todas.
      */
     constructor(
         private readonly prisma: PrismaClient,
-        private readonly onSessionsRevoked: (userId: string) => void = () => {},
+        private readonly onSessionsRevoked: (
+            userId: string,
+            sessionIds?: string[],
+        ) => void = () => {},
     ) {}
 
     /**
@@ -768,7 +771,7 @@ export class AuthRepository {
             this.prisma.authToken.updateMany({ where, data }),
             this.prisma.refreshToken.updateMany({ where, data }),
         ])
-        this.onSessionsRevoked(owner.userId)
+        this.onSessionsRevoked(owner.userId, owner.sessionId ? [owner.sessionId] : undefined)
     }
 
     /**

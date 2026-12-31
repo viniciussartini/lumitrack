@@ -123,6 +123,12 @@ function mountPublicAuthRateLimiters(app: Express, authRateLimiters: RequestHand
     app.post("/api/users", authRateLimiters)
 }
 
+// Sem o hub, não há stream aberto a avisar.
+function createStreamRevalidator(userEventHub: UserEventHub | undefined) {
+    return (userId: string, sessionIds?: string[]): void =>
+        userEventHub?.requestRevalidation(userId, sessionIds)
+}
+
 // Uma exclusão pode encerrar sessões (conta, sessão) ou levar medidores em
 // cascata: o worker larga o que saiu do banco e os streams conferem o acesso.
 function mountDeletionNotices(
@@ -132,9 +138,10 @@ function mountDeletionNotices(
 ): void {
     app.use(
         "/api",
-        afterDelete((userId) => {
+        afterDelete((userId, path) => {
             onRecordDeleted?.()
-            if (userId) revalidateStreams(userId)
+            // Encerrar sessão já avisa pelo repositório, só as conexões dela.
+            if (userId && !path.startsWith("/api/sessions")) revalidateStreams(userId)
         }),
     )
 }
@@ -269,7 +276,7 @@ export function createApp(deps: AppDependencies = {}) {
         app.use(createQueryCountMiddleware(["/api/alerts", "/api/consumption"]))
     }
 
-    const revalidateStreams = (userId: string): void => userEventHub?.requestRevalidation(userId)
+    const revalidateStreams = createStreamRevalidator(userEventHub)
     mountDeletionNotices(app, revalidateStreams, deps.onRecordDeleted)
 
     const authenticate = createAuthenticateMiddleware(prismaClient)

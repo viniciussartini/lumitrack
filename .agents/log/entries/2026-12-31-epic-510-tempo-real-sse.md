@@ -67,3 +67,13 @@
   - Os testes de revogação contam o prazo a partir da ação.
 - **Decisão:** nenhuma.
 - **Pendências:** nenhuma.
+
+## 2026-12-31 — Aviso de revogação só para as sessões afetadas
+
+- **Tipo:** refactor
+- **Branch:** `epic/510-tempo-real-sse`
+- **O que mudou:**
+  - O aviso leva as sessões revogadas, e só as conexões delas conferem o acesso. Revogação de todas, exclusão e medidor criado continuam valendo para a conta inteira.
+  - Encerrar sessão pela lista deixa de avisar duas vezes.
+- **Decisão:** nenhuma.
+- **Pendências:** nenhuma.

@@ -7,15 +7,17 @@ import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
  * que o módulo da rota não conhece.
  *
  * @param onDeleted - Aviso de que algo foi excluído, com o usuário autenticado
- * que pediu; não deve lançar.
+ * que pediu, e o caminho pedido; não deve lançar.
  * @returns O middleware.
  */
-export function afterDelete(onDeleted: (userId: string | undefined) => void): RequestHandler {
+export function afterDelete(
+    onDeleted: (userId: string | undefined, path: string) => void,
+): RequestHandler {
     return (req, res, next) => {
         if (req.method === "DELETE") {
             res.on("finish", () => {
                 const { user } = req as Partial<AuthenticatedRequest>
-                if (res.statusCode < 300) onDeleted(user?.id)
+                if (res.statusCode < 300) onDeleted(user?.id, req.originalUrl)
             })
         }
         next()

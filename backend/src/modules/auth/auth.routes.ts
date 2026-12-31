@@ -21,7 +21,7 @@ export function authRoutes(
     sendEmailChangedNotice: SendEmailChangedNoticeFn,
     auditService: AuditService,
     passwordCheckRateLimiter: RequestHandler,
-    onSessionsRevoked?: (userId: string) => void,
+    onSessionsRevoked?: (userId: string, sessionIds?: string[]) => void,
 ): Router {
     const router = Router()
     const authRepository = new AuthRepository(prismaClient, onSessionsRevoked)

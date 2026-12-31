@@ -132,4 +132,17 @@ describe("UserEventHub — pedidos de conferência", () => {
 
         expect(listener).not.toHaveBeenCalled()
     })
+
+    it("com sessões informadas, alcança só as conexões delas", () => {
+        const hub = new UserEventHub()
+        const revoked = vi.fn()
+        const kept = vi.fn()
+        hub.addRevalidationListener("user-1", revoked, "session-1")
+        hub.addRevalidationListener("user-1", kept, "session-2")
+
+        hub.requestRevalidation("user-1", ["session-1"])
+
+        expect(revoked).toHaveBeenCalledTimes(1)
+        expect(kept).not.toHaveBeenCalled()
+    })
 })

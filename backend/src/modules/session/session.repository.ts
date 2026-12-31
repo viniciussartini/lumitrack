@@ -35,7 +35,10 @@ export class SessionRepository {
      */
     constructor(
         private readonly prisma: PrismaClient,
-        private readonly onSessionsRevoked: (userId: string) => void = () => {},
+        private readonly onSessionsRevoked: (
+            userId: string,
+            sessionIds: string[],
+        ) => void = () => {},
     ) {}
 
     /**
@@ -186,7 +189,7 @@ export class SessionRepository {
                 data,
             }),
         ])
-        this.onSessionsRevoked(userId)
+        this.onSessionsRevoked(userId, sessionIds)
         return refresh.count + access.count
     }
 }

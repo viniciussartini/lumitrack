@@ -13,7 +13,7 @@ export function sessionRoutes(
     authenticate: RequestHandler,
     prismaClient: PrismaClient,
     auditService: AuditService,
-    onSessionsRevoked?: (userId: string) => void,
+    onSessionsRevoked?: (userId: string, sessionIds?: string[]) => void,
 ): Router {
     const router = Router()
     const controller = new SessionController(

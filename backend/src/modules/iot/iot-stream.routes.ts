@@ -225,7 +225,7 @@ function createStreamHandler(
     const serializeReading = createReadingSerializer()
 
     return async (req: Request, res: Response): Promise<void> => {
-        const { id: userId } = (req as AuthenticatedRequest).user
+        const { id: userId, sessionId } = (req as AuthenticatedRequest).user
         const { authToken } = req as AuthenticatedRequest
         const { detail } = streamQuerySchema.parse(req.query)
 
@@ -279,7 +279,11 @@ function createStreamHandler(
 
         // Na hora, quando algo muda, e periodicamente, para o que não avisa
         // (expiração, mudança feita fora da API).
-        const revalidationUnsub = userEventHub.addRevalidationListener(userId, revalidate)
+        const revalidationUnsub = userEventHub.addRevalidationListener(
+            userId,
+            revalidate,
+            sessionId,
+        )
         // O que mudou entre a autenticação e a assinatura acima não avisou ninguém.
         revalidate()
         const membershipRefresh = setInterval(revalidate, membershipRefreshIntervalMs)

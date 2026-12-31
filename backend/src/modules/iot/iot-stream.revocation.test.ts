@@ -265,7 +265,7 @@ describe("aviso de revogação no repositório de autenticação", () => {
 
         await repository.revokeAllTokensForUser(userId)
 
-        expect(notice).toHaveBeenCalledWith(userId)
+        expect(notice).toHaveBeenCalledWith(userId, undefined)
     })
 
     it("avisa na troca de e-mail efetivada, e só uma vez", async () => {

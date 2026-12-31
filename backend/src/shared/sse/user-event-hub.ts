@@ -18,9 +18,14 @@ import { logger } from "@/shared/logger/logger.js"
 
 export type UserEventListener = (event: string, payload: unknown) => void
 
+interface Revalidation {
+    listener: () => void
+    sessionId: string | undefined
+}
+
 export class UserEventHub {
     private readonly listeners = new Map<string, Set<UserEventListener>>()
-    private readonly revalidations = new Map<string, Set<() => void>>()
+    private readonly revalidations = new Map<string, Set<Revalidation>>()
 
     /**
      * Registra um listener para o userId.
@@ -68,15 +73,17 @@ export class UserEventHub {
      * dos eventos: nada daqui é escrito no stream.
      *
      * @param userId - Conta observada.
-     * @param listener - Chamado a cada pedido de conferência.
+     * @param listener - Chamado a cada pedido de conferência que o alcança.
+     * @param sessionId - Sessão da conexão; sem ela, todo pedido da conta chega.
      * @returns Função que remove o registro.
      */
-    addRevalidationListener(userId: string, listener: () => void): () => void {
-        const registered = this.revalidations.get(userId) ?? new Set<() => void>()
-        this.revalidations.set(userId, registered.add(listener))
+    addRevalidationListener(userId: string, listener: () => void, sessionId?: string): () => void {
+        const registered = this.revalidations.get(userId) ?? new Set<Revalidation>()
+        const entry = { listener, sessionId }
+        this.revalidations.set(userId, registered.add(entry))
 
         return () => {
-            registered.delete(listener)
+            registered.delete(entry)
             if (registered.size === 0 && this.revalidations.get(userId) === registered) {
                 this.revalidations.delete(userId)
             }
@@ -88,9 +95,13 @@ export class UserEventHub {
      * de uma revogação ou de uma mudança no cadastro.
      *
      * @param userId - Conta afetada.
+     * @param sessionIds - Sessões afetadas; sem elas, todas as da conta.
      */
-    requestRevalidation(userId: string): void {
-        for (const listener of this.revalidations.get(userId) ?? []) listener()
+    requestRevalidation(userId: string, sessionIds?: string[]): void {
+        for (const { listener, sessionId } of this.revalidations.get(userId) ?? []) {
+            if (sessionIds && sessionId && !sessionIds.includes(sessionId)) continue
+            listener()
+        }
     }
 
     /**
