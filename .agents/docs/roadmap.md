@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2026-12-31 · Próximo: épico #512 (Fase 36)
+> Última atualização: 2026-12-31 · Próximo: épico #512 (Fase 36) e, depois, as pendências avulsas (Fase 37)
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -48,7 +48,8 @@
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
-| 36 | Qualidade — componentes e travas; fecha a milestone | **Detalhada** — #544, #548 e #554 entregues no épico #665; faltam o épico #512 (#532, #533, #531 e #530, nesta ordem), o #710 e o #711 |
+| 36 | Qualidade — componentes e travas; fecha a milestone | **Detalhada** — #544, #548 e #554 entregues no épico #665; faltam o épico #512 (#532, #533, #531 e #530, nesta ordem) |
+| 37 | Pendências avulsas — testes instáveis, política de senha e itens que esperam terceiros | Planejada — épico com #710, #711, #676, #315, #576 e #637; sem milestone |
 
 ## Fase 1 — Fundação Industry + Autenticação
 
@@ -3399,6 +3400,19 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **Depende de:** #532, #533 e #531, que mexem nos mesmos arquivos.
 - **Risco/observações:** em 2026-12-31, 7 arquivos listados não existiam mais e 4 exceções já cabiam na regra global. O item do `ConsumptionService` já está resolvido.
 
+### Fase 37 — Pendências avulsas
+
+**Entrega (milestone):** nenhuma. São itens de manutenção sem entrega própria, e três deles esperam algo de fora, o que seguraria qualquer milestone aberta. O #576 e o #315 continuam nas milestones em que já estão até serem fechadas.
+
+**Épico (P3 · L):** as seis issues abertas que não pertenciam a nenhum épico. Vem depois do #512 e antes dos épicos C e B da Fase 31. Como três itens podem demorar, o PR do que for implementado fecha as sub-issues e não o épico.
+
+| Situação em 2026-12-31 | Itens |
+|---|---|
+| Pode começar | #710, #711 |
+| Espera decisão | #676 |
+| Espera dispositivo real | #315 |
+| Espera publicação de terceiro | #576, #637 |
+
 ### E2E de leitura obsoleta instável (#710)
 
 - **Comportamento:** o teste de leitura obsoleta passa ou falha pelo que o código faz.
@@ -3414,6 +3428,44 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **Áreas:** `app.ownership-404.test.ts`
 - **Critérios de aceite:** causa identificada e corrigida, ou registrada com medição.
 - **Depende de:** —.
+
+### Política de senha (#676)
+
+- **Comportamento:** senha fraca ou já vazada é recusada no cadastro e na troca.
+- **Cobre:** `05` (NIST SP 800-63B-4).
+- **Priority:** P3 · **Size:** M
+- **Áreas:** módulos auth e user, formulários de cadastro e de redefinição de senha
+- **Critérios de aceite:**
+  1. Backend e frontend aplicam a mesma política.
+  2. Senha da lista é recusada no cadastro e na redefinição, com mensagem clara.
+  3. O login de quem já tem conta não muda.
+- **Depende de:** três decisões: seguir o padrão do `05` ou registrar a divergência em ADR; lista de senhas vazadas em arquivo local ou consulta externa por prefixo de hash (a segunda acrescenta um operador ao ROPA); o que fazer com as contas que já têm senha fora da regra.
+
+### Fator de escala Modbus e Profinet (#315)
+
+- **Comportamento:** a amostra de um medidor que codifica o fator de potência em escala inteira deixa de ser descartada.
+- **Priority:** P3 · **Size:** M
+- **Áreas:** módulos meter e iot (adaptadores e schema de conexão)
+- **Critérios de aceite:**
+  1. A decisão de schema cita o datasheet de um dispositivo real.
+  2. Os três adaptadores aplicam a escala antes de devolver a amostra, com teste para fator de potência fora de 0 e 1.
+- **Depende de:** existir um dispositivo real. Hoje só o MQTT está em uso, e escolher a escala sem datasheet seria inventá-la.
+
+### Voltar ao `npm audit` completo (#576)
+
+- **Comportamento:** vulnerabilidade alta em dependência de desenvolvimento volta a bloquear o merge.
+- **Priority:** P3 · **Size:** XS
+- **Áreas:** `.github/workflows/ci.yml`
+- **Critérios de aceite:** os passos de auditoria do frontend e do simulador bloqueiam em qualquer dependência, e o comentário que justifica a exceção sai.
+- **Depende de:** `braces` corrigido (3.0.3 ainda é a última versão) ou a troca do `tsc-alias`.
+
+### `overrides` de `effect` no backend (#637)
+
+- **Comportamento:** o backend deixa de forçar a versão de uma dependência transitiva.
+- **Priority:** P3 · **Size:** XS
+- **Áreas:** `backend/package.json` e lockfile
+- **Critérios de aceite:** com um Prisma que já traga `effect` corrigido, o `overrides` sai e o `npm audit --omit=dev --audit-level=high` continua passando.
+- **Depende de:** publicação do Prisma (o `@prisma/config` ainda traz `effect` 3.20.0).
 
 ## Itens avulsos, fora das fases
 
@@ -3457,14 +3509,6 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 - **Depende de:** —.
 - **Risco/observações:** vai na promoção `staging` → `main` em curso, para a `main` passar a ter a análise de base. Os alertas que o CodeQL abrir no código existente são triados à parte.
 
-### `overrides` de `effect` no backend (#637)
-
-- **Comportamento:** o backend deixa de forçar a versão de uma dependência transitiva.
-- **Priority:** P3 · **Size:** XS
-- **Áreas:** `backend/package.json` e lockfile
-- **Critérios de aceite:** com um Prisma que já traga `effect` corrigido, o `overrides` sai e o `npm audit --omit=dev --audit-level=high` continua passando.
-- **Depende de:** publicação do Prisma. Em 2026-12-26, o `@prisma/config` 7.10.1 e o 8.0.1 ainda trazem `effect` 3.20.0.
-
 ### Pausas acima de 5 s nos testes do backend (#638)
 
 - **Comportamento:** a suíte completa volta a ser previsível sem folga no limite de tempo.
@@ -3490,7 +3534,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ## Fases seguintes (menos detalhadas — serão refinadas ao chegar)
 
-Nenhuma fase além da 36 definida. A Fase 31 foi ampliada e tem a ordem própria descrita nela. Itens novos exigem novos requisitos ou achados equivalentes.
+Nenhuma fase além da 37 definida. A Fase 31 foi ampliada e tem a ordem própria descrita nela. Itens novos exigem novos requisitos ou achados equivalentes.
 
 Candidatos conhecidos, ainda sem fase:
 
@@ -4417,3 +4461,12 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - **A promoção à `main` fica para depois**, por decisão do usuário: a maior parte do que falta sobe de uma vez (Fase 36 e épicos C e B da Fase 31). Até lá, as correções da Fase 34 ficam fora de produção. Em 2026-12-31 o lote tinha 37 commits, 265 arquivos e 2 migrações. As conferências das Fases 34 e 35 continuam valendo.
 
 **Próximo:** épico #512; depois, os épicos C e B da Fase 31.
+
+### Replanejamento de 2026-12-31 (pendências avulsas viram a Fase 37)
+
+**O que mudou:**
+
+- As seis issues abertas fora de épico foram agrupadas, por decisão do usuário: #710, #711, #676, #315, #576 e #637. O #710 e o #711 saem da Fase 36.
+- Quatro delas não podem começar agora (decisão, dispositivo real ou publicação de terceiro), e o épico fica aberto até que possam.
+
+**Próximo:** épico #512; depois, o #710 e o #711, e os épicos C e B da Fase 31.
