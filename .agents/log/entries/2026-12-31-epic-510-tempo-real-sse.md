@@ -20,3 +20,12 @@
   - O pedido usa um canal à parte no `UserEventHub` e não chega ao navegador. A conferência periódica continua.
 - **Decisão:** o aviso leva só a conta, e cada conexão refaz a própria checagem no banco. O hub é em memória, o que basta com uma instância do backend.
 - **Pendências:** nenhuma.
+
+## 2026-12-31 — Store de leituras por medidor medido e descartado
+
+- **Tipo:** docs
+- **Branch:** `epic/510-tempo-real-sse`
+- **O que mudou:**
+  - Nada no código. Com 11 medidores a 1 Hz, cada leitura re-renderiza a tela, mas no pior caso isso custa 10,5 ms por segundo com a CPU 4 vezes mais lenta. Os números estão na #523.
+- **Decisão:** não implementar o store externo.
+- **Pendências:** nenhuma.
