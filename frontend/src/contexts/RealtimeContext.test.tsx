@@ -157,6 +157,27 @@ describe("RealtimeContext — vida da conexão", () => {
     })
 })
 
+describe("RealtimeContext — reabertura do stream", () => {
+    it("refaz notificações e disparos só quando a conexão volta", async () => {
+        const { queryClient } = renderApp()
+        await waitFor(() => expect(mockedCreateAppStream).toHaveBeenCalled())
+        const capturedOptions = mockedCreateAppStream.mock.calls[0]?.[0] as AppStreamOptions
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+        act(() => {
+            capturedOptions.onOpen?.()
+        })
+        expect(invalidate).not.toHaveBeenCalled()
+
+        act(() => {
+            capturedOptions.onOpen?.()
+        })
+
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.notifications.list() })
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.alerts.all })
+    })
+})
+
 describe("RealtimeContext — notificação durante a hidratação da lista", () => {
     const notification: Notification = {
         id: "notif-1",

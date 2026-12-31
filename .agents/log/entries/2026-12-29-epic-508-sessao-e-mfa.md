@@ -157,3 +157,19 @@
 - **Arquivos principais:** `backend/README.md`.
 - **Verificação:** `verificar-docs.mjs` sem erros; documento carimbado. Restam dois avisos que já existiam (requisitos não citados e variáveis do arquivo de exemplo sem documentação).
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-30 — Correções da revisão do PR e do CI
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (#508, PR #706)
+- **O que mudou:**
+  - O estado do segundo fator (`mfaLastUsedStep`, `mfaFailedAttempts`, `mfaLockoutLevel`, `mfaLockedUntil`) deixou de sair nas respostas da API.
+  - A tentativa recusada durante a espera entra no log de auditoria, com `lockedOut`.
+  - Redefinir a senha libera a espera e zera os erros, mas mantém o nível.
+  - Teste para a desativação do MFA zerar a contagem.
+  - Na reabertura do stream, notificações e disparos são buscados de novo.
+  - RN51, ADR-0039, ROPA e um comentário do CSS atualizados.
+  - No CI: o teste de exclusão de medidores passou a mandar a senha ao excluir a conta, e dois blocos com muito hash ganharam limite de tempo maior.
+- **Arquivos principais:** `backend/src/modules/auth/`, `backend/src/modules/user/user.repository.ts`, `backend/src/modules/iot/removeDeletedMeters.test.ts`, `frontend/src/contexts/RealtimeContext.tsx`.
+- **Verificação:** testes novos falhando antes; módulos `auth`, `user`, `export`, `iot` e `shared/pdf` do backend, `contexts` e `styles` do frontend, e2e de perfil e configurações, tipos, lint e arquitetura.
+- **Pendências:** corrigidas, nenhuma. Sugerida: a rotação do refresh token não confere, na escrita, se o token anterior ainda vale (P2, S, sub-issue do #508).

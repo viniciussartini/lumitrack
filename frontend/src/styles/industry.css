@@ -649,8 +649,8 @@ textarea.input {
    Documentadas no README do handoff ("Cores semânticas — bandeiras
    tarifárias e status"), mas só o bundle top-level as menciona; formalizadas
    aqui como tokens porque 10-design-system.md proíbe hardcode de cor fora da
-   escala. O design não especifica variante dark; o vermelho tem uma, por
-   contraste, em :root[data-theme="dark"] acima.
+   escala. O design não especifica variante dark; verde, amarelo e vermelho
+   têm uma, por contraste, em :root[data-theme="dark"] acima.
    ══════════════════════════════════════════════════════════════════════ */
 :root {
     --color-status-success: #2b663a; /* verde — bandeira verde, requisito atendido */

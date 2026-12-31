@@ -65,62 +65,79 @@ const buildStreamHandlers = ({
     openPath,
     setIsConnected,
     setReadingsByMeterId,
-}: StreamHandlerDeps): AppStreamOptions => ({
-    onOpen: () => setIsConnected(true),
-
-    onReading: (reading) => {
-        setReadingsByMeterId((prev) => ({ ...prev, [reading.meterId]: reading }))
-    },
-
-    onAlertFiring: () => {
+}: StreamHandlerDeps): AppStreamOptions => {
+    let hasOpened = false
+    const refreshAlerts = (): void => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.firing() })
         void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all })
-    },
+    }
 
-    onNotification: (notification: Notification) => {
-        const listKey = queryKeys.notifications.list()
-
-        // Uma busca da lista em andamento começou antes deste evento e traz a
-        // lista sem ele: se terminasse depois da escrita abaixo, sobrescreveria
-        // o cache e a notificação sumiria do sino enquanto o toast ainda está
-        // na tela. Cancelar a busca antes de escrever evita isso.
-        const hadFetchInFlight = queryClient.isFetching({ queryKey: listKey }) > 0
-
-        void queryClient.cancelQueries({ queryKey: listKey }).then(() => {
-            queryClient.setQueryData<Notification[]>(listKey, (old = []) => [notification, ...old])
-
-            // Cancelar devolve a query ao estado anterior à busca — numa
-            // hidratação inicial, sem dado algum —, então a escrita acima deixa
-            // só a notificação nova e as antigas sumiriam do sino pela sessão
-            // inteira (a lista não é refeita ao focar a janela nem o sino
-            // remonta). O servidor guarda a notificação antes de emitir o
-            // evento, então uma busca iniciada agora já devolve a lista
-            // completa. Sem busca em andamento a escrita direta basta e não
-            // gasta uma requisição.
-            if (hadFetchInFlight) {
-                void queryClient.invalidateQueries({ queryKey: listKey })
+    return {
+        onOpen: () => {
+            setIsConnected(true)
+            // O stream não reenvia o que aconteceu enquanto esteve fora: a
+            // reabertura busca de novo. Na primeira, as telas acabaram de buscar.
+            if (hasOpened) {
+                void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list() })
+                refreshAlerts()
             }
-        })
+            hasOpened = true
+        },
 
-        toast.warning(notification.message, {
-            duration: 10_000,
-            action: {
-                label: "Ver",
-                onClick: () => openPath(notification.targetPath),
-            },
-        })
-    },
+        onReading: (reading) => {
+            setReadingsByMeterId((prev) => ({ ...prev, [reading.meterId]: reading }))
+        },
 
-    onError: (error) => {
-        // Erros de SSE são esperados (rede instável, backend reinicia) — a
-        // lib reconecta sozinha. Não vale a pena um toast ruidoso; só
-        // logamos em dev.
-        setIsConnected(false)
-        if (import.meta.env.DEV) {
-            console.warn("[RealtimeContext] SSE error:", error)
-        }
-    },
-})
+        onAlertFiring: refreshAlerts,
+
+        onNotification: (notification: Notification) => {
+            const listKey = queryKeys.notifications.list()
+
+            // Uma busca da lista em andamento começou antes deste evento e traz a
+            // lista sem ele: se terminasse depois da escrita abaixo, sobrescreveria
+            // o cache e a notificação sumiria do sino enquanto o toast ainda está
+            // na tela. Cancelar a busca antes de escrever evita isso.
+            const hadFetchInFlight = queryClient.isFetching({ queryKey: listKey }) > 0
+
+            void queryClient.cancelQueries({ queryKey: listKey }).then(() => {
+                queryClient.setQueryData<Notification[]>(listKey, (old = []) => [
+                    notification,
+                    ...old,
+                ])
+
+                // Cancelar devolve a query ao estado anterior à busca — numa
+                // hidratação inicial, sem dado algum —, então a escrita acima deixa
+                // só a notificação nova e as antigas sumiriam do sino pela sessão
+                // inteira (a lista não é refeita ao focar a janela nem o sino
+                // remonta). O servidor guarda a notificação antes de emitir o
+                // evento, então uma busca iniciada agora já devolve a lista
+                // completa. Sem busca em andamento a escrita direta basta e não
+                // gasta uma requisição.
+                if (hadFetchInFlight) {
+                    void queryClient.invalidateQueries({ queryKey: listKey })
+                }
+            })
+
+            toast.warning(notification.message, {
+                duration: 10_000,
+                action: {
+                    label: "Ver",
+                    onClick: () => openPath(notification.targetPath),
+                },
+            })
+        },
+
+        onError: (error) => {
+            // Erros de SSE são esperados (rede instável, backend reinicia) — a
+            // lib reconecta sozinha. Não vale a pena um toast ruidoso; só
+            // logamos em dev.
+            setIsConnected(false)
+            if (import.meta.env.DEV) {
+                console.warn("[RealtimeContext] SSE error:", error)
+            }
+        },
+    }
+}
 
 /**
  * Mantém a conexão SSE única do app (`/api/iot/stream`) enquanto o usuário
