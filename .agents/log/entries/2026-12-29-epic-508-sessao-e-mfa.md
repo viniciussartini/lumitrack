@@ -211,3 +211,17 @@
 - **Arquivos principais:** `backend/src/modules/auth/auth.repository.ts`, `auth.service.ts`, `email-change.service.ts`, `auth.pending-requests.test.ts`, `backend/src/modules/user/user.service.ts`.
 - **Verificação:** dez testes falhando antes; `auth`, `user`, `session`, `admin`, `shared` e `app`, tipos e lint. O `app.ownership-404` estoura o limite de tempo nesta máquina e passa com limite maior.
 - **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+
+## 2026-12-31 — Sugestões da terceira revisão
+
+- **Tipo:** fix
+- **Branch:** `epic/508-sessao-e-mfa` (PR #706)
+- **O que mudou:**
+  - O `mfaToken` fica preso ao e-mail e à senha, não só à senha. RN05 ajustada.
+  - O logout encerra a sessão do cookie, se for outra, mesmo que o refresh token dela já tenha sido trocado.
+  - Testes para a troca de e-mail durante o login e para o bloqueio na emissão do login.
+  - A emissão decide pelo canal antes do tipo de prova: um canal mobile sem prova de login é recusado. Dois comentários atualizados.
+- **Arquivos principais:** `backend/src/modules/auth/auth.service.ts`, `auth.refresh-race.test.ts`, `backend/src/shared/database/lockUserSessions.ts`.
+- **Verificação:** testes das duas correções falhando antes; os de cobertura falham com a proteção removida. `auth`, `session`, `user` e `shared`, tipos, lint e regra de dependência.
+- **Pendências:** corrigidas, nenhuma. Sugeridas, nenhuma.
+

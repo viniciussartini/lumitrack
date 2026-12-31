@@ -1,11 +1,12 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client.js"
 
 /**
- * Bloqueia a linha do usuário até o fim da transação, para que revogar e
- * renovar as sessões dele não corram ao mesmo tempo. Sem o bloqueio, uma
- * revogação não enxerga os tokens que uma renovação em andamento ainda não
- * gravou. Precisa ser a primeira operação da transação; uma que já começa
- * alterando o usuário (troca de senha ou de e-mail) tem o mesmo efeito.
+ * Bloqueia a linha do usuário até o fim da transação, para que revogar não
+ * corra junto com o que cria acesso: emitir a sessão de um login, renová-la ou
+ * gravar um pedido de recuperação ou de troca de e-mail. Sem o bloqueio, a
+ * revogação não enxerga o que uma operação em andamento ainda não gravou.
+ * Precisa ser a primeira operação da transação; uma que já começa alterando o
+ * usuário tem o mesmo efeito.
  *
  * @param client - Cliente da transação, ou o cliente Prisma numa transação em lista.
  * @param userId - Dono das sessões.

@@ -78,14 +78,19 @@ async function changeEmail(userId: string): Promise<void> {
     })
 }
 
-// Troca a senha depois de o login já ter lido a anterior.
-function changePasswordDuringLogin(): void {
+const credentialChanges = [
+    ["a senha", (userId: string) => resetPassword(userId, "outro-hash")],
+    ["o e-mail", (userId: string) => changeEmail(userId)],
+] as const
+
+// Muda a credencial depois de o login já ter lido a anterior.
+function changeDuringLogin(change: (userId: string) => Promise<void>): void {
     const find = repository.findUserByEmailWithPassword.bind(repository)
     vi.spyOn(repository, "findUserByEmailWithPassword").mockImplementationOnce((async (
         email: string,
     ) => {
         const user = await find(email)
-        await resetPassword(user!.id, "outro-hash")
+        await change(user!.id)
         return user
     }) as typeof find)
 }
@@ -174,36 +179,95 @@ describe("logout com o refresh de outra sessão no cookie", () => {
 
         expect(await liveTokens(bearer.userId)).toEqual({ access: 0, refresh: 0 })
     })
+
+    it("encerra a outra sessão mesmo que o refresh do cookie já tenha sido renovado", async () => {
+        const bearer = await loginWeb()
+        const cookie = await loginWeb()
+        await cookie.refresh()
+
+        await authService.logout(bearer.token, cookie.refreshToken!)
+
+        expect(await liveTokens(bearer.userId)).toEqual({ access: 0, refresh: 0 })
+    })
 })
 
-describe("login contra a redefinição de senha", () => {
+// Grava direto uma sessão de login com a credencial de `user`, como a emissão
+// faz depois de conferir a senha.
+function emitLoginSession(
+    channel: string,
+    user: { id: string; email: string; password: string },
+): Promise<boolean> {
+    const session = {
+        userId: user.id,
+        sessionId: "sessao-do-teste",
+        token: `hash-${channel}`,
+        expiresAt: new Date(Date.now() + 60_000),
+        deviceLabel: "teste",
+        origin: null,
+        proof: { kind: "login", email: user.email, passwordHash: user.password } as const,
+    }
+    if (channel === "MOBILE") return repository.createMobileToken(session)
+    return repository.createWebSessionTokens({
+        ...session,
+        sessionStartedAt: new Date(),
+        accessToken: { token: "hash-do-acesso", expiresAt: session.expiresAt },
+    })
+}
+
+describe("login contra a mudança de credencial", () => {
+    it.each(
+        credentialChanges.flatMap(([what, change]) =>
+            ["WEB", "MOBILE"].map((channel) => [channel, what, change] as const),
+        ),
+    )("não emite sessão %s se %s muda durante o login", async (channel, _, change) => {
+        const { id } = await prismaTest.user.findFirstOrThrow()
+        changeDuringLogin(change)
+
+        await expect(authService.login({ ...credentials, channel })).rejects.toThrow(
+            UnauthorizedError,
+        )
+
+        expect(await liveTokens(id)).toEqual({ access: 0, refresh: 0 })
+    })
+
     it.each(["WEB", "MOBILE"])(
-        "não emite sessão %s se a senha muda durante o login",
+        "a emissão %s espera a troca de senha que ainda não foi confirmada",
         async (channel) => {
-            const { id } = await prismaTest.user.findFirstOrThrow()
-            changePasswordDuringLogin()
+            const user = await prismaTest.user.findFirstOrThrow()
+            let emission: Promise<boolean> | undefined
 
-            await expect(authService.login({ ...credentials, channel })).rejects.toThrow(
-                UnauthorizedError,
-            )
+            await prismaTest.$transaction(async (tx) => {
+                await tx.user.update({ where: { id: user.id }, data: { password: "outro-hash" } })
+                emission = emitLoginSession(channel, user)
+                // Tempo para a emissão chegar ao bloqueio antes da confirmação.
+                await new Promise((resolve) => setTimeout(resolve, 300))
+            })
 
-            expect(await liveTokens(id)).toEqual({ access: 0, refresh: 0 })
+            await expect(emission).resolves.toBe(false)
+            expect(await liveTokens(user.id)).toEqual({ access: 0, refresh: 0 })
         },
     )
 
-    it("recusa o mfaToken emitido com a senha anterior", async () => {
-        const { id } = await prismaTest.user.findFirstOrThrow()
-        const { secret } = await authService.setupMfa(credentials.email)
-        const { backupCodes } = await authService.verifyMfaSetup(id, {
-            secret,
-            code: await generate({ secret }),
-        })
-        const pending = await authService.login(credentials)
-        if (!pending.mfaRequired) throw new Error("MFA esperado")
-        await resetPassword(id, "outro-hash")
+    it.each(credentialChanges)(
+        "recusa o mfaToken emitido antes de mudar %s",
+        async (_, change) => {
+            const { id } = await prismaTest.user.findFirstOrThrow()
+            const { secret } = await authService.setupMfa(credentials.email)
+            const { backupCodes } = await authService.verifyMfaSetup(id, {
+                secret,
+                code: await generate({ secret }),
+            })
+            const pending = await authService.login(credentials)
+            if (!pending.mfaRequired) throw new Error("MFA esperado")
+            await change(id)
 
-        await expect(
-            authService.completeMfaLogin({ mfaToken: pending.mfaToken, code: backupCodes[0]! }),
-        ).rejects.toThrow(UnauthorizedError)
-    }, 30_000)
+            await expect(
+                authService.completeMfaLogin({
+                    mfaToken: pending.mfaToken,
+                    code: backupCodes[0]!,
+                }),
+            ).rejects.toThrow(UnauthorizedError)
+        },
+        30_000,
+    )
 })

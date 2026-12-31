@@ -202,12 +202,13 @@ export class AuthService {
         return { ...session, mfaRequired: false }
     }
 
-    // O token fica preso à senha vigente: trocada a senha, ele não serve mais.
+    // O token fica preso à credencial vigente: trocado o e-mail ou a senha, ele
+    // não serve mais.
     private issueMfaToken(
-        user: { id: string; password: string },
+        user: { id: string; email: string; password: string },
         channel: "WEB" | "MOBILE",
     ): string {
-        const credential = hashToken(user.password)
+        const credential = credentialFingerprint(user)
         return signToken(
             { purpose: MFA_TOKEN_PURPOSE, userId: user.id, channel, credential },
             TOKEN_AUDIENCE.mfa,
@@ -252,7 +253,7 @@ export class AuthService {
             throw new UnauthorizedError("Sessão de MFA inválida ou expirada")
         }
 
-        if (payload.credential !== hashToken(user.password)) {
+        if (payload.credential !== credentialFingerprint(user)) {
             throw new UnauthorizedError("Sessão de MFA inválida ou expirada")
         }
 
@@ -455,8 +456,8 @@ export class AuthService {
     }
 
     /**
-     * Encerra a sessão atual (revoga o token de sessão) e, se um refresh
-     * token ainda ativo foi informado, revoga-o também.
+     * Encerra a sessão atual por inteiro e, se o refresh token informado é de
+     * outra sessão, encerra essa também.
      *
      * @param sessionToken - JWT de sessão em claro, do usuário autenticado.
      * @param rawRefreshToken - Refresh token em claro, quando o canal é WEB.
@@ -478,8 +479,9 @@ export class AuthService {
         if (rawRefreshToken) {
             const hashedRefresh = hashToken(rawRefreshToken)
             const storedRefresh = await this.authRepository.findRefreshToken(hashedRefresh)
-            // O cookie pode ser de outra sessão: encerra-a por inteiro.
-            if (storedRefresh && storedRefresh.revokedAt === null) {
+            // O cookie pode ser de outra sessão. Vale mesmo que este token já
+            // tenha sido trocado: a sessão dele continua com o sucessor.
+            if (storedRefresh && storedRefresh.sessionId !== stored.sessionId) {
                 await this.authRepository.revokeSessionTokens(
                     storedRefresh.userId,
                     storedRefresh.sessionId,
@@ -671,7 +673,9 @@ export class AuthService {
         const accessToken = { token: hashToken(token), expiresAt }
         const emission = { token, channel, userId, sessionId: session.sessionId }
 
-        if (session.proof.kind === "login" && isMobile) {
+        if (isMobile) {
+            // O canal mobile não renova sessão: só um login o autoriza.
+            if (session.proof.kind !== "login") throw emissionRefusedError(session.proof)
             const stored = await this.authRepository.createMobileToken({
                 userId,
                 ...accessToken,
@@ -757,6 +761,11 @@ export class AuthService {
         if (attempt.mfaFailedAttempts === MFA_MAX_ATTEMPTS) await lockOut()
         throw new UnauthorizedError("Código inválido")
     }
+}
+
+// Identifica o par e-mail e senha sem expor o hash da senha.
+function credentialFingerprint(user: { email: string; password: string }): string {
+    return hashToken(JSON.stringify([user.email, user.password]))
 }
 
 function loginProof(user: { email: string; password: string }): LoginProof {
