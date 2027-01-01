@@ -31,9 +31,7 @@ export default tseslint.config(
             ...reactHooks.configs.recommended.rules,
             "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
             // Travas de qualidade obrigatórias (06-code-quality-standards.md:43).
-            // Violações existentes na entrada dessas regras são catalogadas e
-            // endereçadas nas Fases 16-18 do roadmap, não silenciadas com
-            // eslint-disable (ver .agents/docs/roadmap.md, Fase 12).
+            // Violação não se silencia com eslint-disable.
             complexity: ["error", 12],
             "max-depth": ["error", 4],
             "max-lines-per-function": [
@@ -42,7 +40,7 @@ export default tseslint.config(
             ],
             "@typescript-eslint/no-floating-promises": "error",
             "@typescript-eslint/no-misused-promises": "error",
-            // RF/RN/RNF/FNC seguido de número — ver eslint-rules/no-comment-req-refs.js.
+            // Requisito, issue e fase do roadmap — ver eslint-rules/no-comment-req-refs.js.
             "local/no-comment-req-refs": "error",
             // Mecaniza a proibição de comentário de rastreabilidade
             // (06-code-quality-standards.md) — referências a issue, PR e
@@ -104,5 +102,12 @@ export default tseslint.config(
             "jsdoc/require-param": "error",
             "jsdoc/require-returns": "error",
         },
+    },
+    {
+        // Os arquivos de configuração e as regras locais são JavaScript e ficam
+        // fora dos blocos de TypeScript.
+        files: ["**/*.js"],
+        plugins: { local: noCommentReqRefs },
+        rules: { "local/no-comment-req-refs": "error" },
     },
 )

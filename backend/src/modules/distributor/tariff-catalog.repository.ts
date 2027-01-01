@@ -97,8 +97,8 @@ export class TariffCatalogRepository {
     /**
      * Tarifa de demanda única (posto nulo) — Horária Verde e Convencional
      * Binômia, que cobram uma única demanda contratada por mês. A Horária
-     * Azul (demanda por posto, ponta e fora de ponta) é extensão de
-     * modelo da Fase 20, fora do escopo deste método.
+     * Azul (demanda por posto, ponta e fora de ponta) fica fora do
+     * escopo deste método.
      *
      * `post: null` não pode entrar na cláusula `where` de uma chave composta
      * via `findUnique` (Prisma rejeita `null` em `where` de unique compostas

@@ -60,7 +60,7 @@ describe("envSchema — guard CORS_ORIGIN em produção (A02)", () => {
     })
 })
 
-describe("envSchema — guard PUBLIC_API_ORIGIN em produção (issue #183)", () => {
+describe("envSchema — guard PUBLIC_API_ORIGIN em produção", () => {
     it("rejeita o default de localhost quando NODE_ENV=production", () => {
         const result = envSchema.safeParse({
             ...baseValidEnv,
@@ -116,7 +116,7 @@ describe("envSchema — guard PUBLIC_API_ORIGIN em produção (issue #183)", () 
     })
 })
 
-describe("envSchema — JWT_WEB_EXPIRES_IN (issue #215)", () => {
+describe("envSchema — JWT_WEB_EXPIRES_IN", () => {
     it("aplica default de 1h quando ausente — Render não define esta env var, então o default é o que vale em produção", () => {
         const result = envSchema.safeParse(baseValidEnv)
 
@@ -276,7 +276,7 @@ describe("envSchema — DATA_RETENTION_* falha fechado contra valor vazio/zero/n
     })
 })
 
-describe("envSchema — DB_POOL_* falha fechado contra valor vazio/zero/negativo (#285)", () => {
+describe("envSchema — DB_POOL_* falha fechado contra valor vazio/zero/negativo", () => {
     // Mesma regra das DATA_RETENTION_*: sem .int().positive(), um pool com
     // max <= 0 (ou timeout <= 0) passaria pelo schema e derrubaria toda
     // conexão ao banco só no boot do driver `pg`, não na validação de env.
@@ -455,7 +455,7 @@ describe("envSchema — RETENTION_PURGE_STATEMENT_TIMEOUT_MS falha fechado contr
     })
 })
 
-describe("envSchema — DATABASE_TEST_URL/DATABASE_HTTP_TEST_URL (#165)", () => {
+describe("envSchema — DATABASE_TEST_URL/DATABASE_HTTP_TEST_URL", () => {
     it("rejeita NODE_ENV=test sem DATABASE_TEST_URL", () => {
         const result = envSchema.safeParse({
             ...baseValidEnv,

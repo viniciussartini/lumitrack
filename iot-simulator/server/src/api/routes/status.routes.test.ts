@@ -105,7 +105,7 @@ describe("statusRoutes — GET /api/status/stream", () => {
         expect(firstChunk).toContain("event: snapshot")
     })
 
-    it("coalesce múltiplos devices atualizando no mesmo tick numa única notificação por cliente (issue #312)", async () => {
+    it("coalesce múltiplos devices atualizando no mesmo tick numa única notificação por cliente", async () => {
         const store = new SimulationStore()
         const engine = new SimulationEngine(store, createFakePublisher())
         const app = createApp({ store, engine, apiToken: API_TOKEN })

@@ -19,7 +19,7 @@ import { FAKE_USER, PROP_1 } from "./support/fixtures"
  * novo.
  */
 
-test.describe("Perfil — visualizar e editar dados pessoais (#118)", () => {
+test.describe("Perfil — visualizar e editar dados pessoais", () => {
     test.beforeEach(async ({ context }) => {
         await context.clearCookies()
     })
@@ -71,7 +71,7 @@ test.describe("Perfil — visualizar e editar dados pessoais (#118)", () => {
     })
 })
 
-test.describe("Perfil — Conta e Privacidade & dados (#120)", () => {
+test.describe("Perfil — Conta e Privacidade & dados", () => {
     test.beforeEach(async ({ context }) => {
         await context.clearCookies()
     })

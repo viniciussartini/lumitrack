@@ -86,7 +86,7 @@ describe("LandingPage — rodapé", () => {
     })
 })
 
-describe("LandingPage — bandeira tarifária vigente (#143)", () => {
+describe("LandingPage — bandeira tarifária vigente", () => {
     it("mostra a bandeira real vinda da API no painel ao vivo", async () => {
         renderWithProviders(<LandingPage />)
 

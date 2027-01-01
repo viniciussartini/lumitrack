@@ -53,7 +53,7 @@ describe("MqttConnection", () => {
         expect(caught).not.toBeInstanceOf(TypeError)
     })
 
-    it("connect() usa reconnectPeriod positivo — issue #310, reconnectPeriod: 0 desabilitava a reconexão automática do client", async () => {
+    it("connect() usa reconnectPeriod positivo, porque 0 desabilitaria a reconexão automática do client", async () => {
         const connection = new MqttConnection({
             meterId: "meter-mqtt-test-reconnect",
             ...baseConfig,

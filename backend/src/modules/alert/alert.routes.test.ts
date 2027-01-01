@@ -122,7 +122,7 @@ describe("POST /api/alerts", () => {
         expect(response.status).toBe(401)
     })
 
-    it("deve retornar 403 ao tentar criar alerta com conta demo (issue #246)", async () => {
+    it("deve retornar 403 ao tentar criar alerta com conta demo", async () => {
         const demoToken = await registerAndLogin({ ...validUser, email: DEMO_RESIDENTIAL_EMAIL })
         const demoUser = await prismaHttpTest.user.findUniqueOrThrow({
             where: { email: DEMO_RESIDENTIAL_EMAIL },

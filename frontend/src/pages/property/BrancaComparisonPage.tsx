@@ -13,8 +13,8 @@ import type { BrancaComparisonVerdict } from "@/types/branca-comparison.types"
 
 // TODO(design): aguardando handoff — Comparação Convencional × Branca. O
 // `10-design-system.md` só cobre cobertura indireta via os postos horários
-// configuráveis (compartilhados com a fundação da Fase 19), regra de
-// ausência do `10`. Layout provisório: mesma decisão já tomada na Fase 21
+// configuráveis (compartilhados com o Grupo A), regra de
+// ausência do `10`. Layout provisório: mesma decisão já tomada
 // para `AclComparisonPage.tsx` — reaproveita a linguagem visual já usada
 // (`.blueprint` + grid de estatísticas + tabela), sem inventar uma estética
 // nova. Revisar quando a tela ganhar handoff.

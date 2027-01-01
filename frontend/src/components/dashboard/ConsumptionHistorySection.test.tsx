@@ -198,7 +198,7 @@ describe("ConsumptionHistorySection — Mensal como padrão", () => {
     })
 })
 
-describe("ConsumptionHistorySection — Mensal (issue #230)", () => {
+describe("ConsumptionHistorySection — Mensal", () => {
     it("troca pra granularity=day, pageSize=31 e envia a janela do dia 1 até ontem, order=asc", async () => {
         vi.mocked(meterService.byTarget).mockResolvedValue(mockMeter)
         vi.mocked(consumptionService.list).mockResolvedValue(paginated([]))

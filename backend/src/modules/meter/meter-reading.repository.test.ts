@@ -165,7 +165,7 @@ describe("MeterReadingRepository.upsertMinute", () => {
         expect(count).toBe(1)
     })
 
-    it("duas chamadas concorrentes para o mesmo minuto não perdem dado nem duplicam a linha (issue #313)", async () => {
+    it("duas chamadas concorrentes para o mesmo minuto não perdem dado nem duplicam a linha", async () => {
         const meterId = await setupMeter()
         const minuteStart = new Date("2026-01-15T14:37:00.000Z")
 

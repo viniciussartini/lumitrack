@@ -270,7 +270,7 @@ export const envSchema = z
         // (DoS). Este é o teto do POOL — vale por padrão para toda conexão,
         // inclusive as que servem rota HTTP. Default de 15s: generoso para
         // qualquer query legítima de rota (a mais pesada medida nos
-        // baselines de desempenho da Fase 15 ficou na casa de centenas de
+        // baselines de desempenho ficou na casa de centenas de
         // ms), mas curto o bastante para não deixar `DB_POOL_MAX` conexões
         // presas segurando a API por minutos. O `RetentionPurgeScheduler`
         // usa um teto PRÓPRIO, maior — ver `RETENTION_PURGE_STATEMENT_TIMEOUT_MS`

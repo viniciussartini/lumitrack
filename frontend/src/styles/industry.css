@@ -743,7 +743,7 @@ textarea.input {
    .card-title, .dialog-title...), sem uma escala nomeada reutilizável — as
    telas do produto fora dessas classes foram implementadas com valor
    arbitrário entre colchetes por falta de token (10-design-system.md,
-   "dívida remanescente", Fase 18). Os 26 valores abaixo são a união de todo
+   "dívida remanescente"). Os 26 valores abaixo são a união de todo
    `font-size` distinto usado nos 8 protótipos .dc.html do bundle vigente
    (2026-07-31-lumitrack-completo) e das classes de componente deste
    arquivo — não um valor novo, e não arredondado: os passos de meio pixel
@@ -785,7 +785,7 @@ textarea.input {
 
 /* ══════════════════════════════════════════════════════════════════════════
    Espaçamento de layout de página — adaptação do projeto, não vem do
-   styles.css do bundle. --space-1..8 (acima, herdado da Fase 1) cobre só
+   styles.css do bundle. --space-1..8 (acima) cobre só
    os componentes de base do Industry; o layout de página no bundle usa
    medida livre, sem grade — conferido nos 8 protótipos .dc.html
    (gap:12px, padding:16px, padding:18px... nenhum múltiplo de 3.4px).

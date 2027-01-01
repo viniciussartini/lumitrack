@@ -131,7 +131,7 @@ export class ProfinetConnection implements IConnection {
     // dispositivo real definir o layout verdadeiro do DB.
     //
     // Mesma limitação de escala do Modbus — ver comentário em
-    // ModbusTcpConnection._readSample(). Rastreado em #315.
+    // ModbusTcpConnection._readSample().
     private async _readSample(): Promise<Record<string, unknown>> {
         const client = this.client as S7ReadClient
         const readOne = async (address: string): Promise<number> => {

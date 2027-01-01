@@ -226,8 +226,8 @@ export class PropertyService {
 
     // Regra cruzada por grupo tarifário (ADR-0019): Grupo A exige
     // subgrupo+modalidade+demanda contratada e não aceita classe/modalidade
-    // do Grupo B; Grupo B exige classe de faturamento (default B1,
-    // preservando o comportamento anterior à Fase 19) e não aceita
+    // do Grupo B; Grupo B exige classe de faturamento (default B1)
+    // e não aceita
     // subgrupo/modalidade/demanda do Grupo A. O schema sozinho (campos
     // individualmente opcionais) não expressa essa obrigatoriedade
     // condicional — mesmo padrão de validação cruzada em serviço já usado

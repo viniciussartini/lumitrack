@@ -32,9 +32,8 @@ export default tseslint.config(
             ...reactHooks.configs.recommended.rules,
             "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
             // Travas de qualidade obrigatórias (06-code-quality-standards.md:43).
-            // Violações existentes na entrada dessas regras são catalogadas e
-            // endereçadas nas Fases 16-18 do roadmap, não silenciadas com
-            // eslint-disable (ver .agents/docs/roadmap.md, Fase 12).
+            // Violação existente vira teto próprio por arquivo, mais
+            // abaixo, nunca eslint-disable.
             complexity: ["error", 12],
             "max-depth": ["error", 4],
             "max-lines-per-function": [
@@ -43,7 +42,7 @@ export default tseslint.config(
             ],
             "@typescript-eslint/no-floating-promises": "error",
             "@typescript-eslint/no-misused-promises": "error",
-            // RF/RN/RNF/FNC seguido de número — ver eslint-rules/no-comment-req-refs.js.
+            // Requisito, issue e fase do roadmap — ver eslint-rules/no-comment-req-refs.js.
             "local/no-comment-req-refs": "error",
             "local/no-dangerous-html": "error",
             // Mecaniza a proibição de comentário de rastreabilidade
@@ -91,7 +90,7 @@ export default tseslint.config(
     // ConfirmDialog.tsx, RealtimeContext.tsx, ThemeContext.tsx e
     // AboutPage.tsx. Cada bloco abaixo é 1 arquivo com o teto medido
     // individualmente — acima do valor real, abaixo do que equivaleria a
-    // desligar a regra. Revisar na Fase 18 (roadmap.md, polimento).
+    // desligar a regra.
     {
         // Complexidade 18, 101 linhas.
         files: ["src/components/consumption/ConsumptionSection.tsx"],
@@ -625,5 +624,12 @@ export default tseslint.config(
             "jsdoc/require-param": "error",
             "jsdoc/require-returns": "error",
         },
+    },
+    {
+        // Os arquivos de configuração e as regras locais são JavaScript e ficam
+        // fora dos blocos de TypeScript.
+        files: ["**/*.js"],
+        plugins: { local: noCommentReqRefs },
+        rules: { "local/no-comment-req-refs": "error" },
     },
 )

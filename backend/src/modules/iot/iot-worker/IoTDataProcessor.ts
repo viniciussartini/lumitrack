@@ -70,7 +70,7 @@ interface RawReadingPayload extends RawOptionalFields, Record<string, unknown> {
 // margem generosa acima do maior valor esperado numa instalação
 // residencial/comercial (Grupo B), para pegar erro grosseiro de leitura
 // (unidade errada, overflow de registrador, ruído) sem rejeitar instalação
-// legítima. Grupo A de grande porte (Fase 19+) pode exigir revisão.
+// legítima. Grupo A de grande porte pode exigir revisão.
 const MAX_PLAUSIBLE_VOLTAGE = 500 // V — cobre 127/220/380V com margem
 const MAX_PLAUSIBLE_CURRENT = 2000 // A
 const MAX_PLAUSIBLE_POWER_W = 1_000_000 // 1 MW — também usado para var/VA por fase

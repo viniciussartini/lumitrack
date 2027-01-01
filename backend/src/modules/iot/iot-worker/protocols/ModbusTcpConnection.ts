@@ -134,7 +134,7 @@ export class ModbusTcpConnection implements IConnection {
     // `950` (=0,95) ou `95` (=95%) nunca vai passar no range [0,1] que
     // IoTDataProcessor exige — a amostra inteira seria descartada. Sem
     // dispositivo real conectado hoje para calibrar a escala certa sem
-    // inventá-la. Rastreado em #315.
+    // inventá-la.
     private async _readSample(): Promise<Record<string, unknown>> {
         const client = this.client as ModbusReadClient
         const readOne = async (address: string): Promise<number> => {

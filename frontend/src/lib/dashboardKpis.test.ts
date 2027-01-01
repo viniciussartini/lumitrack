@@ -54,7 +54,7 @@ describe("bucketDateKey", () => {
         expect(bucketDateKey("2026-08-21T00:00:00.000Z")).toBe("2026-08-21")
     })
 
-    it("não teria batido com getters locais em fuso SP — é exatamente o bug da #233", () => {
+    it("não teria batido com getters locais em fuso SP — o bucket de hoje sumiria", () => {
         // Reproduz o cálculo que `toLocalDateKey` (getters LOCAIS) faria em
         // vez de `bucketDateKey`, comprovando que usar o decodificador
         // errado aqui devolveria o dia 20, não o 21.
@@ -77,7 +77,7 @@ describe("findBucketForDate", () => {
         expect(findBucketForDate(items, yesterday)?.kwhConsumed).toBe(3)
     })
 
-    it("acha o bucket de HOJE mesmo com a codificação real de meia-noite SP (issue #233)", () => {
+    it("acha o bucket de HOJE mesmo com a codificação real de meia-noite SP", () => {
         // Fixture de meio-dia UTC (como o teste antigo usava) nunca cruza
         // fronteira de dia em fuso nenhum — mascarava o bug. Meia-noite SP
         // naive-como-UTC é o caso real que quebrava: sem `bucketDateKey`,
@@ -100,7 +100,7 @@ describe("bucketMonthKey", () => {
         expect(bucketMonthKey("2026-08-01T00:00:00.000Z")).toBe("2026-08")
     })
 
-    it("não teria batido com getters locais em fuso SP — é a mesma classe de bug da #233 (issue #234)", () => {
+    it("não teria batido com getters locais em fuso SP — o bucket do mês sumiria", () => {
         // Reproduz o cálculo que `toLocalMonthKey` (getters LOCAIS) faria em
         // vez de `bucketMonthKey`: o dia 1 meia-noite SP vira dia 31 do mês
         // anterior às 21h em horário local — mês errado.
@@ -111,7 +111,7 @@ describe("bucketMonthKey", () => {
 })
 
 describe("findBucketForMonth", () => {
-    it("acha o bucket do MÊS CORRENTE mesmo com a codificação real de dia 1 meia-noite SP (issue #234)", () => {
+    it("acha o bucket do MÊS CORRENTE mesmo com a codificação real de dia 1 meia-noite SP", () => {
         // Fixture de meio-dia (local ou UTC) nunca cruza fronteira de mês em
         // fuso nenhum — mascarava o bug, igual ao caso equivalente do bucket
         // de dia acima.

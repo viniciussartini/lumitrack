@@ -53,9 +53,8 @@ export default tseslint.config(
                 },
             ],
             // Travas de qualidade obrigatórias (06-code-quality-standards.md:43).
-            // Violações existentes na entrada dessas regras são catalogadas e
-            // endereçadas nas Fases 16-18 do roadmap, não silenciadas com
-            // eslint-disable (ver .agents/docs/roadmap.md, Fase 12).
+            // Violação existente vira teto próprio por arquivo, mais
+            // abaixo, nunca eslint-disable.
             complexity: ["error", 12],
             "max-depth": ["error", 4],
             "max-lines-per-function": [
@@ -64,7 +63,7 @@ export default tseslint.config(
             ],
             "@typescript-eslint/no-floating-promises": "error",
             "@typescript-eslint/no-misused-promises": "error",
-            // RF/RN/RNF/FNC seguido de número — ver eslint-rules/no-comment-req-refs.js.
+            // Requisito, issue e fase do roadmap — ver eslint-rules/no-comment-req-refs.js.
             "local/no-comment-req-refs": "error",
             // SQL montado como string escapa da parametrização. Uso
             // justificado desliga a regra só na linha, dizendo por quê.
@@ -120,8 +119,7 @@ export default tseslint.config(
         // `createConnection` — mesmo depois do schema Zod por protocolo o
         // switch por protocolo ainda passa do teto global. Teto acima do
         // valor medido (complexidade 19, 99 linhas), abaixo do que
-        // equivaleria a desligar a regra — revisar na Fase 18 (roadmap.md,
-        // polimento) se o arquivo crescer.
+        // equivaleria a desligar a regra.
         files: ["src/modules/iot/iot-worker/IoTConnectionManager.ts"],
         rules: {
             complexity: ["error", 20],
@@ -135,7 +133,7 @@ export default tseslint.config(
         // Código de autenticação — teto (não extração) por cautela: mudar a
         // estrutura deste arquivo exige o cuidado dedicado de uma mudança
         // própria, não um efeito colateral de configuração. Teto acima do
-        // valor medido (complexidade 17, 66 linhas) — revisar na Fase 18.
+        // valor medido (complexidade 17, 66 linhas).
         files: ["src/shared/middlewares/authenticate.ts"],
         rules: {
             complexity: ["error", 20],
@@ -147,8 +145,7 @@ export default tseslint.config(
     },
     {
         // Ponto de composição único do app — teto acima do valor medido
-        // (complexidade 14, 129 linhas). Revisar na Fase 18 se justificar
-        // quebrar o ponto de composição.
+        // (complexidade 14, 129 linhas).
         files: ["src/app.ts"],
         rules: {
             complexity: ["error", 15],
@@ -160,7 +157,7 @@ export default tseslint.config(
     },
     {
         // Teto acima do valor medido (61 linhas, 1 acima do teto global);
-        // complexidade já está dentro do limite. Revisar na Fase 18.
+        // complexidade já está dentro do limite.
         files: ["prisma/seed-demo/topology.ts"],
         rules: {
             "max-lines-per-function": [
@@ -171,7 +168,7 @@ export default tseslint.config(
     },
     {
         // `main` — teto acima do valor medido (complexidade 14); linhas por
-        // função já estão dentro do limite global. Revisar na Fase 18.
+        // função já estão dentro do limite global.
         files: ["scripts/backfill-address-encryption.ts"],
         rules: {
             complexity: ["error", 15],
@@ -232,5 +229,12 @@ export default tseslint.config(
             "jsdoc/require-param": "error",
             "jsdoc/require-returns": "error",
         },
+    },
+    {
+        // Os arquivos de configuração e as regras locais são JavaScript e ficam
+        // fora dos blocos de TypeScript.
+        files: ["**/*.js"],
+        plugins: { local: noCommentReqRefs },
+        rules: { "local/no-comment-req-refs": "error" },
     },
 )

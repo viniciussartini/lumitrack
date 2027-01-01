@@ -118,7 +118,7 @@ export class ModbusRtuConnection implements IConnection {
     // única conexão.
     //
     // Mesma limitação de escala do Modbus TCP — ver comentário em
-    // ModbusTcpConnection._readSample(). Rastreado em #315.
+    // ModbusTcpConnection._readSample().
     private async _readSample(): Promise<Record<string, unknown>> {
         const client = this.client as ModbusReadClient
         const readOne = async (address: string): Promise<number> => {
