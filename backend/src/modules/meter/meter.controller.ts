@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express"
 import type { MeterService } from "@/modules/meter/meter.service.js"
 import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
+import { logger } from "@/shared/logger/logger.js"
 import type { MeterConnectionConfig } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 
 /** Quem abre e mantém a conexão de um medidor com o equipamento. */
@@ -31,9 +32,15 @@ export class MeterController {
         const { connections } = this
         if (!connections) return
 
-        void this.meterService.getConnectionConfig(meterId).then(async (config) => {
-            if (config) await connections[action](config)
-        })
+        void this.meterService
+            .getConnectionConfig(meterId)
+            .then(async (config) => {
+                if (config) await connections[action](config)
+            })
+            // Sem captura, a rejeição encerraria o processo.
+            .catch((err: unknown) => {
+                logger.error({ meterId, err }, "Falha ao atualizar a conexão do medidor")
+            })
     }
 
     /**

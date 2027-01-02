@@ -39,3 +39,12 @@
 - **Decisões/ADRs:** ADR-0041.
 - **Pendências:** nenhuma.
 - **Notas:** as senhas usadas nos testes foram trocadas por versões que passam na regra.
+
+## [2027-01-02] fix: falha ao conectar medidor não derruba o backend
+
+- **Branch:** `epic/713-pendencias-avulsas`
+- **Tipo:** fix
+- **O quê:** depois de criar ou editar um medidor, uma falha ao buscar a configuração ou ao iniciar a conexão ficava sem tratamento e encerrava o processo. Agora ela é registrada no log com o identificador do medidor.
+- **Arquivos principais:** `backend/src/modules/meter/meter.controller.ts`, `backend/src/modules/meter/meter.connections.routes.test.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.

@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from "vites
 import request from "supertest"
 import { createApp } from "@/app.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
+import { MeterService } from "@/modules/meter/meter.service.js"
+import { logger } from "@/shared/logger/logger.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
@@ -81,6 +83,31 @@ describe("conexão do medidor depois de criar e atualizar", () => {
         expect(connections.start).toHaveBeenCalledExactlyOnceWith(config)
         expect(connections.restart).toHaveBeenCalledExactlyOnceWith(config)
     })
+
+    it.each(["busca da configuração", "início da conexão"])(
+        "registra a falha na %s sem deixar rejeição solta",
+        async (step) => {
+            const failure = new Error("indisponível")
+            const logged = vi.spyOn(logger, "error")
+            if (step === "busca da configuração") {
+                vi.spyOn(MeterService.prototype, "getConnectionConfig").mockRejectedValue(failure)
+            }
+            const connections = {
+                start: vi.fn(async () => {
+                    throw failure
+                }),
+                restart: vi.fn(async () => {}),
+            }
+            const app = createApp({ prismaClient: prismaHttpTest, meterConnections: connections })
+            const { token, propertyId } = await seed(app)
+
+            const created = await createMeter(app, token, propertyId)
+
+            expect(created.status).toBe(201)
+            const [entry] = await waitFor(async () => logged.mock.calls[0] ?? null)
+            expect(entry).toEqual({ meterId: created.body.data.id, err: failure })
+        },
+    )
 
     it("não abre conexão quando ninguém foi encarregado dela", async () => {
         const start = vi.spyOn(IoTConnectionManager.getInstance(), "start").mockResolvedValue()
