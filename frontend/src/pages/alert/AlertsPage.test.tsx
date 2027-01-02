@@ -140,9 +140,7 @@ describe("AlertsPage — listar", () => {
         renderPage()
 
         expect(
-            await screen.findByText(
-                "Crie um alerta para começar a acumular histórico de disparos.",
-            ),
+            await screen.findByText("Crie um alerta para começar a registrar os disparos."),
         ).toBeInTheDocument()
         expect(screen.queryByTestId("alert-events-select")).not.toBeInTheDocument()
     })

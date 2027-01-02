@@ -11,7 +11,7 @@ export const describePeakWindow = (
 ): string | null =>
     startHour === null || endHour === null
         ? null
-        : `Seg a sex, ${startHour}h–${endHour}h · excluídos sábados, domingos e feriados`
+        : `Segunda a sexta, das ${startHour}h às ${endHour}h, exceto feriados`
 
 /**
  * Participação da ponta no consumo do mês, em %: o kWh de ponta sobre o kWh de

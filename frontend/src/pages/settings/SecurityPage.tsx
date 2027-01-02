@@ -111,8 +111,8 @@ export const SecurityPage = () => {
                         </h2>
                         <p className="text-muted text-13-5 mt-1.5 leading-relaxed">
                             {user.mfaEnabled
-                                ? "Ativada — um código do seu aplicativo autenticador é exigido a cada login."
-                                : "Desativada — adicione uma camada extra de segurança exigindo um código do seu aplicativo autenticador a cada login."}
+                                ? "Ativada. Um código do seu aplicativo autenticador é exigido a cada login."
+                                : "Desativada. Ao ativar, cada login passa a exigir também um código do seu aplicativo autenticador."}
                         </p>
                     </div>
                     <Tag
@@ -215,7 +215,7 @@ const BackupCodesReveal = ({ codes, onFinish }: BackupCodesRevealProps) => {
             setCopied(true)
             setTimeout(() => setCopied(false), 2000)
         } catch {
-            toast.error("Não foi possível copiar — copie os códigos manualmente")
+            toast.error("Não foi possível copiar. Copie os códigos manualmente.")
         }
     }
 
@@ -226,9 +226,9 @@ const BackupCodesReveal = ({ codes, onFinish }: BackupCodesRevealProps) => {
                 className="border-status-warning/40 bg-status-warning/10 text-status-warning flex items-start gap-2.5 border px-3.5 py-3 text-sm leading-relaxed"
             >
                 <AlertTriangle className="h-18px w-18px mt-0.5 shrink-0" aria-hidden="true" />
-                2FA ativado com sucesso. Guarde estes códigos de backup em um lugar seguro — eles
-                não serão exibidos novamente, e cada um pode ser usado uma única vez para entrar
-                caso você perca acesso ao aplicativo autenticador.
+                2FA ativado com sucesso. Guarde estes códigos de backup em um lugar seguro. Eles não
+                serão exibidos novamente, e cada um pode ser usado uma única vez para entrar caso
+                você perca acesso ao aplicativo autenticador.
             </div>
 
             <ul

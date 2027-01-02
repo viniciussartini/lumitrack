@@ -136,8 +136,8 @@ const BrancaComparisonContent = ({ propertyId, propertyName }: BrancaComparisonC
                         Comparação Convencional × Branca
                     </h1>
                     <p className="text-muted mt-2 max-w-[60ch] text-sm">
-                        {propertyName} — custo real recalculado nos dois cenários (Convencional e
-                        Tarifa Branca) para o mesmo consumo medido.
+                        {propertyName}: custo real do mesmo consumo medido, recalculado na tarifa
+                        Convencional e na Tarifa Branca.
                     </p>
                 </div>
                 <PeriodPicker range={range} onChange={setRange} />

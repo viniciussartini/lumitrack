@@ -138,7 +138,7 @@ export const ConsumptionSection = ({
             <EmptyState
                 icon={ReceiptText}
                 title="Detalhamento não disponível para o Grupo A"
-                description="Demanda contratada e consumo por posto são apurados para a propriedade inteira — consulte a conta na página da propriedade."
+                description="Demanda contratada e consumo por posto são apurados para a propriedade inteira. Consulte a conta na página da propriedade."
             />
         )
     }
@@ -157,7 +157,7 @@ export const ConsumptionSection = ({
             <EmptyState
                 icon={ReceiptText}
                 title="Detalhamento não disponível para a Tarifa Branca"
-                description="O consumo por posto é apurado para a propriedade inteira — consulte a conta na página da propriedade."
+                description="O consumo por posto é apurado para a propriedade inteira. Consulte a conta na página da propriedade."
             />
         )
     }
@@ -450,7 +450,7 @@ const GroupBWhiteBillSection = ({ targetType, targetId }: GroupBWhiteBillSection
                             Conta do mês
                         </h2>
                         <span className="text-muted text-12-5 mt-[3px] block">
-                            Tarifa Branca — consumo por posto tarifário
+                            Tarifa Branca: consumo por posto tarifário
                         </span>
                     </div>
                 </div>

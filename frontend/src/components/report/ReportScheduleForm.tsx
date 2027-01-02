@@ -264,7 +264,7 @@ const SendDayField = ({ uid, frequency, value, invalid, onChange }: SendDayField
             min={1}
             max={31}
             label="Dia do envio"
-            helperText="Em mês mais curto, sai no último dia."
+            helperText="Nos meses mais curtos, o envio sai no último dia."
             value={value}
             onChange={(event) => onChange(event.target.value)}
             aria-invalid={invalid}

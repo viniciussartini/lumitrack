@@ -206,7 +206,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
                 title="Remover medidor"
-                description="Isso remove o medidor e todas as leituras associadas. Esta ação não pode ser desfeita."
+                description="O medidor e todas as leituras dele serão removidos. Esta ação não pode ser desfeita."
                 confirmLabel="Remover"
                 isLoading={deleteMeter.isPending}
                 onConfirm={() => void handleDelete()}

@@ -129,8 +129,8 @@ const GoalForm = ({
             />
 
             <p className="text-muted text-13 leading-relaxed">
-                O alerta de meta também aparece na página de alertas quando o percentual configurado
-                for atingido.
+                Quando o percentual configurado for atingido, o alerta de meta também aparece na
+                página de alertas.
             </p>
 
             <FormFooter

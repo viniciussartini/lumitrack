@@ -161,7 +161,7 @@ const CreatedAlertsSection = ({ alertsQuery, onEdit, onPageChange }: CreatedAler
                 <EmptyState
                     icon={Bell}
                     title="Nenhum alerta configurado"
-                    description="Crie um alerta para ser notificado quando a potência de um medidor sair da faixa esperada."
+                    description="Crie um alerta para receber um aviso quando a potência de um medidor sair da faixa esperada."
                 />
             )}
 
@@ -214,7 +214,7 @@ const AlertHistorySection = ({
             <section className="flex flex-col gap-3">
                 <HistoryHeading />
                 <p className="text-muted text-sm">
-                    Crie um alerta para começar a acumular histórico de disparos.
+                    Crie um alerta para começar a registrar os disparos.
                 </p>
             </section>
         )

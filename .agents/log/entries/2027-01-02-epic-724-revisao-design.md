@@ -15,3 +15,12 @@
 - **Arquivos principais:** `frontend/src/content/about.md`, `frontend/src/pages/auth/LoginPage.tsx`, `frontend/src/pages/auth/ConfirmEmailChangePage.tsx`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-02] feat: área logada com a cópia nova
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** painel, análise, comparações, alertas, relatórios, cadastro, metas, segurança e perfil passam a usar a cópia de design. Os textos e rótulos com travessão foram reescritos. Nos alertas de potência, fica a redação atual, que descreve o lado vigiado; as capturas do design que citam só a faixa são anteriores a ele.
+- **Arquivos principais:** `frontend/src/components`, `frontend/src/pages`, `frontend/src/types/property.types.ts`, `frontend/src/lib/peakHours.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.

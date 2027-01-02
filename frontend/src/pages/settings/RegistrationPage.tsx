@@ -72,7 +72,7 @@ const RegistrationCards = ({ canCreateChildren, hintId, onOpen }: RegistrationCa
         <RegistrationCard
             icon={LayoutGrid}
             title="Área"
-            description="Agrupamento interno de uma propriedade: salão, produção, quartos."
+            description="Parte de uma propriedade, como salão, produção ou quartos."
             actionLabel="Nova área"
             onAction={() => onOpen("area")}
             disabled={!canCreateChildren}
@@ -100,7 +100,7 @@ const resolveHint = (isError: boolean, hasLoadedNoProperties: boolean): string |
         return "Áreas e dispositivos ficam indisponíveis até a estrutura cadastrada carregar."
     }
     if (hasLoadedNoProperties) {
-        return "Cadastre uma propriedade primeiro — áreas e dispositivos pertencem a uma propriedade."
+        return "Cadastre uma propriedade primeiro. Toda área e todo dispositivo pertencem a uma propriedade."
     }
     return null
 }
@@ -128,8 +128,8 @@ export const RegistrationPage = () => {
     return (
         <div className="flex flex-col gap-[clamp(16px,2vw,20px)]">
             <p className="text-text/70 m-0 text-sm leading-relaxed">
-                Cadastre a estrutura que será monitorada. Uma propriedade recebe áreas, e cada área
-                recebe os dispositivos medidos.
+                Cadastre o que será monitorado. Uma propriedade tem áreas, e cada área tem os
+                dispositivos medidos.
             </p>
 
             <RegistrationCards

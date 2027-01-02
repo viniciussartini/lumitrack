@@ -44,8 +44,8 @@ export const GoalHistoryTable = ({
         <div className="border-divider border-b px-5 py-4">
             <span className="font-heading text-17 font-semibold uppercase">Histórico de metas</span>
             <span className="text-muted text-12-5 mt-1 block">
-                Metas de anos anteriores não podem ser alteradas nem excluídas; servem de base de
-                referência.
+                Metas de anos anteriores servem de referência e não podem ser alteradas nem
+                excluídas.
             </span>
         </div>
 
