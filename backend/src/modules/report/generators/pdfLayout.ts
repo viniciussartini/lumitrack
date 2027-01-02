@@ -46,6 +46,15 @@ export function sectionTitle(doc: PDFKit.PDFDocument, title: string): void {
     doc.moveDown(0.4)
 }
 
+// O título de coluna que não cabe numa linha quebra, em vez de terminar em reticências.
+function headerHeight(doc: PDFKit.PDFDocument, columns: Column[]): number {
+    doc.fontSize(9).font(FONTS.bold)
+    const tallest = Math.max(
+        ...columns.map((column) => doc.heightOfString(column.header, { width: column.width - 8 })),
+    )
+    return Math.max(ROW_HEIGHT, Math.ceil(tallest) + 8)
+}
+
 function drawTableRow(
     doc: PDFKit.PDFDocument,
     columns: Column[],
@@ -53,6 +62,7 @@ function drawTableRow(
     y: number,
     bold: boolean,
     color?: string,
+    rowHeight = ROW_HEIGHT,
 ): void {
     // Linha em negrito com cor própria é a de totais, que não leva o traço do cabeçalho.
     const header = bold && !color
@@ -65,13 +75,13 @@ function drawTableRow(
             width: column.width - 8,
             align: column.align,
             // Com a altura de uma linha, o texto longo termina em reticências.
-            height: 12,
+            height: rowHeight - ROW_HEIGHT + 12,
             ellipsis: true,
         })
         x += column.width
     })
-    doc.moveTo(MARGIN, y + ROW_HEIGHT)
-        .lineTo(MARGIN + contentWidth(doc), y + ROW_HEIGHT)
+    doc.moveTo(MARGIN, y + rowHeight)
+        .lineTo(MARGIN + contentWidth(doc), y + rowHeight)
         .lineWidth(header ? 0.8 : 0.3)
         .stroke(header ? REPORT_COLORS.accentRule : REPORT_COLORS.rule)
 }
@@ -94,19 +104,22 @@ export function drawTable(
     const pageBottom = doc.page.height - doc.page.margins.bottom
     let y = doc.y
     const headers = columns.map((c) => c.header)
+    const headHeight = headerHeight(doc, columns)
+    const drawHeader = (): void => {
+        drawTableRow(doc, columns, headers, y, true, undefined, headHeight)
+        y += headHeight
+    }
 
     const startPageIfNeeded = (): void => {
         if (y + ROW_HEIGHT > pageBottom) {
             doc.addPage()
             y = doc.page.margins.top
-            drawTableRow(doc, columns, headers, y, true)
-            y += ROW_HEIGHT
+            drawHeader()
         }
     }
 
     startPageIfNeeded()
-    drawTableRow(doc, columns, headers, y, true)
-    y += ROW_HEIGHT
+    drawHeader()
     for (const row of rows) {
         startPageIfNeeded()
         drawTableRow(doc, columns, row, y, false)

@@ -41,4 +41,5 @@ export const REPORT_COLORS = {
     warning: "#c2700a",
     warningText: "#8a4b00",
     warningFill: "#fdf5ea",
+    adequate: "#e7f0e6",
 } as const

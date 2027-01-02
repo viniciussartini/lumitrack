@@ -127,8 +127,16 @@ function monthlyCards(data: ReportData, monthly: ReportMonthlyExtras): Card[] {
     ]
 }
 
-// Todos os dias do período, com ou sem leitura, na convenção de dia local nos getters UTC.
-function periodDays(period: { from: Date; to: Date }): Date[] {
+/**
+ * Todos os dias do período, com ou sem leitura, na convenção de dia local nos
+ * getters UTC.
+ *
+ * @param period - Período do relatório.
+ * @param period.from - Início, inclusivo.
+ * @param period.to - Fim, exclusivo.
+ * @returns Os dias, em ordem.
+ */
+export function periodDays(period: { from: Date; to: Date }): Date[] {
     const first = toSaoPauloLocal(period.from)
     const last = toSaoPauloLocal(new Date(period.to.getTime() - 1))
     const start = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), first.getUTCDate())
@@ -136,8 +144,16 @@ function periodDays(period: { from: Date; to: Date }): Date[] {
     return Array.from({ length: count }, (_, i) => new Date(start + i * DAY_MS))
 }
 
-// Em janelas curtas o eixo marca o dia 1 e os múltiplos de 5; nas longas, o começo de cada mês.
-function dayLabel(day: Date, index: number, total: number): string | undefined {
+/**
+ * Em janelas curtas o eixo marca o dia 1 e os múltiplos de 5; nas longas, o
+ * começo de cada mês.
+ *
+ * @param day - Dia da posição.
+ * @param index - Posição no eixo.
+ * @param total - Quantidade de posições.
+ * @returns O rótulo, ou `undefined` quando a posição fica sem.
+ */
+export function dayLabel(day: Date, index: number, total: number): string | undefined {
     const dayOfMonth = day.getUTCDate()
     if (total > 62) return dayOfMonth === 1 ? shortMonth(day.getUTCMonth() + 1) : undefined
     if (index === 0 && dayOfMonth !== 1) return formatLocalDay(day).slice(0, 5)

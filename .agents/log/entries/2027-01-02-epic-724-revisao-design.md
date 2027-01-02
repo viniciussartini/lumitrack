@@ -131,4 +131,13 @@
 - **O quê:** RN56 no `02` e as funções que deduzem a tensão nominal, comparam as fases com a faixa adequada e resumem a tensão e a distorção harmônica por dia. Ainda sem uso no PDF.
 - **Arquivos principais:** `backend/src/modules/report/qualitySummaries.ts`, `.agents/context/02-requisitos.md`.
 - **Decisões/ADRs:** tensão nominal deduzida da média medida, sem campo novo no cadastro. A comparação com a faixa é indicativa.
-- **Pendências:** os limites da faixa (202 a 231 V e 117 a 133 V) vieram do resumo de uma busca sobre uma cartilha de distribuidora; conferir no texto oficial do PRODIST, Módulo 8.
+- **Pendências:** os limites foram conferidos nas Tabelas 4 e 5 do Anexo 8.A da REN 956/2021, numa cópia hospedada por terceiro. O site da ANEEL recusou a leitura automática, então revisões posteriores do Módulo 8 não foram verificadas.
+
+## [2027-01-02] feat: relatório de qualidade de energia no modelo novo
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** o relatório de qualidade de energia ganha seis indicadores, a tensão por fase contra a faixa adequada, os gráficos diários de tensão e de distorção harmônica e, em seguida, as duas tabelas. A capa mostra os dias com leituras. O CSV não mudou. RN56 passa a `[implementado]`.
+- **Arquivos principais:** `backend/src/modules/report/generators/` (`qualityPdf.ts`, `lineChart.ts`, `voltageRangeChart.ts`, `pdfLayout.ts`, `documentPdf.ts`), `documents/powerQualityDocument.ts`.
+- **Decisões/ADRs:** título de coluna que não cabe numa linha agora quebra, em vez de terminar em reticências; vale para todas as tabelas dos relatórios.
+- **Pendências:** nenhuma nova.

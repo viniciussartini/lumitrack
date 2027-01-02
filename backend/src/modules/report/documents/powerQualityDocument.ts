@@ -7,6 +7,11 @@ const PHASE_LABELS = ["A", "B", "C"] as const
 const quantityHeader = (label: string, unit: string): string =>
     unit === "" ? label : `${label} (${unit})`
 
+/** O documento de qualidade leva também as estatísticas cruas, que o PDF desenha. */
+export interface PowerQualityDocument extends ReportDocument {
+    quality: PowerQualityStats
+}
+
 /**
  * Relatório de qualidade de energia: mínimo, média e máximo de cada grandeza
  * por fase no período, e a média diária de cada grandeza. Grandeza que o
@@ -19,7 +24,7 @@ const quantityHeader = (label: string, unit: string): string =>
 export function buildPowerQualityDocument(
     base: ReportBase,
     stats: PowerQualityStats,
-): ReportDocument {
+): PowerQualityDocument {
     const periodRows = POWER_QUALITY_QUANTITIES.flatMap((quantity) =>
         quantity.columns.map((name, i) => {
             const stat = stats.period[name]
@@ -36,6 +41,8 @@ export function buildPowerQualityDocument(
 
     return {
         ...base,
+        coverDetails: [["Dias com leituras", String(stats.daily.length)]],
+        quality: stats,
         summary: [{ label: "Dias com leituras", value: stats.daily.length }],
         tables: [
             {

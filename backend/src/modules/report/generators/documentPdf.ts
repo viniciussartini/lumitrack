@@ -25,9 +25,12 @@ export function formatCell(cell: ReportCell): string {
     return cell.value === null ? "-" : formatNumber(cell.value, cell.digits)
 }
 
-// Colunas de texto levam mais largura que as numéricas: peso 2 contra 1.
+// Colunas de texto levam mais largura que as numéricas: peso 2 contra 1. Em
+// tabela com muitas colunas a folga do texto diminui, para os títulos numéricos
+// não quebrarem no meio da palavra.
 function tableColumns(doc: PDFKit.PDFDocument, table: ReportTable): Column[] {
-    const weights = table.columns.map((column) => (column.align === "left" ? 2 : 1))
+    const textWeight = table.columns.length > 6 ? 1.3 : 2
+    const weights = table.columns.map((column) => (column.align === "left" ? textWeight : 1))
     const total = weights.reduce((sum, weight) => sum + weight, 0)
     return table.columns.map((column, i) => ({
         header: column.header,
@@ -43,6 +46,28 @@ function drawSummary(doc: PDFKit.PDFDocument, data: ReportDocument): void {
             .fillColor(REPORT_COLORS.faint)
             .text(`${line.label}: `, { continued: true })
         doc.font(FONTS.regular).fillColor(REPORT_COLORS.text).text(formatCell(line.value))
+    }
+}
+
+/**
+ * As tabelas de um relatório, cada uma com o seu título; tabela sem linhas
+ * mostra o aviso dela.
+ *
+ * @param doc - Documento em montagem.
+ * @param tables - Tabelas prontas.
+ */
+export function drawTables(doc: PDFKit.PDFDocument, tables: ReportTable[]): void {
+    for (const table of tables) {
+        sectionTitle(doc, table.title)
+        if (table.rows.length === 0) {
+            emptyNote(doc, table.emptyNote)
+            continue
+        }
+        drawTable(
+            doc,
+            tableColumns(doc, table),
+            table.rows.map((row) => row.map(formatCell)),
+        )
     }
 }
 
@@ -65,18 +90,7 @@ export function generateDocumentPdf(data: ReportDocument): Promise<Buffer> {
     drawCover(doc, data)
     doc.addPage()
     drawSummary(doc, data)
-    for (const table of data.tables) {
-        sectionTitle(doc, table.title)
-        if (table.rows.length === 0) {
-            emptyNote(doc, table.emptyNote)
-            continue
-        }
-        drawTable(
-            doc,
-            tableColumns(doc, table),
-            table.rows.map((row) => row.map(formatCell)),
-        )
-    }
+    drawTables(doc, data.tables)
     drawNotes(doc, data.notes)
     drawFrameOnContentPages(doc, data)
 

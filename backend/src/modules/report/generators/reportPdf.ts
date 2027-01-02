@@ -6,6 +6,8 @@ import {
 import { openPdf } from "@/modules/report/generators/pdfLayout.js"
 import type { DemandDocument } from "@/modules/report/documents/demandDocument.js"
 import { generateDemandPdf } from "@/modules/report/generators/demandPdf.js"
+import type { PowerQualityDocument } from "@/modules/report/documents/powerQualityDocument.js"
+import { generateQualityPdf } from "@/modules/report/generators/qualityPdf.js"
 import { generateDocumentPdf } from "@/modules/report/generators/documentPdf.js"
 import { drawConsumptionBody } from "@/modules/report/generators/consumptionBody.js"
 import { drawGroupAMonthlyBody } from "@/modules/report/generators/groupAMonthlyBody.js"
@@ -21,6 +23,7 @@ import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/
  */
 export function generateReportPdf(data: ReportContent): Promise<Buffer> {
     if ("demand" in data) return generateDemandPdf(data as DemandDocument)
+    if ("quality" in data) return generateQualityPdf(data as PowerQualityDocument)
     if (isReportDocument(data)) return generateDocumentPdf(data)
     return generateConsumptionPdf(data)
 }
