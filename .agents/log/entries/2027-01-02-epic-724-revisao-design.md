@@ -51,3 +51,12 @@
 - **Arquivos principais:** `frontend/src/legal/`, `backend/src/shared/legal/consentVersion.ts`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-02] feat: e-mails no modelo novo
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** redefinição de senha, confirmação do e-mail novo, aviso de troca e relatório agendado usam um modelo comum com a identidade e a redação da cópia nova. O texto puro sai do mesmo conteúdo do HTML, e todo valor é escapado pelo modelo.
+- **Arquivos principais:** `backend/src/shared/email/layout.ts`, `logo.ts` e os três módulos de envio.
+- **Decisões/ADRs:** o logo vai anexado à mensagem (CID), sem carregar nada de fora.
+- **Pendências:** sem provedor SMTP, a conferência foi pelo conteúdo gerado; falta ver o resultado num cliente de e-mail real.
