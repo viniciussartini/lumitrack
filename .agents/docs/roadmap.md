@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2027-01-01 · Próximo: pendências avulsas (Fase 37) e os épicos C e B da Fase 31
+> Última atualização: 2027-01-02 · Próximo: os épicos C e B da Fase 31
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -49,7 +49,7 @@
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | **Concluída**, aguardando a `main` — #544, #548 e #554 no épico #665; épico #512 (#532, #533, #531, #530 e #715; PR #714 → `staging`) |
-| 37 | Pendências avulsas — testes instáveis, política de senha e itens que esperam terceiros | Planejada — épico #713, com #710, #711, #676, #315, #576 e #637; sem milestone |
+| 37 | Pendências avulsas — testes instáveis, política de senha e conexão de medidores | **Concluída**, aguardando a `main` — épico #713 (#710, #711, #676, #719 e #720); #315, #576 e #637 voltaram a ser avulsas |
 
 ## Fase 1 — Fundação Industry + Autenticação
 
@@ -3404,16 +3404,9 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ### Fase 37 — Pendências avulsas
 
-**Entrega (milestone):** nenhuma. São itens de manutenção sem entrega própria, e três deles esperam algo de fora, o que seguraria qualquer milestone aberta. O #576 e o #315 continuam nas milestones em que já estão até serem fechadas.
+**Entrega (milestone):** nenhuma. São itens de manutenção sem entrega própria. O #576 e o #315 continuam nas milestones em que já estão até serem fechadas.
 
-**Épico #713 (P3 · L):** as seis issues abertas que não pertenciam a nenhum épico. Vem depois do #512 e antes dos épicos C e B da Fase 31. Como três itens podem demorar, o PR do que for implementado fecha as sub-issues e não o épico.
-
-| Situação em 2026-12-31 | Itens |
-|---|---|
-| Pode começar | #710, #711 |
-| Espera decisão | #676 |
-| Espera dispositivo real | #315 |
-| Espera publicação de terceiro | #576, #637 |
+**Épico #713 (P3 · L):** criado com as seis issues abertas que não pertenciam a nenhum épico. Em 2027-01-02 entregou o #710, o #711 e o #676, mais o #719 e o #720, que surgiram durante o trabalho. O #315, o #576 e o #637 saíram do épico e continuam abertos como issues avulsas, descritos abaixo.
 
 ### E2E de leitura obsoleta instável (#710)
 
@@ -4489,3 +4482,17 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 **Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos, os vãos entre blocos e os cards de meta e de demanda do Painel, que ficam mais baixos porque o `cn()` deixou de descartar a entrelinha dos valores. Em 2027-01-01, o lote entre a `main` e a `staging` tinha 53 commits, 424 arquivos e as mesmas 2 migrações.
 
 **Próximo:** épico #713 (Fase 37), começando pelo #710 e pelo #711, e depois os épicos C e B da Fase 31.
+
+### Replanejamento de 2027-01-02 (Fase 37 implementada)
+
+**O que mudou:**
+
+- O épico #713 foi implementado na própria branch. O código ainda depende do merge na `staging` e da promoção para chegar à `main`.
+- **#710 e #711:** as duas instabilidades eram dos testes. No E2E, a leitura com hora fixa já chegava obsoleta quando a tela demorava a carregar. No backend, o preparo dependia do DNS da máquina para um nome inventado.
+- **#676:** a senha passa a exigir 15 caracteres, com composição e sem espaços, e é recusada se constar na lista de vazadas. A composição e a recusa de espaços divergem do `05`, por decisão do usuário (ADR-0041, RN53).
+- **#719 e #720:** sub-issues abertas durante o trabalho. O gerenciador de conexões passou a ser entregue ao `createApp`, e uma falha ao conectar um medidor deixou de derrubar o backend.
+- O #315, o #576 e o #637 saíram do épico. A Fase 37 fecha sem eles.
+
+**Para a promoção:** a Fase 37 não traz migração nem variável nova. Conferir na `staging` o cadastro e a redefinição de senha com a regra nova, e a conexão de um medidor ao ser criado e ao ser editado, porque o `server.ts` é quem passa a entregar o gerenciador e nenhum teste cobre essa linha.
+
+**Próximo:** épicos C e B da Fase 31.
