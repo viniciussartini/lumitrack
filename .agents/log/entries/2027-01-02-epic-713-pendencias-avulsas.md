@@ -48,3 +48,12 @@
 - **Arquivos principais:** `backend/src/modules/meter/meter.controller.ts`, `backend/src/modules/meter/meter.connections.routes.test.ts`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-02] docs: READMEs e referência da API conferidos
+
+- **Branch:** `epic/713-pendencias-avulsas`
+- **Tipo:** docs
+- **O quê:** a referência da API passa a descrever a regra de senha. O README do backend registra que os testes não consultam o DNS, e os dois READMEs, que o `lint` confere também as exceções do ESLint.
+- **Arquivos principais:** `backend/docs/api.md`, `backend/README.md`, `frontend/README.md`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.
