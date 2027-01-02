@@ -123,3 +123,12 @@
 - **Arquivos principais:** `backend/src/modules/report/` (`groupAContent.ts`, `report.service.ts`, `report.routes.ts`), `generators/` (`groupABillPage.ts`, `billParts.ts`, `charts.ts`).
 - **Decisões/ADRs:** sem contrato no mês do relatório, a comparação mostra os meses anteriores e o cartão de economia não aparece. Quando o livre sai mais caro, o cartão vira "Custo a mais no mercado livre".
 - **Pendências:** nenhuma nova.
+
+## [2027-01-02] feat: regras das frases do relatório de qualidade de energia
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** RN56 no `02` e as funções que deduzem a tensão nominal, comparam as fases com a faixa adequada e resumem a tensão e a distorção harmônica por dia. Ainda sem uso no PDF.
+- **Arquivos principais:** `backend/src/modules/report/qualitySummaries.ts`, `.agents/context/02-requisitos.md`.
+- **Decisões/ADRs:** tensão nominal deduzida da média medida, sem campo novo no cadastro. A comparação com a faixa é indicativa.
+- **Pendências:** os limites da faixa (202 a 231 V e 117 a 133 V) vieram do resumo de uma busca sobre uma cartilha de distribuidora; conferir no texto oficial do PRODIST, Módulo 8.

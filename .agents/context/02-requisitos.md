@@ -341,6 +341,11 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
   - **Conta, ponta e áreas:** a conta cita as duas maiores parcelas; a ponta diz quantas vezes o kWh dela custou o de fora de ponta, antes dos tributos, só com consumo nos dois postos; as áreas seguem a RN54.
   - **Mercado livre:** compara de janeiro ao mês do relatório, só nos meses com contrato, dizendo se custou a menos, a mais ou o mesmo que o cativo.
   - **Ausências:** sem contrato ACL, não há cartão de economia nem comparação; sem conta calculável, o relatório diz isso e omite custo, composição e comparação.
+- RN56 `[planejado]`: o relatório de qualidade de energia resume a tensão e a distorção harmônica sem afirmar o que os dados não sustentam (`backend/src/modules/report/qualitySummaries.ts`).
+  - **Tensão nominal:** o cadastro não a guarda, então é deduzida da média medida nas fases: abaixo de 170 V é 127 V, senão 220 V.
+  - **Faixa adequada:** de 202 a 231 V para 220 V e de 117 a 133 V para 127 V (PRODIST, Módulo 8, REN ANEEL 956/2021). Com o mínimo e o máximo de todas as fases dentro dela, diz que ficaram dentro; senão, cita as fases que saíram e os valores. A comparação é indicativa: não substitui a apuração oficial do PRODIST, que usa outro método de medição, e o relatório diz isso.
+  - **Distorção harmônica:** diz que ficou estável quando o maior e o menor dia diferem em até 20% da média dos dias, em cada grandeza medida; senão, informa de quanto a quanto foi. Com menos de dois dias, não há frase.
+  - **Ausências:** grandeza não medida aparece como "-" (RN34), e a seção sem nenhum dado é omitida.
 
 ## 2.4 Funcionamento
 
