@@ -4,7 +4,7 @@ import { fulfillJson, fulfillPaginated } from "./support/api"
 import { mockAppShellBackground, setupAuth } from "./support/appShell"
 import { mockPropertyTree } from "./support/propertyTree"
 import { hideDevTools } from "./support/devtools"
-import { mockSseStream, sseEvent } from "./support/sse"
+import { mockHeldSseReading, mockSseStream, sseEvent } from "./support/sse"
 import { ALERT_1, DIST_CEMIG, METER_1, PROP_1 } from "./support/fixtures"
 
 /**
@@ -29,7 +29,7 @@ import { ALERT_1, DIST_CEMIG, METER_1, PROP_1 } from "./support/fixtures"
  * simulada com `page.clock`, nunca com espera real.
  *
  * `sseEvent`/`mockSseStream` vêm de `./support/sse` — ver ali o porquê da
- * janela de graça contra o duplo-mount do `React.StrictMode`.
+ * contagem de requisições contra o duplo-mount do `React.StrictMode`.
  */
 
 const CLOCK_TIME = "2026-07-17T12:00:00.000Z"
@@ -90,17 +90,15 @@ test.describe("SSE — RealtimeContext (reading, alert-firing, notification)", (
         await page.clock.install({ time: new Date(CLOCK_TIME) })
         await setupAuthAndProperty(page)
 
-        const streamBody =
-            sseEvent("connected", { meterCount: 1 }) +
-            sseEvent("reading", {
-                meterId: PROPERTY_METER.id,
-                voltage: 220,
-                current: 5,
-                powerW: 950,
-                powerFactor: 0.95,
-                receivedAt: CLOCK_TIME,
-            })
-        await mockSseStream(page, streamBody)
+        const deliverReading = await mockHeldSseReading(page, {
+            meterId: PROPERTY_METER.id,
+            voltage: 220,
+            current: 5,
+            powerW: 950,
+            powerFactor: 0.95,
+        })
+        // Simula uma carga mais lenta que o limiar de leitura obsoleta.
+        await page.clock.fastForward(11_000)
 
         await page.goto("/propriedades/prop-1")
         await hideDevTools(page)
@@ -111,6 +109,7 @@ test.describe("SSE — RealtimeContext (reading, alert-firing, notification)", (
         const section = page.getByTestId("meter-section")
         const card = page.getByTestId("meter-connection-card")
         await expect(card).toBeVisible()
+        deliverReading()
         await expect(card.getByText(/^conectado$/i)).toBeVisible()
         await expect(section.getByText("220,00V")).toBeVisible()
         await expect(section.getByText("5,00A")).toBeVisible()
