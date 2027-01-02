@@ -225,7 +225,8 @@ export function needsDnsValidation(host: string, allowlistRaw: string | undefine
  * @param options - `requireInternal` recusa endereço fora da allowlist, para
  * a conexão que não pode sair para a rede pública.
  * @param options.requireInternal - Recusa endereço fora da allowlist.
- * @param options.refusal - Mensagem de recusa dessa exigência.
+ * @param options.refusal - Conferência extra sobre o destino já aprovado; quando
+ *   devolve um texto, a conexão é recusada com ele.
  * @returns Os endereços validados, na ordem da resolução.
  * @throws {Error} Destino proibido ou que não resolve.
  */

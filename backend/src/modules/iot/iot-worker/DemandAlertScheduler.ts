@@ -53,7 +53,10 @@ const POST_LABELS: Record<TariffPost, string> = {
     INTERMEDIATE: "intermediário",
 }
 
-/** Confere a cada janela de demanda quem ultrapassou a demanda contratada e avisa o dono. */
+/**
+ * Confere a cada minuto os alertas de demanda e avisa o dono quando a demanda medida
+ * atinge o percentual configurado da contratada, uma vez por ciclo mensal.
+ */
 export class DemandAlertScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null

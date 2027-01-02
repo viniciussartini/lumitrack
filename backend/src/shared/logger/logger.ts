@@ -7,8 +7,8 @@ import { env } from "@/config/env.js"
 // vitest.config.ts) dentro da lógica que decide o comportamento do logger.
 
 /**
- * Em testes, silenciamos por padrão (ruído de centenas de testes) a menos que alguém
- * esteja depurando algo e tenha setado LOG_LEVEL explicitamente.
+ * Em testes o nível é sempre `silent`, qualquer que seja o `LOG_LEVEL`: o ruído de
+ * centenas de testes esconderia as falhas.
  *
  * @param nodeEnv - Ambiente de execução.
  * @param logLevel - Nível configurado.

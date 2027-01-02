@@ -145,10 +145,10 @@ function mostRecentValue(records: AdicionalRecord[], nomBandeira: string): numbe
  */
 export class AneelTariffFlagSource implements ITariffFlagSource {
     /**
-     * Consulta a bandeira vigente e o adicional dela nos dados abertos da ANEEL,
-     * validando o que a fonte devolve.
+     * Consulta nos dados abertos da ANEEL a bandeira vigente e o adicional de cada
+     * bandeira, validando o que a fonte devolve.
      *
-     * @returns A bandeira e o valor por 100 kWh.
+     * @returns A bandeira vigente e o valor por 100 kWh das quatro.
      * @throws {TariffFlagSourceError} Quando a fonte falha ou responde em formato
      *   inesperado.
      */

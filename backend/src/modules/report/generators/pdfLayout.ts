@@ -62,8 +62,7 @@ export function drawHeader(doc: PDFKit.PDFDocument, data: ReportBase): void {
 }
 
 /**
- * Escreve a identificação do relatório: propriedade, distribuidora, enquadramento e
- * período.
+ * Escreve os dados da propriedade: nome, distribuidora e enquadramento.
  *
  * @param doc - Documento em montagem.
  * @param data - Cabeçalho do relatório.

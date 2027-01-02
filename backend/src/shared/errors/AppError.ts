@@ -1,6 +1,6 @@
 /**
- * Base dos erros da aplicação. O `errorHandler` responde com o `statusCode` e a mensagem
- * de um erro operacional, e trata o resto como falha inesperada.
+ * Base dos erros da aplicação. O `errorHandler` responde a qualquer `AppError` com o
+ * `statusCode` e a `message` dela, então a mensagem não pode levar detalhe interno.
  */
 export class AppError extends Error {
     public readonly statusCode: number
@@ -9,7 +9,8 @@ export class AppError extends Error {
     /**
      * @param message - Mensagem enviada ao cliente.
      * @param statusCode - Status HTTP da resposta.
-     * @param isOperational - `true` para falha prevista, cuja mensagem pode ser exposta.
+     * @param isOperational - `true` para falha prevista. Não altera a resposta: a mensagem
+     *   vai ao cliente nos dois casos.
      */
     constructor(message: string, statusCode = 500, isOperational = true) {
         super(message)

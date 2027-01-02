@@ -60,8 +60,8 @@ function assertCsrf(req: Request, sessionId: string): void {
 
 /**
  * Cria o middleware que exige sessão válida, pelo header `Authorization` ou pelo cookie
- * (este com CSRF nas escritas), e preenche `req.user` com o que está no banco, não com o
- * que o token declara.
+ * (este com CSRF nas escritas), e preenche `req.user`. `role` e a sessão vêm do banco;
+ * id, e-mail e tipo de conta vêm do token, e `isDemo` é derivado desse e-mail.
  *
  * @param prisma - Client do banco.
  * @returns O middleware das rotas protegidas.
