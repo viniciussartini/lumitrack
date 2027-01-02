@@ -38,7 +38,7 @@ test("acusa o comentário e a linha nos arquivos fora do alcance do lint", () =>
         ["scripts/x.mjs", "const a = 1\n// ver #315\n"],
         ["lint-staged.config.js", "const a = 1\n/* Fase 2 */\n"],
         ["frontend/src/styles/x.css", "a {}\n/* Fase 2 */\n"],
-        ["backend/prisma/schema.prisma", "model A {\n  /// RN34\n}\n"],
+        ["backend/prisma/schema.prisma", "model A {\n\t/// RN34\n}\n"],
         ["backend/.env.example", "A=1\n# ver #315\n"],
         ["docker-compose.yml", "services:\n# Fase 2\n"],
     ]) {
