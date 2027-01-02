@@ -13,7 +13,16 @@ const ThemedToaster = () => {
     // usuário, o sino e o menu ⋯ das páginas. Com a pilha de toasts expandida
     // (ponteiro sobre ela) os toasts cobriam o menu, e o sonner só os descarta
     // quando o ponteiro sai de cima deles.
-    return <Toaster position="bottom-right" richColors closeButton theme={resolvedTheme} />
+    return (
+        <Toaster
+            position="bottom-right"
+            richColors
+            closeButton
+            theme={resolvedTheme}
+            containerAriaLabel="Notificações"
+            toastOptions={{ closeButtonAriaLabel: "Fechar" }}
+        />
+    )
 }
 
 const App = () => {

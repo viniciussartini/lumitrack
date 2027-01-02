@@ -92,7 +92,7 @@ describe("ResetPasswordPage — com token", () => {
 
     it("exibe a mensagem de erro quando o token é inválido ou expirado", async () => {
         vi.mocked(authService.resetPassword).mockRejectedValue(
-            new Error("Token de redefinição inválido ou expirado"),
+            new Error("O link de redefinição é inválido ou expirou."),
         )
 
         const user = userEvent.setup()
@@ -103,7 +103,7 @@ describe("ResetPasswordPage — com token", () => {
         await user.click(screen.getByRole("button", { name: /redefinir senha/i }))
 
         expect(
-            await screen.findByText(/token de redefinição inválido ou expirado/i),
+            await screen.findByText("O link de redefinição é inválido ou expirou."),
         ).toBeInTheDocument()
     })
 })

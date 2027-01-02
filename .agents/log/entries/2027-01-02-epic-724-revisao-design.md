@@ -33,3 +33,12 @@
 - **Arquivos principais:** `frontend/src/lib/format.ts`, `frontend/src/types/tariff-flag.types.ts`, `frontend/src/components/dashboard/DashboardKpiRow.tsx`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-02] feat: mensagens de erro e leitor de tela em português
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** login recusado, erro do servidor e link de redefinição ou de confirmação inválido usam as frases da cópia. Falha sem mensagem do backend (proxy, rede) deixa de mostrar o texto em inglês do cliente HTTP. A área de avisos se chama "Notificações", o botão de fechar é "Fechar" e a página declara `lang="pt-BR"`, para o leitor de tela pronunciar em português.
+- **Arquivos principais:** `frontend/src/services/api.ts`, `frontend/src/App.tsx`, `frontend/index.html`, `backend/src/modules/auth/`, `backend/src/shared/middlewares/errorHandler.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** validação do servidor sem mensagem própria ainda responde em inglês; só é alcançável fora da interface.

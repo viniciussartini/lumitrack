@@ -105,7 +105,7 @@ describe("AuthProvider — login", () => {
 
     it("propaga erro com mensagem amigável quando credenciais falham", async () => {
         vi.mocked(authService.getCurrentUser).mockResolvedValue(null)
-        vi.mocked(authService.login).mockRejectedValue(new Error("Credenciais inválidas"))
+        vi.mocked(authService.login).mockRejectedValue(new Error("E-mail ou senha inválidos"))
 
         const { result } = renderHook(() => useAuth(), { wrapper })
         await waitFor(() => expect(result.current.isLoading).toBe(false))
@@ -114,7 +114,7 @@ describe("AuthProvider — login", () => {
             act(async () => {
                 await result.current.login({ email: "x@x.com", password: "errada" })
             }),
-        ).rejects.toThrow("Credenciais inválidas")
+        ).rejects.toThrow("E-mail ou senha inválidos")
 
         expect(result.current.isAuthenticated).toBe(false)
     })

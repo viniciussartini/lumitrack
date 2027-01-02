@@ -145,7 +145,7 @@ export class AuthService {
         const isValidPassword = await bcrypt.compare(password, user?.password ?? ABSENT_USER_HASH)
 
         if (!user || !isValidPassword) {
-            throw new UnauthorizedError("Credenciais inválidas")
+            throw new UnauthorizedError("E-mail ou senha inválidos")
         }
 
         if (user.mfaEnabled) {
@@ -427,15 +427,15 @@ export class AuthService {
         const reset = await this.authRepository.findPasswordReset(hashToken(token))
 
         if (!reset) {
-            throw new BadRequestError("Token de redefinição inválido ou expirado")
+            throw new BadRequestError("O link de redefinição é inválido ou expirou.")
         }
 
         if (reset.usedAt !== null) {
-            throw new BadRequestError("Token de redefinição inválido ou expirado")
+            throw new BadRequestError("O link de redefinição é inválido ou expirou.")
         }
 
         if (reset.expiresAt < new Date()) {
-            throw new BadRequestError("Token de redefinição inválido ou expirado")
+            throw new BadRequestError("O link de redefinição é inválido ou expirou.")
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_ROUNDS)
@@ -451,7 +451,7 @@ export class AuthService {
         })
         // Outra mudança de credencial invalidou o pedido depois da conferência.
         if (!changed) {
-            throw new BadRequestError("Token de redefinição inválido ou expirado")
+            throw new BadRequestError("O link de redefinição é inválido ou expirou.")
         }
     }
 
@@ -775,7 +775,7 @@ function loginProof(user: { email: string; password: string }): LoginProof {
 // Quem perdeu a corrida recebe a mesma recusa de quem chegou depois dela.
 function emissionRefusedError(proof: SessionProof): UnauthorizedError {
     return new UnauthorizedError(
-        proof.kind === "login" ? "Credenciais inválidas" : "Refresh token inválido",
+        proof.kind === "login" ? "E-mail ou senha inválidos" : "Refresh token inválido",
     )
 }
 

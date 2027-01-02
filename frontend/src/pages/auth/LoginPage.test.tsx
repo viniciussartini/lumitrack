@@ -171,7 +171,7 @@ describe("LoginPage — submit", () => {
     })
 
     it("exibe a mensagem de erro do servidor quando login falha", async () => {
-        vi.mocked(authService.login).mockRejectedValue(new Error("Credenciais inválidas"))
+        vi.mocked(authService.login).mockRejectedValue(new Error("E-mail ou senha inválidos"))
 
         const user = userEvent.setup()
         renderWithProviders(<LoginPage />)
@@ -180,7 +180,7 @@ describe("LoginPage — submit", () => {
         await user.type(screen.getByLabelText(/^senha$/i), "errada")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
-        expect(await screen.findByText(/credenciais inválidas/i)).toBeInTheDocument()
+        expect(await screen.findByText("E-mail ou senha inválidos")).toBeInTheDocument()
     })
 })
 
@@ -226,14 +226,14 @@ describe("LoginPage — login de demonstração (VITE_DEMO_MODE)", () => {
 
     it("exibe a mesma mensagem de erro do login normal quando o demo falha", async () => {
         vi.stubEnv("VITE_DEMO_MODE", "true")
-        vi.mocked(authService.demoLogin).mockRejectedValue(new Error("Credenciais inválidas"))
+        vi.mocked(authService.demoLogin).mockRejectedValue(new Error("E-mail ou senha inválidos"))
 
         const user = userEvent.setup()
         renderWithProviders(<LoginPage />)
 
         await user.click(await screen.findByRole("button", { name: /ver demo comercial/i }))
 
-        expect(await screen.findByText(/credenciais inválidas/i)).toBeInTheDocument()
+        expect(await screen.findByText("E-mail ou senha inválidos")).toBeInTheDocument()
     })
 })
 
