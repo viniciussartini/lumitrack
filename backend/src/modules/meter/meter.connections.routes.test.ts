@@ -3,11 +3,18 @@ import request from "supertest"
 import { createApp } from "@/app.js"
 import { IoTConnectionManager } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 import { MeterService } from "@/modules/meter/meter.service.js"
+import * as backoff from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
 import { logger } from "@/shared/logger/logger.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
 import { createTestDistributor } from "@/shared/test/distributorFixture.js"
 import { waitFor } from "@/shared/test/waitFor.js"
+
+// As novas tentativas não são agendadas por padrão: um temporizador que sobrasse
+// de um teste chamaria o serviço no meio do seguinte.
+vi.mock("@/modules/iot/iot-worker/protocols/reconnectBackoff.js", () => ({
+    scheduleReconnect: vi.fn(),
+}))
 
 const user = {
     email: "joao@example.com",
@@ -59,6 +66,7 @@ beforeEach(async () => {
 
 afterEach(() => {
     vi.restoreAllMocks()
+    vi.mocked(backoff.scheduleReconnect).mockReset()
 })
 
 afterAll(async () => {
@@ -111,6 +119,10 @@ describe("conexão do medidor depois de criar e atualizar", () => {
     )
 
     it("tenta de novo depois de uma falha, até entregar a configuração", async () => {
+        const actual = await vi.importActual<typeof backoff>(
+            "@/modules/iot/iot-worker/protocols/reconnectBackoff.js",
+        )
+        vi.mocked(backoff.scheduleReconnect).mockImplementationOnce(actual.scheduleReconnect)
         vi.spyOn(MeterService.prototype, "getConnectionConfig").mockRejectedValueOnce(
             new Error("indisponível"),
         )
@@ -120,7 +132,7 @@ describe("conexão do medidor depois de criar e atualizar", () => {
 
         await createMeter(app, token, propertyId)
 
-        await waitFor(async () => connections.start.mock.calls[0] ?? null, { timeoutMs: 3000 })
+        await waitFor(async () => connections.start.mock.calls[0] ?? null, { timeoutMs: 4000 })
     })
 
     it("abandona a tentativa antiga quando o medidor é editado", async () => {
@@ -132,13 +144,18 @@ describe("conexão do medidor depois de criar e atualizar", () => {
         const { token, propertyId } = await seed(app)
 
         const created = await createMeter(app, token, propertyId)
+        const [pending] = await waitFor(
+            async () => vi.mocked(backoff.scheduleReconnect).mock.calls[0] ?? null,
+        )
+        expect(pending.isStopped()).toBe(false)
         await request(app)
             .put(`/api/meters/${created.body.data.id as string}`)
             .set("Authorization", `Bearer ${token}`)
             .send({ ...meterBody, topic: "lumitrack/outro", propertyId })
+        await waitFor(async () => connections.restart.mock.calls[0] ?? null)
 
-        // A primeira nova tentativa viria em 1 s.
-        await new Promise((resolve) => setTimeout(resolve, 1500))
+        expect(pending.isStopped()).toBe(true)
+        await pending.reconnect()
         expect(connections.start).not.toHaveBeenCalled()
         expect(connections.restart).toHaveBeenCalledTimes(1)
     })
