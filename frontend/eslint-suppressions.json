@@ -74,6 +74,11 @@
       "count": 2
     }
   },
+  "src/components/ui/ConfirmDialog.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
   "src/components/ui/FormDialog.tsx": {
     "local/no-arbitrary-value": {
       "count": 2

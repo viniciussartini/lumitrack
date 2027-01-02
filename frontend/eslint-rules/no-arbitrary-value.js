@@ -3,7 +3,12 @@
 // eslint-suppressions.json não deixar passar um valor novo numa string que já
 // tinha outro.
 
-const ARBITRARY_VALUE = /\[(?:-?\d*\.?\d+(?:px|rem|em|%|ch|vh|vw)?|clamp\([^\]]*\))\]/g
+// Número com ou sem unidade, vários deles separados por `_`, ou função de cálculo.
+const LENGTH = String.raw`-?\d*\.?\d+(?:px|rem|em|%|ch|[sdl]?vh|[sdl]?vw)?`
+const ARBITRARY_VALUE = new RegExp(
+    String.raw`\[(?:length:)?(?:${LENGTH}(?:_${LENGTH})*|(?:clamp|calc|min|max)\([^\]]*\))\]`,
+    "g",
+)
 
 export default {
     rules: {

@@ -13,8 +13,13 @@ import { extendTailwindMerge } from "tailwind-merge"
  * possível nome de cor customizado, e descarta a classe de cor anterior
  * por achar que as duas definem a mesma propriedade (`cn("text-white",
  * "text-19")` virava só `"text-19"`, cor perdida).
+ *
+ * O conflito padrão de tamanho de fonte com entrelinha fica desligado: no
+ * Tailwind v4 a classe `leading-*` vale em qualquer ordem, e descartá-la por vir
+ * antes do `text-*`, que é como o Prettier ordena, perderia a entrelinha.
  */
 const twMerge = extendTailwindMerge({
+    override: { conflictingClassGroups: { "font-size": [] } },
     extend: {
         theme: {
             text: [(value: string) => /^\d+(-\d+)?$/.test(value)],

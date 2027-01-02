@@ -34,4 +34,11 @@ describe("cn — escalas próprias do Industry", () => {
         expect(cn(first, second)).toBe(second)
         expect(cn(second, first)).toBe(first)
     })
+
+    it.each(["text-2xl", "text-19", "text-[clamp(20px,2vw,28px)]"])(
+        "o tamanho de fonte %s não descarta a entrelinha que vem antes",
+        (size) => {
+            expect(cn("leading-1-05", size)).toBe(`leading-1-05 ${size}`)
+        },
+    )
 })

@@ -40,6 +40,13 @@ describe("configuração do ESLint — valor arbitrário do Tailwind", () => {
         "lg:max-h-[70vh]",
         "w-[50vw]",
         "gap-[clamp(14px,1.6vw,20px)]",
+        "p-[10px_12px]",
+        "h-[100dvh]",
+        "max-h-[90svh]",
+        "w-[calc(100%-2rem)]",
+        "w-[min(92vw,420px)]",
+        "h-[max(50vh,300px)]",
+        "text-[length:13px]",
     ])(
         "reprova %s",
         async (className) => {
