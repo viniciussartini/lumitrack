@@ -20,9 +20,9 @@ describe("formatBrl", () => {
         expect(formatBrl(0)).toMatch(/^R\$\s?0,00$/)
     })
 
-    it("retorna travessão para null/undefined", () => {
-        expect(formatBrl(null)).toBe("—")
-        expect(formatBrl(undefined)).toBe("—")
+    it("retorna hífen para null/undefined", () => {
+        expect(formatBrl(null)).toBe("-")
+        expect(formatBrl(undefined)).toBe("-")
     })
 
     it("formata valores pequenos com 2 casas decimais", () => {
@@ -39,9 +39,9 @@ describe("formatPercent", () => {
         expect(formatPercent(0.125)).toBe("12,5%")
     })
 
-    it("retorna travessão para null/undefined", () => {
-        expect(formatPercent(null)).toBe("—")
-        expect(formatPercent(undefined)).toBe("—")
+    it("retorna hífen para null/undefined", () => {
+        expect(formatPercent(null)).toBe("-")
+        expect(formatPercent(undefined)).toBe("-")
     })
 
     it("formata zero", () => {

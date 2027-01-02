@@ -73,7 +73,7 @@ const EnergyTermsFields = ({ register, errors }: AclFieldsProps) => (
  */
 export const AclContractFields = ({ register, errors }: AclFieldsProps) => (
     <div className="flex flex-col gap-4">
-        <ConditionalBlockTitle>Contrato de energia — Mercado Livre</ConditionalBlockTitle>
+        <ConditionalBlockTitle>Contrato de energia no Mercado Livre</ConditionalBlockTitle>
         <SupplierFields register={register} errors={errors} />
         <EnergyTermsFields register={register} errors={errors} />
     </div>

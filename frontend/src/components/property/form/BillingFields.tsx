@@ -54,15 +54,15 @@ const clearFieldsOutsideGroup = (group: string, setValue: PropertyFieldsProps["s
 const TariffGroupSelect = ({ register, errors, setValue, initialData }: SelectProps) => (
     <Select
         label="Grupo tarifário"
-        helperText="Alta tensão (Grupo A) cobra por demanda contratada além do consumo."
+        helperText="No Grupo A (alta tensão), a conta inclui a demanda contratada, além do consumo."
         error={errors.tariffGroup?.message}
         {...register("tariffGroup", {
             onChange: (e) => clearFieldsOutsideGroup(e.target.value, setValue),
         })}
         defaultValue={initialData?.tariffGroup ?? "GROUP_B"}
     >
-        <option value="GROUP_B">Grupo B — baixa tensão</option>
-        <option value="GROUP_A">Grupo A — alta tensão</option>
+        <option value="GROUP_B">Grupo B (baixa tensão)</option>
+        <option value="GROUP_A">Grupo A (alta tensão)</option>
     </Select>
 )
 
@@ -92,7 +92,7 @@ export const BillingFields = (props: BillingFieldsProps) => {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Select
                     label="Sistema elétrico"
-                    helperText="Define o piso de disponibilidade (30/50/100 kWh) na tarifação."
+                    helperText="Define o consumo mínimo cobrado na conta: 30, 50 ou 100 kWh."
                     error={errors.electricalSystem?.message}
                     {...register("electricalSystem")}
                     defaultValue={initialData?.electricalSystem ?? "MONOPHASIC"}
@@ -118,11 +118,11 @@ export const BillingFields = (props: BillingFieldsProps) => {
             {props.isAcl && <AclContractFields register={register} errors={errors} />}
 
             <Input
-                label="Contribuição de iluminação pública — CIP (R$)"
+                label="Contribuição de iluminação pública, CIP (R$)"
                 type="number"
                 step="0.01"
                 placeholder="0,00"
-                helperText="Opcional — nem todo município cobra."
+                helperText="Opcional. Nem todo município cobra."
                 error={errors.publicLightingFeeBrl?.message}
                 {...register("publicLightingFeeBrl")}
             />

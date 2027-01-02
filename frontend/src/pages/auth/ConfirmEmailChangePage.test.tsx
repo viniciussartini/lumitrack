@@ -73,13 +73,13 @@ describe("ConfirmEmailChangePage — com token", () => {
 
     it("mostra a mensagem de erro quando o token é inválido/expirado/já usado", async () => {
         vi.mocked(authService.confirmEmailChange).mockRejectedValue(
-            new Error("Token de confirmação inválido ou expirado"),
+            new Error("O link de confirmação é inválido ou expirou."),
         )
 
         renderWithToken()
 
         expect(
-            await screen.findByText(/token de confirmação inválido ou expirado/i),
+            await screen.findByText("O link de confirmação é inválido ou expirou."),
         ).toBeInTheDocument()
         expect(screen.getByRole("link", { name: /voltar para o perfil/i })).toHaveAttribute(
             "href",

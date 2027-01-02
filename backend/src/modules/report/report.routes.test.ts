@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest"
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
+import PDFDocument from "pdfkit"
 import request from "supertest"
 import { createApp } from "@/app.js"
+import { GoalRepository } from "@/modules/goal/goal.repository.js"
 import {
     MAX_DEMO_MANUAL_REPORTS,
     MAX_MANUAL_REPORTS_PER_USER,
@@ -170,6 +172,33 @@ describe("POST /api/reports", () => {
         expect(response.body.data.content).toBeUndefined()
     })
 
+    it("o mensal em PDF compara o consumo com a meta da propriedade", async () => {
+        const { token, propertyId } = await setupProperty()
+        const owner = await prismaHttpTest.property.findUniqueOrThrow({ where: { id: propertyId } })
+        await prismaHttpTest.goal.create({
+            data: {
+                userId: owner.userId,
+                propertyId,
+                year: 2026,
+                referenceYear: 2025,
+                monthlyTargets: Array.from({ length: 12 }, () => 40),
+                alertPercent: 80,
+            },
+        })
+        const write = vi.spyOn(PDFDocument.prototype, "text")
+
+        await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "PDF"))
+
+        const texts = write.mock.calls.map((call) => String(call[0]))
+        write.mockRestore()
+        expect(texts).toContain("75,0% da meta")
+        expect(texts).toContain("30 de 40 kWh")
+        expect(texts).toContain("Todos os meses de junho a julho ficaram abaixo da meta.")
+    })
+
     it("grava o relatório imutável e o oferece para download", async () => {
         const { token, propertyId } = await setupProperty()
         const created = await request(app)
@@ -219,6 +248,26 @@ describe("POST /api/reports", () => {
         expect(text).toContain("Sala;12;40")
         expect(text).toContain("Garagem;-;-")
         expect(text.indexOf("Sala;12")).toBeLessThan(text.indexOf("Garagem;-"))
+    })
+
+    it("o mensal em CSV não busca a meta, que só o PDF desenha", async () => {
+        const { token, propertyId } = await setupProperty()
+        const goals = vi.spyOn(GoalRepository.prototype, "findAllByProperty")
+
+        await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "CSV"))
+            .expect(201)
+        expect(goals).not.toHaveBeenCalled()
+
+        await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "PDF"))
+            .expect(201)
+        expect(goals).toHaveBeenCalled()
+        goals.mockRestore()
     })
 
     it("o relatório de consumo cobre um período livre e não traz o bloco mensal", async () => {

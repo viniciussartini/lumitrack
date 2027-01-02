@@ -37,6 +37,8 @@
         "effect": "^3.22.6"
     },
     "dependencies": {
+        "@expo-google-fonts/barlow": "^0.4.1",
+        "@expo-google-fonts/barlow-condensed": "^0.4.1",
         "@prisma/adapter-pg": "^7.4.1",
         "@prisma/client": "^7.4.1",
         "bcryptjs": "^3.0.3",

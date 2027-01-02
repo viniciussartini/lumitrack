@@ -878,10 +878,8 @@ test.describe("Painel — faixa de horário de ponta", () => {
         await hideDevTools(page)
 
         const band = page.getByTestId("goal-section").getByTestId("peak-hours-band")
-        await expect(band).toContainText(
-            "Seg a sex, 18h–21h · excluídos sábados, domingos e feriados",
-        )
-        await expect(band).toContainText("Consumo na ponta responde por 31% do acumulado do mês")
+        await expect(band).toContainText("Segunda a sexta, das 18h às 21h, exceto feriados")
+        await expect(band).toContainText("O consumo na ponta é 31% do acumulado do mês")
     })
 
     test("sem consumo no mês a participação é '-', nunca 0%", async ({ page }) => {

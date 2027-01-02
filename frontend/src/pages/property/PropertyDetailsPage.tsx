@@ -162,7 +162,7 @@ const PropertyConsumptionTabPanel = ({
                     lastKnownPowerW !== undefined ? (
                         formatPowerKw(lastKnownPowerW)
                     ) : (
-                        <span className="text-muted">—</span>
+                        <span className="text-muted">-</span>
                     )
                 }
                 isLive

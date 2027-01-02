@@ -141,8 +141,8 @@ const AclComparisonContent = ({ propertyId, propertyName }: AclComparisonContent
                         Comparação ACR × ACL
                     </h1>
                     <p className="text-muted mt-2 max-w-[60ch] text-sm">
-                        {propertyName} — custo real recalculado nos dois cenários (cativo e Mercado
-                        Livre) para o mesmo consumo medido.
+                        {propertyName}: custo real do mesmo consumo medido, recalculado no mercado
+                        cativo e no Mercado Livre.
                     </p>
                 </div>
                 <PeriodPicker range={range} onChange={setRange} />
@@ -278,13 +278,13 @@ const VerdictCard = ({ comparison }: VerdictCardProps) => (
 const ComparisonCaveats = () => (
     <ul className="text-muted flex list-none flex-col gap-1 text-xs">
         <li>
-            · A bandeira tarifária aplicada ao cenário cativo (ACR) é a vigente hoje, para todos os
-            meses do período — não há reconstituição do histórico de bandeira mês a mês.
+            · O cenário cativo (ACR) usa a bandeira tarifária vigente hoje em todos os meses do
+            período, sem reconstituir a bandeira que valia em cada mês.
         </li>
         <li>
-            · O volume contratado do contrato ACL não entra no cálculo: o custo do Mercado Livre usa
-            o consumo medido × a TE contratada, sem o mecanismo de take-or-pay real do mercado
-            (diferença entre consumo e volume contratado liquidada ao PLD).
+            · O custo do Mercado Livre é o consumo medido × a TE contratada. O volume contratado no
+            ACL não entra no cálculo, nem o take-or-pay do mercado (a diferença entre o consumo e o
+            volume contratado, liquidada ao PLD).
         </li>
     </ul>
 )
@@ -372,7 +372,7 @@ const PldContextTable = ({ pldContext }: PldContextTableProps) => (
                 PLD do período <Tag variant="outline">Contexto informativo</Tag>
             </h2>
             <p className="text-muted text-12-5 mt-1">
-                Preço de Liquidação das Diferenças do submercado do contrato — não entra no cálculo
+                Preço de Liquidação das Diferenças do submercado do contrato. Não entra no cálculo
                 do custo acima.
             </p>
         </div>

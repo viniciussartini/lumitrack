@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2027-01-02 · Próximo: o épico C da Fase 31, depois o B
+> Última atualização: 2027-01-02 · Próximo: o épico B da Fase 31
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -2890,8 +2890,9 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 ### Épico C — Textos, e-mails e relatório PDF
 
 - **Priority:** P2 · **Size:** XL
-- **Branch:** `epic/N-revisao-design`, a partir de `staging`.
+- **Branch:** `epic/724-revisao-design`, a partir de `staging`.
 - **Executa:** depois das Fases 34, 35 e 36, antes do épico B.
+- **Situação:** implementado na branch em 2027-01-02 (épico #724, itens 13 a 17 nas sub-issues #725 a #729). Aguarda o merge na `staging` e a promoção à `main`.
 
 ### 13. Textos, mensagens de erro e landing
 
@@ -4514,3 +4515,18 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 **Milestones:** nada a fechar. Com o #713 fechado, a `Endurecimento pós-Fase 30` fica só com o #576, a decidir na promoção.
 
 **Próximo:** épico C da Fase 31 (itens 13 a 17). A conferência da cópia nova contra o que mudou desde 2026-12-28 achou a regra de senha, registrada no item 13. As demais telas não foram comparadas.
+
+### Replanejamento de 2027-01-02 (épico C da Fase 31 implementado)
+
+**O que mudou:**
+
+- O épico C virou o #724, com as sub-issues #725 a #729 (itens 13 a 17), implementadas na branch `epic/724-revisao-design`. O código ainda depende do merge na `staging` e da promoção para chegar à `main`.
+- **#725:** textos do app e da landing na cópia nova e mensagens de erro em português. A Política de Privacidade vai para a 1.8, os Termos para a 1.1 e a versão do consentimento para 1.8. As telas de senha seguem a RN53, e não os 8 caracteres da cópia.
+- **#726:** os quatro e-mails usam um modelo comum, com o logo anexado à mensagem. Falta vê-los num cliente de e-mail real.
+- **#727 a #729:** os relatórios em PDF têm capa, cabeçalho e rodapé comuns, indicadores e gráficos. As regras das frases de resumo entraram no `02` como RN54, RN55 e RN56. O CSV não mudou.
+- **Faixa de tensão (RN56):** os limites foram conferidos no Anexo 8.A da REN ANEEL 956/2021, numa cópia hospedada por terceiro. Revisões posteriores do Módulo 8 não foram verificadas.
+- **Fica de fora:** o PDF da exportação de dados pessoais mantém a identidade antiga, e a validação do servidor sem mensagem própria ainda responde em inglês, o que só se alcança fora da interface. A citação da REN ANEEL 1.000/2021, art. 301, na nota do relatório de demanda veio do desenho e não foi conferida.
+
+**Para a promoção:** o épico C não traz migração nem variável nova. Conferir na `staging` os PDFs de cada tipo com dados de demonstração, um e-mail recebido de fato quando houver provedor, e um cadastro novo gravando o consentimento na versão 1.8. Continuam valendo as conferências do replanejamento anterior.
+
+**Próximo:** épico B da Fase 31 (itens 8 a 12).

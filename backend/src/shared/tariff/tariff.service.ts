@@ -161,7 +161,7 @@ export type GroupATariffResult = {
 // Ultrapassagem de demanda: acima de 5% de tolerância sobre a demanda
 // contratada, o excedente é cobrado ao triplo da tarifa de demanda — mesma
 // tarifa usada na parcela contratada, não uma tarifa própria de penalidade.
-const DEMAND_OVERAGE_TOLERANCE = 1.05
+export const DEMAND_OVERAGE_TOLERANCE = 1.05
 const DEMAND_OVERAGE_MULTIPLIER = 3
 
 // Fator de potência de referência (mínimo regulatório antes de gerar

@@ -110,7 +110,7 @@ describe("ReportsPage", () => {
         vi.mocked(propertyService.getTree).mockResolvedValue({ total: 0, items: [] })
         renderPage()
 
-        expect(await screen.findByText("Nada para reportar ainda")).toBeInTheDocument()
+        expect(await screen.findByText("Nenhum relatório ainda")).toBeInTheDocument()
         expect(screen.getByRole("link", { name: "Ir para o cadastro" })).toHaveAttribute(
             "href",
             "/configuracoes/cadastro",

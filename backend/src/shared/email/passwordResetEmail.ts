@@ -1,4 +1,5 @@
 import { env } from "@/config/env.js"
+import { renderEmail } from "@/shared/email/layout.js"
 import { transporter } from "@/shared/email/transport.js"
 import type { SendPasswordResetEmailFn } from "@/modules/auth/auth.service.js"
 
@@ -19,33 +20,23 @@ export const sendPasswordResetEmail: SendPasswordResetEmailFn = async (
     await transporter.sendMail({
         from: env.SMTP_FROM,
         to: email,
-        subject: "Redefinição de senha — LumiTrack",
-        // Versão texto puro para clientes que não renderizam HTML
-        text: `Você solicitou a redefinição de senha do LumiTrack.\n\nAcesse o link abaixo para criar uma nova senha (válido por 1 hora):\n\n${resetLink}\n\nSe você não solicitou isso, ignore este e-mail.`,
-        // Versão HTML para clientes modernos
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #1a1a1a;">Redefinição de senha</h2>
-                <p>Você solicitou a redefinição de senha da sua conta no <strong>LumiTrack</strong>.</p>
-                <p>Clique no botão abaixo para criar uma nova senha. O link é válido por <strong>1 hora</strong>.</p>
-                <p style="margin: 32px 0;">
-                    <a
-                        href="${resetLink}"
-                        style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;"
-                    >
-                        Redefinir senha
-                    </a>
-                </p>
-                <p style="color: #6b7280; font-size: 14px;">
-                    Se o botão não funcionar, copie e cole este link no seu navegador:<br />
-                    <a href="${resetLink}" style="color: #2563eb;">${resetLink}</a>
-                </p>
-                <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
-                <p style="color: #9ca3af; font-size: 12px;">
-                    Se você não solicitou a redefinição de senha, ignore este e-mail.
-                    Sua senha permanece a mesma.
-                </p>
-            </div>
-        `,
+        subject: "Redefinição de senha no LumiTrack",
+        ...renderEmail({
+            title: "Redefinição de senha",
+            paragraphs: [
+                [
+                    "Você solicitou a redefinição de senha da sua conta no ",
+                    { strong: "LumiTrack" },
+                    ".",
+                ],
+                [
+                    "Clique no botão abaixo para criar uma nova senha. O link é válido por ",
+                    { strong: "1 hora" },
+                    ".",
+                ],
+            ],
+            action: { label: "Redefinir senha", url: resetLink, tone: "primary", showUrl: true },
+            note: "Se você não solicitou a redefinição de senha, ignore este e-mail. Sua senha permanece a mesma.",
+        }),
     })
 }

@@ -93,15 +93,15 @@ export class EmailChangeService {
         const change = await this.authRepository.findEmailChange(hashToken(token))
 
         if (!change) {
-            throw new BadRequestError("Token de confirmação inválido ou expirado")
+            throw new BadRequestError("O link de confirmação é inválido ou expirou.")
         }
 
         if (change.usedAt !== null) {
-            throw new BadRequestError("Token de confirmação inválido ou expirado")
+            throw new BadRequestError("O link de confirmação é inválido ou expirou.")
         }
 
         if (change.expiresAt < new Date()) {
-            throw new BadRequestError("Token de confirmação inválido ou expirado")
+            throw new BadRequestError("O link de confirmação é inválido ou expirou.")
         }
 
         // Checagem otimista (mesmo padrão de UserService.updateUser — sem
@@ -120,7 +120,7 @@ export class EmailChangeService {
         })
         // Outra mudança de credencial invalidou o pedido depois da conferência.
         if (!changed) {
-            throw new BadRequestError("Token de confirmação inválido ou expirado")
+            throw new BadRequestError("O link de confirmação é inválido ou expirou.")
         }
 
         return { userId: change.userId }

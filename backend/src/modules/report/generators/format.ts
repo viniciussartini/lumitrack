@@ -62,6 +62,34 @@ export function formatPeriodLabel(from: Date, to: Date): string {
 }
 
 /**
+ * @param text - Texto em minúsculas.
+ * @returns O mesmo texto com a primeira letra maiúscula.
+ */
+export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
+/**
+ * O período como o leitor o chama: o mensal e o de demanda pelo nome do mês, os
+ * demais pelo intervalo de dias.
+ *
+ * @param type - Tipo do relatório.
+ * @param period - Período coberto.
+ * @param period.from - Início, inclusivo.
+ * @param period.to - Fim, exclusivo.
+ * @returns O texto, com o mês em minúsculas.
+ */
+export function reportPeriodLabel(
+    type: ReportType,
+    { from, to }: { from: Date; to: Date },
+): string {
+    if (type !== "MONTHLY" && type !== "DEMAND") return formatPeriodLabel(from, to)
+    return from.toLocaleDateString("pt-BR", {
+        timeZone: APP_TIMEZONE,
+        month: "long",
+        year: "numeric",
+    })
+}
+
+/**
  * Número no padrão brasileiro, com casas decimais fixas.
  *
  * @param value - Número.

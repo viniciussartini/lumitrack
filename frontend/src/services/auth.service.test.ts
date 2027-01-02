@@ -70,14 +70,14 @@ describe("authService.login", () => {
     })
 
     it("propaga o erro quando o backend retorna 401 (sem chamar /auth/me)", async () => {
-        vi.mocked(api.post).mockRejectedValueOnce(new Error("Credenciais inválidas"))
+        vi.mocked(api.post).mockRejectedValueOnce(new Error("E-mail ou senha inválidos"))
 
         await expect(
             authService.login({
                 email: "x@x.com",
                 password: "errada",
             }),
-        ).rejects.toThrow("Credenciais inválidas")
+        ).rejects.toThrow("E-mail ou senha inválidos")
 
         expect(api.get).not.toHaveBeenCalled()
     })
@@ -397,11 +397,11 @@ describe("authService.confirmEmailChange", () => {
 
     it("propaga erro quando o token é inválido/expirado/já usado", async () => {
         vi.mocked(api.post).mockRejectedValueOnce(
-            new Error("Token de confirmação inválido ou expirado"),
+            new Error("O link de confirmação é inválido ou expirou."),
         )
 
         await expect(authService.confirmEmailChange("token-ruim")).rejects.toThrow(
-            "Token de confirmação inválido ou expirado",
+            "O link de confirmação é inválido ou expirou.",
         )
     })
 })

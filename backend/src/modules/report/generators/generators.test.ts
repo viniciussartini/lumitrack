@@ -34,7 +34,7 @@ function buildData(overrides: Partial<ReportData> = {}): ReportData {
                 { name: "Garagem", kwhConsumed: null, sharePercent: null },
             ],
         },
-        monthly: { costBrl: 412.8, previousMonthKwh: 480.9, variationPercent: -8.4 },
+        monthly: { costBrl: 412.8, previousMonthKwh: 480.9, variationPercent: -8.4, goal: null },
         ...overrides,
     }
 }
@@ -55,7 +55,7 @@ describe("generateReportCsv", () => {
         const text = generateReportCsv(
             buildData({
                 kpis: { totalKwh: 0, averageDailyKwh: 0, peakDay: null },
-                monthly: { costBrl: null, previousMonthKwh: 0, variationPercent: null },
+                monthly: { costBrl: null, previousMonthKwh: 0, variationPercent: null, goal: null },
             }),
         ).toString("utf8")
 

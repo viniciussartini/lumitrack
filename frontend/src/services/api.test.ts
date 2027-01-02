@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
-import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios"
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import { authState } from "@/lib/authState"
-import { api, ensureFreshSession } from "@/services/api"
+import { api, ensureFreshSession, extractErrorMessage } from "@/services/api"
 
 // Os interceptors são testados diretamente via `interceptors.request/response
 // .handlers` (API interna do axios, mas estável) — evita ter que mockar a
@@ -195,5 +195,37 @@ describe("api — interceptor de response (401)", () => {
         expect(postSpy).not.toHaveBeenCalled()
 
         window.removeEventListener("lumitrack:unauthorized", handler)
+    })
+})
+
+describe("mensagem dos erros da API", () => {
+    const serverMessage = "Ocorreu um erro no servidor. Tente novamente em instantes."
+    const networkMessage =
+        "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+
+    function failedRequest(response?: { status: number; data: unknown }): AxiosError {
+        return new AxiosError(
+            response ? `Request failed with status code ${response.status}` : "Network Error",
+            undefined,
+            makeConfig("get"),
+            {},
+            response as AxiosResponse | undefined,
+        )
+    }
+
+    it.each([
+        ["a mensagem do backend", { status: 409, data: { message: "E-mail já usado" } }],
+        ["o aviso de erro no servidor", { status: 502, data: "<html>Bad Gateway</html>" }],
+        ["o aviso de falta de conexão", undefined],
+    ])("rejeita com %s no lugar do texto do axios", async (_, response) => {
+        const expected = !response
+            ? networkMessage
+            : typeof response.data === "string"
+              ? serverMessage
+              : "E-mail já usado"
+        const error = failedRequest(response)
+
+        await expect(responseRejectedInterceptor(error)).rejects.toThrow(expected)
+        expect(extractErrorMessage(error)).toBe(expected)
     })
 })

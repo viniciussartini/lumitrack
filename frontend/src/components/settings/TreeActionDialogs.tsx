@@ -45,9 +45,9 @@ const NOUN: Record<TreeTarget["kind"], string> = {
 // O que a exclusão leva junto — o aviso é a única chance do usuário ver o
 // impacto antes de confirmar.
 const CASCADE: Record<TreeTarget["kind"], string> = {
-    property: "também removerá áreas e dispositivos vinculados",
-    area: "também removerá todos os dispositivos, registros de consumo e alertas vinculados",
-    device: "também removerá todos os registros de consumo, alertas e configurações de integração IoT vinculados",
+    property: "áreas e dispositivos vinculados",
+    area: "todos os dispositivos, registros de consumo e alertas vinculados",
+    device: "todos os registros de consumo, alertas e configurações de integração IoT vinculados",
 }
 
 /** Avisa e fecha o modal quando os dados necessários à edição não carregam. */
@@ -149,7 +149,7 @@ const DeleteTargetDialog = ({ target, onClose }: TargetDialogProps) => {
                 if (!open) onClose()
             }}
             title={`Excluir ${noun}`}
-            description={`Tem certeza que deseja excluir "${target.name}"? Esta ação não pode ser desfeita e ${CASCADE[target.kind]}.`}
+            description={`Excluir "${target.name}" também remove ${CASCADE[target.kind]}. Esta ação não pode ser desfeita.`}
             confirmLabel="Excluir"
             isLoading={isPending}
             onConfirm={handleConfirm}

@@ -105,7 +105,7 @@ export const GroupBWhiteBillCard = ({ bucket }: GroupBWhiteBillCardProps) => {
                 >
                     <Tag variant="outline">Piso de disponibilidade</Tag>
                     <p className="text-text/80">
-                        Consumo abaixo do piso — a conta inteira foi calculada pela tarifa
+                        Consumo abaixo do piso. A conta inteira foi calculada pela tarifa
                         Convencional, não pela decomposição por posto da Branca (REN 1.098/2024).
                     </p>
                 </div>

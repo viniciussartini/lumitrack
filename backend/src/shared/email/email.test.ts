@@ -9,7 +9,11 @@ vi.mock("nodemailer", () => ({
     default: { createTransport },
 }))
 
-import { sendEmailChangedNotice } from "@/shared/email/emailChangeEmails.js"
+import {
+    sendEmailChangeConfirmation,
+    sendEmailChangedNotice,
+} from "@/shared/email/emailChangeEmails.js"
+import { sendPasswordResetEmail } from "@/shared/email/passwordResetEmail.js"
 import { sendScheduledReportEmail } from "@/shared/email/scheduledReportEmail.js"
 import { env } from "@/config/env.js"
 
@@ -44,9 +48,11 @@ describe("sendScheduledReportEmail", () => {
     it("anexa o arquivo com o nome e o tipo informados", async () => {
         await sendScheduledReportEmail(EMAIL)
 
-        expect(sendMail.mock.calls[0]![0].attachments).toEqual([
-            { filename: EMAIL.fileName, content: EMAIL.content, contentType: EMAIL.contentType },
-        ])
+        expect(sendMail.mock.calls[0]![0].attachments).toContainEqual({
+            filename: EMAIL.fileName,
+            content: EMAIL.content,
+            contentType: EMAIL.contentType,
+        })
     })
 
     it("falha quando o servidor SMTP não aceita nenhum destinatário", async () => {
@@ -59,7 +65,7 @@ describe("sendScheduledReportEmail", () => {
         await sendScheduledReportEmail(EMAIL)
 
         const message = sendMail.mock.calls[0]![0]
-        expect(message.subject).toBe("Relatório de consumo — LumiTrack")
+        expect(message.subject).toBe("Relatório de consumo do LumiTrack")
         expect(message.text).toContain(EMAIL.periodLabel)
         expect(message.text).not.toContain("example.com")
     })
@@ -81,5 +87,55 @@ describe("sendEmailChangedNotice", () => {
         expect(message.html).toContain("o&#39;brien&amp;&lt;b&gt;@example.com")
         expect(message.html).not.toContain("<b>")
         expect(message.text).toContain(newEmail)
+    })
+})
+
+describe("modelo comum", () => {
+    it.each([
+        {
+            name: "redefinição de senha",
+            send: () => sendPasswordResetEmail("ana@example.com", "token-1"),
+            subject: "Redefinição de senha no LumiTrack",
+            link: `${env.FRONTEND_URL}/reset-password?token=token-1`,
+        },
+        {
+            name: "confirmação do e-mail novo",
+            send: () => sendEmailChangeConfirmation("novo@example.com", "token-2"),
+            subject: "Confirme seu novo e-mail no LumiTrack",
+            link: `${env.FRONTEND_URL}/confirmar-email?token=token-2`,
+        },
+        {
+            name: "aviso de troca",
+            send: () => sendEmailChangedNotice("antigo@example.com", "novo@example.com"),
+            subject: "Alteração de e-mail solicitada no LumiTrack",
+            link: `${env.FRONTEND_URL}/esqueci-senha`,
+        },
+        {
+            name: "relatório",
+            send: () => sendScheduledReportEmail({ ...EMAIL, reportType: "MONTHLY" }),
+            subject: "Relatório mensal de consumo do LumiTrack",
+            link: undefined,
+        },
+    ])("$name: HTML e texto puro, sem nada carregado de fora", async ({ send, subject, link }) => {
+        await send()
+
+        const message = sendMail.mock.calls[0]![0]
+        expect(message.subject).toBe(subject)
+        expect(message.html).toContain('<html lang="pt-BR">')
+        // Toda imagem vem anexada: nenhuma busca em servidor externo.
+        const sources = [...message.html.matchAll(/src="([^"]*)"/g)].map((match) => match[1])
+        expect(sources.length).toBeGreaterThan(0)
+        expect(sources.every((source) => source === "cid:lumitrack-logo")).toBe(true)
+        expect(message.html).not.toMatch(/url\(|<link|@import/)
+        expect(message.attachments).toContainEqual(
+            expect.objectContaining({ cid: "lumitrack-logo", contentType: "image/png" }),
+        )
+        // O nome aparece como texto, para quem bloqueia imagens.
+        expect(message.html).toMatch(/Lumi<span[^>]*>Track<\/span>/)
+        expect(message.text).not.toMatch(/<[a-z/]/i)
+        if (link) {
+            expect(message.html).toContain(`href="${link}"`)
+            expect(message.text).toContain(link)
+        }
     })
 })

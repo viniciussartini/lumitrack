@@ -85,7 +85,7 @@ export const NotificationDropdown = () => {
                 aria-expanded={isOpen}
                 aria-label={
                     count === 0
-                        ? "Notificações — nenhuma pendente"
+                        ? "Notificações: nenhuma pendente"
                         : count === 1
                           ? "1 notificação"
                           : `${count} notificações`

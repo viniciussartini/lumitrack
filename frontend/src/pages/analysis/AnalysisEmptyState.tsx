@@ -14,7 +14,7 @@ export const AnalysisEmptyState = () => (
             Selecione o que deseja analisar
         </h2>
         <p className="text-muted m-0 max-w-[46ch] text-sm leading-relaxed">
-            Escolha uma propriedade, área ou dispositivo na hierarquia ao lado para ver o consumo
+            Escolha uma propriedade, uma área ou um dispositivo na hierarquia para ver o consumo
             detalhado em tempo real.
         </p>
     </Blueprint>

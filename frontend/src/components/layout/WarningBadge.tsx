@@ -16,7 +16,7 @@ export const WarningBadge = () => {
 
     const label =
         count === 0
-            ? "Alerta de consumo — nenhum alerta em disparo agora"
+            ? "Alerta de consumo: nenhum alerta em disparo agora"
             : count === 1
               ? "1 alerta em disparo"
               : `${count} alertas em disparo`

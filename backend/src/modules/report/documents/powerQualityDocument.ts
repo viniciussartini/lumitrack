@@ -1,11 +1,28 @@
 import { POWER_QUALITY_QUANTITIES, type PowerQualityStats } from "@/modules/meter/meter-quality.js"
-import type { ReportBase, ReportDocument } from "@/modules/report/report.types.js"
+import type { PowerQualityDocument, ReportBase } from "@/modules/report/report.types.js"
 import { formatLocalDay } from "@/modules/report/generators/format.js"
 
 const PHASE_LABELS = ["A", "B", "C"] as const
 
 const quantityHeader = (label: string, unit: string): string =>
     unit === "" ? label : `${label} (${unit})`
+
+// Uma linha por grandeza e fase, com os extremos e a média do período.
+function periodRows(stats: PowerQualityStats) {
+    return POWER_QUALITY_QUANTITIES.flatMap((quantity) =>
+        quantity.columns.map((name, i) => {
+            const stat = stats.period[name]
+            const digits = quantity.fractionDigits
+            return [
+                quantityHeader(quantity.label, quantity.unit),
+                quantity.columns.length === 1 ? "-" : (PHASE_LABELS[i] ?? "-"),
+                { value: stat?.min ?? null, digits },
+                { value: stat?.avg ?? null, digits },
+                { value: stat?.max ?? null, digits },
+            ]
+        }),
+    )
+}
 
 /**
  * Relatório de qualidade de energia: mínimo, média e máximo de cada grandeza
@@ -19,23 +36,12 @@ const quantityHeader = (label: string, unit: string): string =>
 export function buildPowerQualityDocument(
     base: ReportBase,
     stats: PowerQualityStats,
-): ReportDocument {
-    const periodRows = POWER_QUALITY_QUANTITIES.flatMap((quantity) =>
-        quantity.columns.map((name, i) => {
-            const stat = stats.period[name]
-            const digits = quantity.fractionDigits
-            return [
-                quantityHeader(quantity.label, quantity.unit),
-                quantity.columns.length === 1 ? "-" : (PHASE_LABELS[i] ?? "-"),
-                { value: stat?.min ?? null, digits },
-                { value: stat?.avg ?? null, digits },
-                { value: stat?.max ?? null, digits },
-            ]
-        }),
-    )
-
+): PowerQualityDocument {
     return {
         ...base,
+        coverDetails: [["Dias com leituras", String(stats.daily.length)]],
+        kind: "quality",
+        quality: stats,
         summary: [{ label: "Dias com leituras", value: stats.daily.length }],
         tables: [
             {
@@ -47,7 +53,7 @@ export function buildPowerQualityDocument(
                     { header: "Média", align: "right" },
                     { header: "Máximo", align: "right" },
                 ],
-                rows: periodRows,
+                rows: periodRows(stats),
                 emptyNote: "Sem leituras no período.",
             },
             {

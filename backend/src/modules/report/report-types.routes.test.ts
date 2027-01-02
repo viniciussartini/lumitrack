@@ -1,9 +1,13 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest"
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
+import PDFDocument from "pdfkit"
 import request from "supertest"
 import { createApp } from "@/app.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
-import { createTestDistributor } from "@/shared/test/distributorFixture.js"
+import {
+    createTestDistributor,
+    createTestTariffFlagConfig,
+} from "@/shared/test/distributorFixture.js"
 
 const app = createApp({ prismaClient: prismaHttpTest })
 
@@ -394,5 +398,133 @@ describe("validação do período por tipo", () => {
         )
 
         expect(response.status).toBe(404)
+    })
+})
+
+describe("relatório mensal do Grupo A", () => {
+    async function seedTariffs(propertyId: string) {
+        const property = await prismaHttpTest.property.findUniqueOrThrow({
+            where: { id: propertyId },
+        })
+        const key = { distributorId: property.distributorId, subgroup: "A4", modality: "GREEN" }
+        await prismaHttpTest.energyDistributor.update({
+            where: { id: property.distributorId },
+            data: { peakWindowStartHour: 18, peakWindowEndHour: 21 },
+        })
+        await createTestTariffFlagConfig(prismaHttpTest)
+        await prismaHttpTest.tariffEnergyRate.createMany({
+            data: [
+                {
+                    ...key,
+                    subgroup: "A4",
+                    modality: "GREEN",
+                    post: "PEAK",
+                    tusdPerKwh: 0.75,
+                    tePerKwh: 0.55,
+                },
+                {
+                    ...key,
+                    subgroup: "A4",
+                    modality: "GREEN",
+                    post: "OFF_PEAK",
+                    tusdPerKwh: 0.12,
+                    tePerKwh: 0.28,
+                },
+            ],
+        })
+        await prismaHttpTest.tariffDemandRate.create({
+            data: {
+                distributorId: property.distributorId,
+                subgroup: "A4",
+                modality: "GREEN",
+                post: null,
+                tusdPerKw: 18,
+            },
+        })
+    }
+
+    async function seedContract(ownerId: string, propertyId: string) {
+        await prismaHttpTest.property.update({
+            where: { id: propertyId },
+            data: { contractingEnvironment: "ACL" },
+        })
+        await prismaHttpTest.aclContract.create({
+            data: {
+                userId: ownerId,
+                propertyId,
+                retailerName: "Comercializadora",
+                submarket: "SOUTHEAST_CENTER_WEST",
+                energySource: "CONVENTIONAL",
+                energyPricePerMwh: 300,
+                contractedVolumeMwh: 30,
+                validFrom: new Date("2026-06-01"),
+                validTo: null,
+            },
+        })
+    }
+
+    async function emitPdf() {
+        const { token, propertyId, meterId } = await setupProperty({ tariffGroup: "GROUP_A" })
+        await prismaHttpTest.meterReading.createMany({
+            data: [reading(meterId, "2026-07-15T17:00:00.000Z")],
+        })
+        return async () => {
+            const write = vi.spyOn(PDFDocument.prototype, "text")
+            const created = await emit(token, {
+                type: "MONTHLY",
+                targetType: "PROPERTY",
+                targetId: propertyId,
+                format: "PDF",
+                month: "2026-07",
+            })
+            const texts = write.mock.calls.map((call) => String(call[0]))
+            write.mockRestore()
+            return { status: created.status, texts, propertyId }
+        }
+    }
+
+    it("leva a conta calculada pelo módulo de consumo", async () => {
+        const run = await emitPdf()
+        const owned = await prismaHttpTest.property.findFirstOrThrow()
+        await seedTariffs(owned.id)
+
+        const { status, texts } = await run()
+
+        expect(status).toBe(201)
+        expect(texts).toEqual(
+            expect.arrayContaining([
+                "CLIENTES DO GRUPO A",
+                "Total da conta",
+                "Divisão da conta",
+                "Consumo e custo por posto",
+            ]),
+        )
+    })
+
+    it("no mercado livre, compara com o cativo só os meses com contrato", async () => {
+        const run = await emitPdf()
+        const owned = await prismaHttpTest.property.findFirstOrThrow()
+        await seedTariffs(owned.id)
+        await seedContract(owned.userId, owned.id)
+
+        const { status, texts } = await run()
+
+        expect(status).toBe(201)
+        expect(texts).toContain("Mercado livre e mercado cativo")
+        expect(texts).toContain("Junho")
+        expect(texts).toContain("Julho")
+        expect(texts).not.toContain("Maio")
+    })
+
+    // Sem catálogo tarifário cadastrado a conta não é calculável: o relatório
+    // sai mesmo assim, com a demanda e sem o custo.
+    it("é emitido mesmo sem o catálogo tarifário da distribuidora", async () => {
+        const run = await emitPdf()
+
+        const { status, texts } = await run()
+
+        expect(status).toBe(201)
+        expect(texts).toContain("Demanda contratada e medida")
+        expect(texts).not.toContain("Total da conta")
     })
 })

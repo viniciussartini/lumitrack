@@ -54,7 +54,7 @@ export const PeakHoursBand = ({ propertyId, distributorId }: PeakHoursBandProps)
                 <span className="text-text/65 text-13" data-testid="peak-hours-share">
                     {share === null
                         ? "Consumo na ponta no mês: -"
-                        : `Consumo na ponta responde por ${formatWeightPercent(share)} do acumulado do mês`}
+                        : `O consumo na ponta é ${formatWeightPercent(share)} do acumulado do mês`}
                 </span>
             )}
         </div>

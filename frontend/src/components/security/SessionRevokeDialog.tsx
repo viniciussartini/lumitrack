@@ -56,7 +56,7 @@ export const SessionRevokeDialog = ({ pending, onClose }: SessionRevokeDialogPro
 
 const describe = (pending: PendingRevoke | null): string => {
     if (pending?.kind === "others") {
-        return "Todas as outras sessões serão encerradas na hora e precisarão entrar de novo. Esta sessão continua ativa."
+        return "Todas as outras sessões serão encerradas na hora, e será preciso entrar de novo nesses aparelhos. Esta sessão continua ativa."
     }
     return `${pending?.label ?? "Esta sessão"} perderá o acesso na hora e precisará entrar de novo.`
 }

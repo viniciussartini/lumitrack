@@ -1,15 +1,5 @@
-import type { ReportBase, ReportDocument } from "@/modules/report/report.types.js"
+import type { DemandDocument, DemandRow, ReportBase } from "@/modules/report/report.types.js"
 import { formatInstantDateTime, formatPeriodLabel } from "@/modules/report/generators/format.js"
-
-/** Demanda de um posto tarifário no mês: contratada contra medida. */
-export interface DemandRow {
-    postLabel: string
-    contractedKw: number
-    /** `null` quando o mês não tem nenhuma janela completa medida para o posto. */
-    measuredKw: number | null
-    /** Fim da janela de 15 minutos do pico. */
-    peakAt: Date | null
-}
 
 const round = (value: number, digits: number): number => {
     const factor = 10 ** digits
@@ -29,13 +19,16 @@ export function buildDemandDocument(
     base: ReportBase,
     modalityLabel: string,
     rows: DemandRow[],
-): ReportDocument {
+): DemandDocument {
     const exceeded = rows.filter(
         (row) => row.measuredKw !== null && row.measuredKw > row.contractedKw,
     )
 
     return {
         ...base,
+        coverDetails: [["Modalidade tarifária", modalityLabel]],
+        kind: "demand",
+        demand: rows,
         summary: [
             {
                 label: "Mês de referência",

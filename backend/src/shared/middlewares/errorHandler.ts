@@ -115,7 +115,7 @@ export function createErrorHandler(
 
         res.status(500).json({
             status: "error",
-            message: "Erro interno do servidor",
+            message: "Ocorreu um erro no servidor. Tente novamente em instantes.",
             ...(env.NODE_ENV === "development" && {
                 detail: err instanceof Error ? err.message : String(err),
             }),

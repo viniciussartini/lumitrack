@@ -165,7 +165,7 @@ test.describe("Análise — árvore e detalhe da propriedade", () => {
         )
         await expect(page.getByText(/cemig/i).first()).toBeVisible()
         await expect(page.getByText(/biphasic|bifásico/i)).toBeVisible()
-        await expect(page.getByText(/b1 — residencial/i)).toBeVisible()
+        await expect(page.getByText(/b1 · residencial/i)).toBeVisible()
         await expect(page.getByRole("heading", { level: 2, name: /^medidor$/i })).toBeVisible()
 
         // ─── 2. Editar nome pelo modal, sem sair do detalhe ──────────────────

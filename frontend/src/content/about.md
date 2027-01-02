@@ -1,46 +1,47 @@
 ## O que é
 
 **LumiTrack** é uma plataforma de monitoramento de consumo de energia elétrica.
-Ela mede na origem, via medidores IoT, e traduz as leituras em duas grandezas
-que qualquer pessoa entende: **consumo em kWh** e **custo em reais** —
-calculado com a tarifação real do Grupo B da ANEEL (REN 1.000/2021), não com
-uma média estimada.
+Ela mede o consumo na origem, com medidores IoT, e mostra as leituras em duas
+grandezas fáceis de entender: **consumo em kWh** e **custo em reais**,
+calculado com as regras de tarifação da ANEEL para os Grupos A e B
+(REN 1.000/2021).
 
 ## O problema
 
-A conta de luz chega uma vez por mês, fechada, agregada e tarde demais. Ela
-não responde três perguntas básicas:
+A conta de luz chega uma vez por mês, já fechada e com todo o consumo somado.
+Ela não responde a três perguntas básicas:
 
-- **Onde** a energia está indo — qual cômodo, qual aparelho.
-- **Quanto** cada um custa de fato, considerando tributos, bandeira
-  tarifária vigente e taxas municipais.
-- **Quando** algo saiu do normal — um equipamento consumindo fora da faixa
-  esperada, uma anomalia que só apareceria na fatura 30 dias depois.
+- **Onde** a energia está sendo gasta: em qual cômodo e em qual aparelho.
+- **Quanto** cada um custa de fato, considerando tributos, bandeira tarifária
+  vigente e taxas municipais.
+- **Quando** algo saiu do normal, como um equipamento que consome fora da faixa
+  esperada e só apareceria na fatura 30 dias depois.
 
-O LumiTrack ataca as três ao mesmo tempo: mede na origem, tarifa com
-precisão e avisa em tempo real.
+O LumiTrack responde às três: mede na origem, aplica a tarifa correta e avisa
+em tempo real.
 
 ## Para quem é
 
 Consumidores do **Grupo B (baixa tensão)** no Brasil, pessoa física ou
 jurídica:
 
-- **Residencial (B1)** — quem quer entender e reduzir a própria conta.
+- **Residencial (B1)**: quem quer entender e reduzir a própria conta.
 - **Rural (B2)**.
-- **Comércio, serviços e pequena indústria (B3)** — onde energia é custo
-  operacional, e um equipamento defeituoso tem impacto direto no resultado.
+- **Comércio, serviços e pequena indústria (B3)**: negócios em que a energia é
+  custo operacional e um equipamento com defeito afeta direto o resultado.
 
-Consumidores do Grupo A (alta/média tensão, tarifa binômia) estão fora do
-escopo atual.
+Consumidores do **Grupo A (média e alta tensão)**, como indústrias, que pagam
+pela demanda contratada além do consumo. O LumiTrack acompanha a demanda,
+separa o consumo por posto tarifário e compara o mercado cativo com o Mercado
+Livre.
 
 ## Motivação e objetivos
 
-> Este é um projeto solo, construído para provar que monitoramento de
-> energia com tarifação fiel e alertas em tempo real não precisa depender
-> de hardware proprietário caro nem de planilhas manuais — só de medição
-> na origem e das regras tarifárias certas aplicadas com precisão.
+> Este é um projeto solo. Eu queria provar que dá para monitorar energia com
+> tarifação fiel e alertas em tempo real sem hardware proprietário caro e sem
+> planilhas manuais, usando só medição na origem e as regras tarifárias
+> corretas.
 
-O objetivo não é substituir a distribuidora nem prometer economia
-garantida — é dar visibilidade real: mostrar onde a energia está sendo
-gasta, quanto isso custa de fato, e avisar antes que um problema vire
-surpresa na fatura.
+O objetivo é mostrar onde a energia está sendo gasta e quanto isso custa, e
+avisar antes que um problema apareça na fatura. O LumiTrack não substitui a
+distribuidora nem garante economia.

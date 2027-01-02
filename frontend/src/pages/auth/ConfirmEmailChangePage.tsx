@@ -84,8 +84,8 @@ const SuccessCard = () => (
             E-mail atualizado
         </h2>
         <p className="text-muted text-14-5 leading-1-55 mt-3">
-            Seu e-mail foi confirmado com sucesso. Por segurança, todas as sessões ativas foram
-            encerradas — entre novamente para continuar.
+            Seu e-mail foi confirmado. Por segurança, encerramos todas as sessões ativas. Entre
+            novamente para continuar.
         </p>
         <Button asChild className="btn-block min-h-46px mt-6">
             <Link to="/login">Ir para o login</Link>

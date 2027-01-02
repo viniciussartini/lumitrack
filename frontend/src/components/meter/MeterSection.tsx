@@ -179,18 +179,18 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         <MeterStat
                             label="Potência"
                             value={
-                                lastKnownPowerW !== undefined ? formatPowerKw(lastKnownPowerW) : "—"
+                                lastKnownPowerW !== undefined ? formatPowerKw(lastKnownPowerW) : "-"
                             }
                             className="border-divider border-r"
                         />
                         <MeterStat
                             label="Tensão"
-                            value={!isStale && reading ? formatVoltageRms(reading.voltage) : "—"}
+                            value={!isStale && reading ? formatVoltageRms(reading.voltage) : "-"}
                             className="border-divider border-r"
                         />
                         <MeterStat
                             label="Corrente"
-                            value={!isStale && reading ? formatCurrentRms(reading.current) : "—"}
+                            value={!isStale && reading ? formatCurrentRms(reading.current) : "-"}
                         />
                     </div>
                 </div>
@@ -206,7 +206,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
                 title="Remover medidor"
-                description="Isso remove o medidor e todas as leituras associadas. Esta ação não pode ser desfeita."
+                description="O medidor e todas as leituras dele serão removidos. Esta ação não pode ser desfeita."
                 confirmLabel="Remover"
                 isLoading={deleteMeter.isPending}
                 onConfirm={() => void handleDelete()}
