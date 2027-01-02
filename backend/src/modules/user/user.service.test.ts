@@ -249,7 +249,7 @@ describe("UserService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        it("deve lançar ValidationError para senha fraca (menos de 8 caracteres)", async () => {
+        it("deve lançar ValidationError para senha fraca (menos de 15 caracteres)", async () => {
             await expect(
                 userService.createUser({
                     ...validIndividualInput,

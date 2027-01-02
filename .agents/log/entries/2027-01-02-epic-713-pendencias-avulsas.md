@@ -57,3 +57,12 @@
 - **Arquivos principais:** `backend/docs/api.md`, `backend/README.md`, `frontend/README.md`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-02] fix: ajustes da revisão do PR #721
+
+- **Branch:** `epic/713-pendencias-avulsas`
+- **Tipo:** fix
+- **O quê:** o seed de demonstração confere `DEMO_SEED_PASSWORD` antes de apagar as contas, e o `.env.example` deixa de prometer a impressão da senha (#722). A senha que é só uma palavra comum com números e símbolos passa a ser recusada. A lista de vazadas guarda o SHA-256 de cada entrada e perdeu as que tinham entidades HTML. A falha ao buscar a configuração de um medidor criado ou editado é tentada de novo, com intervalo crescente. Nos testes, o DNS por callback também fica sem rede. Retirar uma dependência de tempo real ou de conexão em `server.ts` passa a quebrar a compilação.
+- **Arquivos principais:** `backend/src/shared/validation/passwordSchema.ts`, `backend/prisma/seed-demo/constants.ts`, `backend/src/modules/meter/meter.controller.ts`, `backend/src/shared/test/offline-dns.ts`, `backend/src/server.ts`.
+- **Decisões/ADRs:** ADR-0041 atualizada.
+- **Pendências:** antes da promoção, conferir o valor de `DEMO_SEED_PASSWORD` nos ambientes que o definem.
