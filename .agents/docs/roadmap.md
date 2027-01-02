@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2027-01-02 · Próximo: os épicos C e B da Fase 31
+> Última atualização: 2027-01-02 · Próximo: o épico C da Fase 31, depois o B
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -43,13 +43,13 @@
 | 28 | Metas (+ alerta de meta) | **Concluída** (épico #481: #482–#487, PR #488 → staging) |
 | 29 | Painel v2 — widgets novos | **Concluída** (épico #489: #490–#494, PR #495 → staging) |
 | 30 | Sessões ativas | **Concluída** (#500 e #501, PRs #502 e #503 → staging) |
-| 31 | Simulador IoT e revisão do design — consumo realista, painel novo, textos, e-mails, relatório PDF e Modbus TCP/RTU | **Épico A em produção** (PR #692, 2026-12-29) — ampliada em 2026-12-28 para 17 itens em três épicos; C e B executam depois da 36 |
+| 31 | Simulador IoT e revisão do design — consumo realista, painel novo, textos, e-mails, relatório PDF e Modbus TCP/RTU | **Épico A em produção** (PR #692, 2026-12-29) — ampliada em 2026-12-28 para 17 itens em três épicos; o C é o próximo, e o B vem depois |
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
 | 36 | Qualidade — componentes e travas; fecha a milestone | **Concluída**, aguardando a `main` — #544, #548 e #554 no épico #665; épico #512 (#532, #533, #531, #530 e #715; PR #714 → `staging`) |
-| 37 | Pendências avulsas — testes instáveis, política de senha e conexão de medidores | **Concluída**, aguardando a `main` — épico #713 (#710, #711, #676, #719 e #720); #315, #576 e #637 voltaram a ser avulsas |
+| 37 | Pendências avulsas — testes instáveis, política de senha e conexão de medidores | **Concluída**, aguardando a `main` — épico #713 (#710, #711, #676, #719, #720 e #722; PR #721 → `staging`); #315, #576 e #637 voltaram a ser avulsas |
 
 ## Fase 1 — Fundação Industry + Autenticação
 
@@ -2906,7 +2906,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   4. Erro de servidor e link inválido ou expirado mostram a mensagem em português, sem o texto técnico em inglês. Os rótulos lidos por leitor de tela também ficam em português.
   5. Privacidade e termos ganham versão e data novas, e a versão do consentimento acompanha.
 - **Depende de:** item 4, que já muda os textos da tela de alertas. **Design:** pronto.
-- **Risco/observações:** a cópia mantém o número "Versão 1.6" com o texto reescrito. O critério 5 prevê versão nova. Os testes de e2e simulam o backend inteiro, então mensagem alterada precisa ser ajustada neles também.
+- **Risco/observações:** a cópia mantém o número "Versão 1.6" com o texto reescrito. O critério 5 prevê versão nova. Os testes de e2e simulam o backend inteiro, então mensagem alterada precisa ser ajustada neles também. **A cópia das telas de cadastro e redefinição ainda pede 8 caracteres** e não cita a recusa de espaços. Nesses textos vale a RN53 (ADR-0041): 15 caracteres e sem espaços. A divergência é registrada no item.
 
 ### 14. E-mails no modelo novo
 
@@ -3404,9 +3404,11 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 ### Fase 37 — Pendências avulsas
 
-**Entrega (milestone):** nenhuma. São itens de manutenção sem entrega própria. O #576 e o #315 continuam nas milestones em que já estão até serem fechadas.
+> **Fase concluída** (PR #721 → `staging`, 2027-01-02T13:08:02Z; sub-issues #710, #711, #676, #719, #720 e #722 fechadas). **O texto dos itens abaixo é o plano original**; o que a implementação fez diferente está nos dois replanejamentos de 2027-01-02 sobre a Fase 37, no fim do documento.
 
-**Épico #713 (P3 · L):** criado com as seis issues abertas que não pertenciam a nenhum épico. Em 2027-01-02 entregou o #710, o #711 e o #676, mais o #719 e o #720, que surgiram durante o trabalho. O #315, o #576 e o #637 saíram do épico e continuam abertos como issues avulsas, descritos abaixo.
+**Entrega (milestone):** nenhuma. São itens de manutenção sem entrega própria. O #576 e o #315 continuam nas milestones em que já estão até serem fechadas. No GitHub, o épico #713 ficou na `Endurecimento pós-Fase 30`.
+
+**Épico #713 (P3 · L):** criado com as seis issues abertas que não pertenciam a nenhum épico. Em 2027-01-02 entregou o #710, o #711 e o #676, mais o #719, o #720 e o #722, que surgiram durante o trabalho. O #315, o #576 e o #637 saíram do épico e continuam abertos como issues avulsas, descritos abaixo.
 
 ### E2E de leitura obsoleta instável (#710)
 
@@ -4496,3 +4498,19 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 **Para a promoção:** a Fase 37 não traz migração nem variável nova. Conferir na `staging` o cadastro e a redefinição de senha com a regra nova, e a conexão de um medidor ao ser criado e ao ser editado, porque o `server.ts` é quem passa a entregar o gerenciador e nenhum teste cobre essa linha.
 
 **Próximo:** épicos C e B da Fase 31.
+
+### Replanejamento de 2027-01-02 (Fase 37 mesclada em `staging`)
+
+**O que mudou:**
+
+- O PR #721 foi mesclado na `staging` em 2027-01-02, às 13:08 UTC.
+- A revisão aprovou sem bloqueios e deixou sete sugestões, todas implementadas no mesmo PR. O seed de demonstração confere a senha antes de apagar as contas. A senha que é só uma palavra comum com números e símbolos passou a ser recusada, e a lista de vazadas guarda o hash de cada entrada. Uma falha ao buscar a configuração de um medidor é tentada de novo. O `server.ts` deixa de compilar sem o gerenciador de conexões, o que cobre a linha apontada no replanejamento anterior como sem teste.
+- O #722 entrou como sub-issue: o `.env.example` dizia que a senha aleatória do seed era impressa.
+- O CI falhou uma vez depois dessas correções, por um teste que dependia do relógio e por um alerta do CodeQL sobre o hash da lista, que passou de SHA-256 para scrypt. As duas correções entraram antes do merge.
+- O `Closes` não fecha o épico fora da branch padrão, então o #713 é fechado à mão.
+
+**Para a promoção:** sem migração nem variável nova. Nos ambientes que definem `DEMO_SEED_PASSWORD`, conferir se o valor atende à regra nova, porque o seed para quando não atende. Continuam valendo as conferências do replanejamento anterior.
+
+**Milestones:** nada a fechar. Com o #713 fechado, a `Endurecimento pós-Fase 30` fica só com o #576, a decidir na promoção.
+
+**Próximo:** épico C da Fase 31 (itens 13 a 17). A conferência da cópia nova contra o que mudou desde 2026-12-28 achou a regra de senha, registrada no item 13. As demais telas não foram comparadas.
