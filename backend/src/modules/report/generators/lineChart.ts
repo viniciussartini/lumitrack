@@ -67,19 +67,22 @@ function drawSeries(
     { color, values }: LineChart["series"][number],
 ): void {
     let drawing = false
+    // Um dia sem vizinho não forma linha: vira um ponto.
+    const alone: [x: number, y: number][] = []
     values.forEach((value, i) => {
         if (value === null) {
             drawing = false
-            return
+        } else if (values[i - 1] == null && values[i + 1] == null) {
+            alone.push([plot.x(i), plot.y(value)])
+        } else {
+            if (drawing) doc.lineTo(plot.x(i), plot.y(value))
+            else doc.moveTo(plot.x(i), plot.y(value))
+            drawing = true
         }
-        // Um dia sem vizinho não forma linha: vira um ponto.
-        const alone = values[i - 1] == null && values[i + 1] == null
-        if (alone) doc.circle(plot.x(i), plot.y(value), 2).fill(color)
-        else if (drawing) doc.lineTo(plot.x(i), plot.y(value))
-        else doc.moveTo(plot.x(i), plot.y(value))
-        drawing = !alone
     })
     doc.lineWidth(1.5).stroke(color)
+    // Preencher um ponto consome o caminho em aberto, então vem depois do traço.
+    for (const [x, y] of alone) doc.circle(x, y, 2).fill(color)
 }
 
 function drawLabels(doc: PDFKit.PDFDocument, plot: Plot, labels: LineChart["labels"]): void {

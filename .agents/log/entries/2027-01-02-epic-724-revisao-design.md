@@ -159,3 +159,21 @@
 - **Arquivos principais:** `README.md`, `backend/README.md`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** o `frontend/.env.example` traz `VITE_API_BASE_URL`, que o código não lê.
+
+## [2027-01-02] fix: correções do CI e da revisão do PR
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** fix
+- **O quê:** o teste da versão do consentimento passa a ler o cabeçalho novo da política, que era a falha do CI. Nos gráficos, um dia isolado deixa de apagar o trecho de linha anterior. A frase da meta ignora o mês em curso e não cita intervalo quando há lacuna. Tabela que começa no fim da página sai com um cabeçalho só (#731). Com um posto sem medição, os cartões de demanda ficam como "-", e no mês em curso a frase diz "até a emissão". A tensão nominal sai da fase de maior média. O CSV deixa de buscar o que só o PDF desenha, o e-mail chama o período do mensal pelo mês, e o relatório do Grupo A diz "área", como no desenho.
+- **Arquivos principais:** `backend/src/modules/report/`, `backend/src/modules/report-schedule/ReportScheduleRunner.ts`, `backend/src/shared/legal/consentVersion.test.ts`, `.agents/context/02-requisitos.md`.
+- **Decisões/ADRs:** RN54, RN55 e RN56 detalham o mês em curso e a tensão nominal.
+- **Pendências:** nenhuma nova.
+
+## [2027-01-02] refactor: tipos dos documentos de relatório
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** refactor
+- **O quê:** os três documentos de relatório viram uma união discriminada, sem `as` na escolha do gerador. A escolha do pior posto de demanda, os nomes dos meses e o limite de 5% passam a ter uma origem só.
+- **Arquivos principais:** `backend/src/modules/report/report.types.ts`, `generators/reportPdf.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.

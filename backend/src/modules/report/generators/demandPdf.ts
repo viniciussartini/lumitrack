@@ -1,8 +1,9 @@
 import { REPORT_COLORS } from "@/shared/pdf/brand.js"
 import { DEMAND_OVERAGE_TOLERANCE } from "@/shared/tariff/tariff.service.js"
-import type { DemandDocument } from "@/modules/report/documents/demandDocument.js"
+import type { DemandDocument } from "@/modules/report/report.types.js"
 import type { DemandRow } from "@/modules/report/report.types.js"
 import { demandSummary } from "@/modules/report/groupASummaries.js"
+import { isInProgress } from "@/modules/report/summaries.js"
 import { SECTION_GAP, drawCards, heading, type Card } from "@/modules/report/generators/blocks.js"
 import { DEMAND_BAR_HEIGHT, drawDemandBar } from "@/modules/report/generators/demandBar.js"
 import { drawDemandNotice } from "@/modules/report/generators/demandNotice.js"
@@ -19,7 +20,7 @@ import {
 
 export const DEMAND_NOTES = [
     "A demanda medida é a maior potência média em um intervalo de 15 minutos no mês, calculada para cada posto.",
-    "A cobrança por ultrapassagem só se aplica quando a medida excede a contratada em mais de 5% (REN ANEEL 1.000/2021, art. 301).",
+    `A cobrança por ultrapassagem só se aplica quando a medida excede a contratada em mais de ${formatNumber((DEMAND_OVERAGE_TOLERANCE - 1) * 100, 0)}% (REN ANEEL 1.000/2021, art. 301).`,
     "O traço (-) indica que o mês não teve nenhum intervalo de 15 minutos com medição completa.",
 ]
 
@@ -37,7 +38,8 @@ function demandCards(rows: DemandRow[]): Card[] {
     const margin = Math.min(
         ...values.map((row) => row.contractedKw * DEMAND_OVERAGE_TOLERANCE - row.measuredKw),
     )
-    const known = values.length > 0
+    // Sem saber se algum posto passou, os cartões não afirmam que nenhum passou.
+    const known = demandSummary(rows).situation !== "UNMEASURED"
     return [
         {
             label: "Postos acima da contratada",
@@ -128,7 +130,7 @@ export function generateDemandPdf(data: DemandDocument): Promise<Buffer> {
         emptyNote(doc, "Nenhuma demanda contratada cadastrada.")
     } else {
         drawCards(doc, demandCards(rows))
-        drawDemandNotice(doc, demandSummary(rows))
+        drawDemandNotice(doc, demandSummary(rows, isInProgress(data)))
         heading(doc, "Demanda contratada e medida", peakSentence(rows), DEMAND_BAR_HEIGHT)
         for (const row of rows) {
             if (rows.length > 1) {

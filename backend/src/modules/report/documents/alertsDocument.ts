@@ -1,23 +1,9 @@
-import type { ReportBase, ReportDocument } from "@/modules/report/report.types.js"
+import type { AlertEpisode, AlertsDocument, ReportBase } from "@/modules/report/report.types.js"
 import {
     formatDuration,
     formatInstantDateTime,
     formatNumber,
 } from "@/modules/report/generators/format.js"
-
-/** Um episódio de disparo de alerta, já com os dados do alerta que o originou. */
-export interface AlertEpisode {
-    alertName: string
-    referencePowerKw: number
-    tolerancePercent: number
-    onlyAbove: boolean
-    startedAt: Date
-    endedAt: Date
-    durationSeconds: number
-    minPowerW: number
-    avgPowerW: number
-    maxPowerW: number
-}
 
 /**
  * A faixa de referência do alerta, já com o lado vigiado: com o alerta só
@@ -31,11 +17,6 @@ export function formatRange(episode: AlertEpisode): string {
     const reference = `${formatNumber(referencePowerKw, 2)} kW`
     const tolerance = `${formatNumber(tolerancePercent, 1)}%`
     return onlyAbove ? `${reference} + ${tolerance} (só acima)` : `${reference} ± ${tolerance}`
-}
-
-/** O documento de alertas leva também os disparos crus, que o PDF desenha. */
-export interface AlertsDocument extends ReportDocument {
-    episodes: AlertEpisode[]
 }
 
 /**
@@ -54,6 +35,7 @@ export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]):
 
     return {
         ...base,
+        kind: "alerts",
         episodes,
         summary: [
             { label: "Episódios de disparo", value: episodes.length },

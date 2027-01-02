@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import PDFDocument from "pdfkit"
-import {
-    buildAlertsDocument,
-    type AlertEpisode,
-} from "@/modules/report/documents/alertsDocument.js"
+import { buildAlertsDocument } from "@/modules/report/documents/alertsDocument.js"
 import { generateReportPdf } from "@/modules/report/generators/reportPdf.js"
-import type { ReportBase } from "@/modules/report/report.types.js"
+import type { AlertEpisode, ReportBase } from "@/modules/report/report.types.js"
 
 const base: ReportBase = {
     type: "ALERTS",

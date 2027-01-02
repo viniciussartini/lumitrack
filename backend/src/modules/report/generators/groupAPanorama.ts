@@ -6,7 +6,8 @@ import type {
     ReportData,
     ReportMonthlyExtras,
 } from "@/modules/report/report.types.js"
-import { demandSummary, groupADailySummary } from "@/modules/report/groupASummaries.js"
+import { demandSummary, groupADailySummary, worstDemand } from "@/modules/report/groupASummaries.js"
+import { isInProgress } from "@/modules/report/summaries.js"
 import { SECTION_GAP, drawCards, type Card } from "@/modules/report/generators/blocks.js"
 import { billParts } from "@/modules/report/generators/billParts.js"
 import { drawLegend } from "@/modules/report/generators/charts.js"
@@ -33,22 +34,6 @@ import { toSaoPauloLocal } from "@/shared/time/localTime.js"
 const CARDS_PER_ROW = 3
 const COLUMN_GAP = 18
 const SPLIT_HEIGHT = 18
-
-/**
- * @param rows - Demanda por posto.
- * @returns O posto que mais usou da própria contratada, ou `null` sem medição.
- */
-export function worstDemand(rows: DemandRow[]): (DemandRow & { measuredKw: number }) | null {
-    const measured = rows.flatMap((row) =>
-        row.measuredKw === null || row.contractedKw <= 0
-            ? []
-            : [{ ...row, measuredKw: row.measuredKw }],
-    )
-    if (measured.length === 0) return null
-    return measured.reduce((top, row) =>
-        row.measuredKw / row.contractedKw > top.measuredKw / top.contractedKw ? row : top,
-    )
-}
 
 function demandCard(rows: DemandRow[]): Card[] {
     const worst = worstDemand(rows)
@@ -226,7 +211,7 @@ export function drawGroupAPanorama(
 ): void {
     drawPanoramaCards(doc, data, data.monthly!, groupA)
     if (groupA.demand.length > 0) {
-        const summary = demandSummary(groupA.demand)
+        const summary = demandSummary(groupA.demand, isInProgress(data))
         if (summary.situation !== "WITHIN_CONTRACT") drawDemandNotice(doc, summary)
     }
     drawDailyChart(doc, data, {

@@ -19,7 +19,7 @@ export interface ChartColumn {
 export interface LegendItem {
     text: string
     color: string
-    mark: "box" | "line" | "dashed"
+    mark: "box" | "line" | "dashed" | "ring"
 }
 
 /** Largura mínima do eixo; números longos pedem mais. */
@@ -69,6 +69,10 @@ export function drawLegend(
         }
         if (item.mark === "box") {
             doc.rect(x, y + 1, 8, 8).fill(item.color)
+        } else if (item.mark === "ring") {
+            doc.circle(x + 4, y + 5, 3.5)
+                .lineWidth(1.5)
+                .fillAndStroke(REPORT_COLORS.white, item.color)
         } else {
             if (item.mark === "dashed") doc.dash(3, { space: 2 })
             doc.moveTo(x, y + 5)
@@ -77,7 +81,7 @@ export function drawLegend(
                 .stroke(item.color)
             doc.undash()
         }
-        const textX = x + (item.mark === "box" ? 12 : 16)
+        const textX = x + (item.mark === "line" || item.mark === "dashed" ? 16 : 12)
         doc.fillColor(REPORT_COLORS.muted).text(item.text, textX, y, { lineBreak: false })
         x = textX + doc.widthOfString(item.text) + 12
     }

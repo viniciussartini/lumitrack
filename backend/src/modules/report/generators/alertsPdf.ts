@@ -1,9 +1,6 @@
 import { REPORT_COLORS } from "@/shared/pdf/brand.js"
-import {
-    formatRange,
-    type AlertEpisode,
-    type AlertsDocument,
-} from "@/modules/report/documents/alertsDocument.js"
+import { formatRange } from "@/modules/report/documents/alertsDocument.js"
+import type { AlertEpisode, AlertsDocument } from "@/modules/report/report.types.js"
 import { SECTION_GAP, drawCards, heading, type Card } from "@/modules/report/generators/blocks.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
 import {

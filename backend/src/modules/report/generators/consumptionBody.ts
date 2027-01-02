@@ -9,6 +9,8 @@ import {
     dailySummary,
     goalSummary,
     isCompleteDay,
+    isInProgress,
+    MONTH_NAMES,
     monthComparison,
     type SummaryDay,
     unmeasuredKwh,
@@ -21,7 +23,12 @@ import {
     type LegendItem,
 } from "@/modules/report/generators/charts.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
-import { formatBrl, formatLocalDay, formatNumber } from "@/modules/report/generators/format.js"
+import {
+    capitalize,
+    formatBrl,
+    formatLocalDay,
+    formatNumber,
+} from "@/modules/report/generators/format.js"
 import {
     MARGIN,
     contentWidth,
@@ -34,21 +41,7 @@ import { toSaoPauloLocal } from "@/shared/time/localTime.js"
 import { DAY_MS } from "@/shared/time/durations.js"
 
 const SHARE_ROW_HEIGHT = 16.5
-const MONTHS = [
-    "Janeiro",
-    "Fevereiro",
-    "Março",
-    "Abril",
-    "Maio",
-    "Junho",
-    "Julho",
-    "Agosto",
-    "Setembro",
-    "Outubro",
-    "Novembro",
-    "Dezembro",
-]
-const shortMonth = (month: number) => MONTHS[month - 1]!.slice(0, 3).toLowerCase()
+const shortMonth = (month: number) => MONTH_NAMES[month - 1]!.slice(0, 3)
 
 // Sem leituras não há total nem média a mostrar: zero seria um valor inventado.
 const kwhValue = (data: ReportData, value: number): string =>
@@ -102,7 +95,7 @@ export function goalCard(goal: ReportMonthlyExtras["goal"]): Card[] {
  * @returns O cartão de consumo total, com a comparação com o mês anterior.
  */
 export function totalCard(data: ReportData, monthly: ReportMonthlyExtras): Card {
-    const inProgress = data.period.to > data.generatedAt
+    const inProgress = isInProgress(data)
     return {
         label: "Consumo total",
         value: kwhValue(data, data.kpis.totalKwh),
@@ -335,11 +328,17 @@ function drawShareTable(doc: PDFKit.PDFDocument, firstHeader: string, data: Repo
  *
  * @param doc - Documento em montagem.
  * @param data - Conteúdo do relatório.
+ * @param rooms - Como o relatório chama as divisões da propriedade.
  */
-export function drawChildren(doc: PDFKit.PDFDocument, data: ReportData): void {
+export function drawChildren(
+    doc: PDFKit.PDFDocument,
+    data: ReportData,
+    rooms: "Ambientes" | "Áreas" = "Ambientes",
+): void {
     if (!data.children) return
-    const { kind, rows } = data.children
-    const noun = kind === "Ambientes" ? "ambiente" : "dispositivo"
+    const { rows } = data.children
+    const kind = data.children.kind === "Ambientes" ? rooms : data.children.kind
+    const noun = kind.toLowerCase().slice(0, -1)
     const measured = rows.some((row) => row.kwhConsumed !== null)
     heading(
         doc,
@@ -364,14 +363,18 @@ export function drawChildren(doc: PDFKit.PDFDocument, data: ReportData): void {
 export function drawGoal(doc: PDFKit.PDFDocument, data: ReportData): void {
     const goal = data.monthly?.goal
     if (!goal) return
-    const summary = goalSummary(goal.months)
     // Nenhum mês com leitura: não há o que comparar com a meta.
-    if (summary === null) return
+    if (goal.months.every((month) => month.kwh === null)) return
+    const summary = goalSummary(goal.months, isInProgress(data))
 
     heading(doc, `Consumo e meta em ${goal.year}`, summary, 14 + CHART_HEIGHT)
     const current = goal.months.at(-1)!.month
     drawLegend(doc, [
-        { text: `${MONTHS[current - 1]} (kWh)`, color: REPORT_COLORS.bar, mark: "box" },
+        {
+            text: `${capitalize(MONTH_NAMES[current - 1]!)} (kWh)`,
+            color: REPORT_COLORS.bar,
+            mark: "box",
+        },
         ...(goal.months.length > 1
             ? [
                   {

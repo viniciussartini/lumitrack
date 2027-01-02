@@ -4,11 +4,12 @@ import type { ReportBase } from "@/modules/report/report.types.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
 import {
     formatInstantDateTime,
+    capitalize,
     formatPeriodLabel,
+    reportPeriodLabel,
     reportTitle,
 } from "@/modules/report/generators/format.js"
 import { MARGIN, contentWidth } from "@/modules/report/generators/pdfLayout.js"
-import { APP_TIMEZONE } from "@/shared/time/appTimezone.js"
 
 // Medidas em pontos: são as da cópia de design, feita em pixels, vezes 0,75.
 const COVER_PADDING = 54
@@ -58,15 +59,7 @@ function drawWordmark(
  * @returns O texto.
  */
 export function coverPeriodLabel(data: ReportBase): string {
-    if (data.type !== "MONTHLY" && data.type !== "DEMAND") {
-        return formatPeriodLabel(data.period.from, data.period.to)
-    }
-    const month = data.period.from.toLocaleDateString("pt-BR", {
-        timeZone: APP_TIMEZONE,
-        month: "long",
-        year: "numeric",
-    })
-    return month.charAt(0).toUpperCase() + month.slice(1)
+    return capitalize(reportPeriodLabel(data.type, data.period))
 }
 
 const emissionLabel = (data: ReportBase): string =>

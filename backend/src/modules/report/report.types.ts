@@ -1,3 +1,4 @@
+import type { PowerQualityStats } from "@/modules/meter/meter-quality.js"
 import type { GroupABreakdown } from "@/modules/consumption/billing/billing.types.js"
 import type { ReportType } from "@/modules/report/report.schema.js"
 
@@ -136,8 +137,40 @@ export interface ReportDocument extends ReportBase {
     notes: string[]
 }
 
+/** Um episódio de disparo de alerta, já com os dados do alerta que o originou. */
+export interface AlertEpisode {
+    alertName: string
+    referencePowerKw: number
+    tolerancePercent: number
+    onlyAbove: boolean
+    startedAt: Date
+    endedAt: Date
+    durationSeconds: number
+    minPowerW: number
+    avgPowerW: number
+    maxPowerW: number
+}
+
+/** O documento de alertas leva também os disparos crus, que o PDF desenha. */
+export interface AlertsDocument extends ReportDocument {
+    kind: "alerts"
+    episodes: AlertEpisode[]
+}
+
+/** O documento de demanda leva também as linhas cruas, que o PDF desenha. */
+export interface DemandDocument extends ReportDocument {
+    kind: "demand"
+    demand: DemandRow[]
+}
+
+/** O documento de qualidade leva também as estatísticas cruas, que o PDF desenha. */
+export interface PowerQualityDocument extends ReportDocument {
+    kind: "quality"
+    quality: PowerQualityStats
+}
+
 /** Qualquer coisa que os geradores de PDF e CSV sabem desenhar. */
-export type ReportContent = ReportData | ReportDocument
+export type ReportContent = ReportData | AlertsDocument | DemandDocument | PowerQualityDocument
 
 /**
  * Distingue o relatório feito de tabelas prontas dos demais conteúdos.
@@ -145,6 +178,8 @@ export type ReportContent = ReportData | ReportDocument
  * @param content - Conteúdo a gerar.
  * @returns `true` quando traz tabelas.
  */
-export function isReportDocument(content: ReportContent): content is ReportDocument {
+export function isReportDocument(
+    content: ReportContent,
+): content is Exclude<ReportContent, ReportData> {
     return "tables" in content
 }

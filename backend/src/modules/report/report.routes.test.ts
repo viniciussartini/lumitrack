@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
 import PDFDocument from "pdfkit"
 import request from "supertest"
 import { createApp } from "@/app.js"
+import { GoalRepository } from "@/modules/goal/goal.repository.js"
 import {
     MAX_DEMO_MANUAL_REPORTS,
     MAX_MANUAL_REPORTS_PER_USER,
@@ -247,6 +248,26 @@ describe("POST /api/reports", () => {
         expect(text).toContain("Sala;12;40")
         expect(text).toContain("Garagem;-;-")
         expect(text.indexOf("Sala;12")).toBeLessThan(text.indexOf("Garagem;-"))
+    })
+
+    it("o mensal em CSV não busca a meta, que só o PDF desenha", async () => {
+        const { token, propertyId } = await setupProperty()
+        const goals = vi.spyOn(GoalRepository.prototype, "findAllByProperty")
+
+        await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "CSV"))
+            .expect(201)
+        expect(goals).not.toHaveBeenCalled()
+
+        await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "PDF"))
+            .expect(201)
+        expect(goals).toHaveBeenCalled()
+        goals.mockRestore()
     })
 
     it("o relatório de consumo cobre um período livre e não traz o bloco mensal", async () => {

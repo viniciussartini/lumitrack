@@ -77,6 +77,14 @@ describe("relatório de demanda em PDF", () => {
         expect(texts.some((text) => text.startsWith("Sem medição"))).toBe(true)
     })
 
+    it("com um posto sem medição e o outro dentro, os cartões não afirmam nada", async () => {
+        const { texts } = await render([row(150, "Ponta", 160), row(null, "Fora de ponta", 180)])
+
+        expect(texts).not.toContain("0,0 kW")
+        expect(texts).not.toContain("0")
+        expect(texts.filter((text) => text === "-").length).toBeGreaterThanOrEqual(3)
+    })
+
     it("o CSV não muda", () => {
         const csv = generateReportCsv(buildDemandDocument(base, "Verde", [row(183.3)])).toString()
 

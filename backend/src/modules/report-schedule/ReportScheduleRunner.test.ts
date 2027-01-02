@@ -114,6 +114,16 @@ describe("ReportScheduleRunner", () => {
         expect(updated.nextRunAt).toEqual(at("2026-04-30"))
     })
 
+    it("o e-mail chama o período do mensal pelo nome do mês", async () => {
+        const ids = await setup()
+        await createSchedule(ids, { type: "MONTHLY" })
+        const sendEmail = vi.fn().mockResolvedValue(undefined)
+
+        await buildRunner(at("2026-03-31", "09:05"), sendEmail).runDue()
+
+        expect(sendEmail.mock.calls[0]![0].periodLabel).toMatch(/^[a-zç]+ de 2026$/)
+    })
+
     it("período do consumo termina à meia-noite local do dia do envio", async () => {
         const ids = await setup()
         await createSchedule(ids)

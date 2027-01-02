@@ -1,5 +1,5 @@
 import type { DemandRow } from "@/modules/report/report.types.js"
-import { formatBrl, formatNumber } from "@/modules/report/generators/format.js"
+import { capitalize, formatBrl, formatNumber } from "@/modules/report/generators/format.js"
 import { MONTH_NAMES, dailySummary, type SummaryDay } from "@/modules/report/summaries.js"
 import { DEMAND_OVERAGE_TOLERANCE } from "@/shared/tariff/tariff.service.js"
 
@@ -35,31 +35,49 @@ const measuredRows = (rows: DemandRow[]) =>
     )
 
 /**
+ * @param rows - Demanda por posto.
+ * @returns O posto que mais usou da própria contratada, ou `null` sem medição.
+ */
+export function worstDemand(rows: DemandRow[]): (DemandRow & { measuredKw: number }) | null {
+    const measured = measuredRows(rows)
+    if (measured.length === 0) return null
+    return measured.reduce((top, row) =>
+        row.measuredKw / row.contractedKw > top.measuredKw / top.contractedKw ? row : top,
+    )
+}
+
+// Com o mês em curso o pico ainda pode subir, e a frase vale só até a emissão.
+const upToNow = (headline: string, monthInProgress: boolean): string =>
+    monthInProgress ? `Até a emissão, a${headline.slice(1)}` : headline
+
+/**
  * Situação da demanda no mês. Na Azul vale o posto com o maior excesso sobre a
  * própria contratada, porque um posto folgado não compensa o que passou.
  *
  * @param rows - Uma linha por demanda contratada.
+ * @param monthInProgress - Se o mês do relatório ainda não terminou.
  * @returns A situação e o texto que a descreve.
  */
-export function demandSummary(rows: DemandRow[]): DemandSummary {
+export function demandSummary(rows: DemandRow[], monthInProgress = false): DemandSummary {
     const measured = measuredRows(rows)
-    if (measured.length === 0) {
+    const worst = worstDemand(rows)
+    if (!worst) {
         return plain(
             "UNMEASURED",
             "Sem medição de 15 minutos completa no mês, não há como comparar a demanda com a contratada.",
         )
     }
 
-    const worst = measured.reduce((top, row) =>
-        row.measuredKw / row.contractedKw > top.measuredKw / top.contractedKw ? row : top,
-    )
     if (worst.measuredKw <= worst.contractedKw) {
         return measured.length < rows.length
             ? plain(
                   "UNMEASURED",
                   "Falta medição completa em um dos postos, então não há como dizer se a demanda ficou dentro da contratada.",
               )
-            : plain("WITHIN_CONTRACT", "A demanda ficou dentro da contratada.")
+            : plain(
+                  "WITHIN_CONTRACT",
+                  upToNow("A demanda ficou dentro da contratada.", monthInProgress),
+              )
     }
 
     // Mesma comparação do cálculo da conta, para o texto e a cobrança não divergirem.
@@ -71,7 +89,10 @@ export function demandSummary(rows: DemandRow[]): DemandSummary {
 
     return {
         situation: charged ? "CHARGED" : "WITHIN_TOLERANCE",
-        headline: `A demanda${POST_PHRASES[worst.postLabel] ?? ""} passou da contratada em ${formatNumber(excessKw)} kW.`,
+        headline: upToNow(
+            `A demanda${POST_PHRASES[worst.postLabel] ?? ""} passou da contratada em ${formatNumber(excessKw)} kW.`,
+            monthInProgress,
+        ),
         detail: `O excesso foi de ${formatNumber((excessKw / worst.contractedKw) * 100)}% e ${outcome}.`,
     }
 }
@@ -99,8 +120,6 @@ export function groupADailySummary(days: SummaryDay[]): string | null {
     }
     return dailySummary(days, "mês")
 }
-
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 /**
  * Resumo da composição da conta: as duas maiores parcelas.

@@ -51,6 +51,17 @@ export function isCompleteDay(day: Date, period: { from: Date; to: Date }, now: 
 }
 
 /**
+ * @param data - Período e instante da emissão do relatório.
+ * @param data.period - Período do relatório.
+ * @param data.period.to - Fim, exclusivo.
+ * @param data.generatedAt - Instante da emissão.
+ * @returns `true` quando o período ainda não terminou na emissão.
+ */
+export function isInProgress(data: { period: { to: Date }; generatedAt: Date }): boolean {
+    return data.period.to > data.generatedAt
+}
+
+/**
  * Resumo do consumo por dia.
  *
  * @param days - Dias com leitura.
@@ -83,7 +94,7 @@ export function dailySummary(days: SummaryDay[], scope: "mês" | "período"): st
  * @returns A frase, ou `null` sem itens ou sem participação calculável.
  */
 export function childrenSummary(
-    kind: "Ambientes" | "Dispositivos",
+    kind: "Ambientes" | "Áreas" | "Dispositivos",
     rows: ReportChildRow[],
 ): string | null {
     if (rows.length === 0) return null
@@ -91,7 +102,8 @@ export function childrenSummary(
     const noun = kind.toLowerCase()
     const measured = rows.filter((row) => row.kwhConsumed !== null)
     if (measured.length === 0) {
-        return `Nenhum ${noun.slice(0, -1)} tem leitura no período, então não há divisão do consumo.`
+        const none = kind === "Áreas" ? "Nenhuma" : "Nenhum"
+        return `${none} ${noun.slice(0, -1)} tem leitura no período, então não há divisão do consumo.`
     }
 
     const top = measured.reduce((best, row) =>
@@ -100,7 +112,8 @@ export function childrenSummary(
     if (top.sharePercent === null) return null
 
     const lead = `${top.name} respondeu por ${formatNumber(top.sharePercent)}% do consumo`
-    return measured.length === 1 ? `${lead}.` : `${lead}, a maior parcela entre os ${noun} medidos.`
+    const among = kind === "Áreas" ? `as ${noun} medidas` : `os ${noun} medidos`
+    return measured.length === 1 ? `${lead}.` : `${lead}, a maior parcela entre ${among}.`
 }
 
 /**
@@ -122,10 +135,12 @@ const listNames = (names: string[]): string =>
  * Resumo do consumo contra a meta, mês a mês. Igual à meta conta como abaixo.
  *
  * @param months - Meses do ano até o do relatório, em ordem.
- * @returns A frase, ou `null` quando nenhum mês tem leitura.
+ * @param lastInProgress - Com o último mês em curso, o parcial dele fica fora da frase.
+ * @returns A frase, ou `null` quando nenhum mês encerrado tem leitura.
  */
-export function goalSummary(months: GoalMonth[]): string | null {
-    const read = months.filter((month) => month.kwh !== null)
+export function goalSummary(months: GoalMonth[], lastInProgress = false): string | null {
+    const closed = lastInProgress ? months.slice(0, -1) : months
+    const read = closed.filter((month) => month.kwh !== null)
     const first = read[0]
     const last = read.at(-1)
     if (!first || !last) return null
@@ -139,7 +154,11 @@ export function goalSummary(months: GoalMonth[]): string | null {
         return `${only[0]!.toUpperCase()}${only.slice(1)} ficou ${side} da meta.`
     }
     if (above.length === 0 || above.length === read.length) {
-        return `Todos os meses de ${name(first)} a ${name(last)} ficaram ${side} da meta.`
+        // "De X a Y" incluiria o mês sem leitura que houver no meio.
+        const unbroken = last.month - first.month === read.length - 1
+        return unbroken
+            ? `Todos os meses de ${name(first)} a ${name(last)} ficaram ${side} da meta.`
+            : `Os ${read.length} meses com leitura ficaram ${side} da meta.`
     }
     const verb = above.length === 1 ? "ficou" : "ficaram"
     return `${above.length} dos ${read.length} meses ${verb} acima da meta: ${listNames(above.map(name))}.`

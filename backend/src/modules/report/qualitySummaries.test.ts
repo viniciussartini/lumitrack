@@ -23,6 +23,10 @@ describe("faixa adequada de tensão", () => {
         expect(voltageBand([170])?.nominal).toBe(220)
     })
 
+    it("uma fase perdida não rebaixa a faixa das outras", () => {
+        expect(voltageBand([220, 220, 0])?.nominal).toBe(220)
+    })
+
     it("sem medição não há faixa", () => {
         expect(voltageBand([])).toBeNull()
     })

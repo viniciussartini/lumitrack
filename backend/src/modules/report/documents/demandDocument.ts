@@ -1,14 +1,9 @@
-import type { DemandRow, ReportBase, ReportDocument } from "@/modules/report/report.types.js"
+import type { DemandDocument, DemandRow, ReportBase } from "@/modules/report/report.types.js"
 import { formatInstantDateTime, formatPeriodLabel } from "@/modules/report/generators/format.js"
 
 const round = (value: number, digits: number): number => {
     const factor = 10 ** digits
     return Math.round(value * factor) / factor
-}
-
-/** O documento de demanda leva também as linhas cruas, que o PDF desenha. */
-export interface DemandDocument extends ReportDocument {
-    demand: DemandRow[]
 }
 
 /**
@@ -32,6 +27,7 @@ export function buildDemandDocument(
     return {
         ...base,
         coverDetails: [["Modalidade tarifária", modalityLabel]],
+        kind: "demand",
         demand: rows,
         summary: [
             {

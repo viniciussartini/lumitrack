@@ -29,15 +29,15 @@ export interface PhaseVoltage {
 
 /**
  * A faixa adequada que vale para a instalação. O cadastro não guarda a tensão
- * nominal, então ela é deduzida da média medida.
+ * nominal, então ela é deduzida da maior média entre as fases: uma fase perdida, em 0 V,
+ * não pode rebaixar a faixa das outras.
  *
  * @param averages - Média de cada fase medida.
  * @returns A faixa, ou `null` sem nenhuma medição.
  */
 export function voltageBand(averages: number[]): VoltageBand | null {
     if (averages.length === 0) return null
-    const mean = averages.reduce((sum, value) => sum + value, 0) / averages.length
-    const nominal = mean < LOW_VOLTAGE_LIMIT ? 127 : 220
+    const nominal = Math.max(...averages) < LOW_VOLTAGE_LIMIT ? 127 : 220
     return { nominal, ...ADEQUATE_BANDS[nominal] }
 }
 

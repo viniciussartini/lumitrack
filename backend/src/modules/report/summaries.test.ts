@@ -114,6 +114,17 @@ describe("childrenSummary", () => {
     })
 })
 
+describe("childrenSummary no Grupo A", () => {
+    it("chama as divisões de áreas, no feminino", () => {
+        expect(childrenSummary("Áreas", [child("Galpão", 60, 60), child("Pátio", 40, 40)])).toBe(
+            "Galpão respondeu por 60,0% do consumo, a maior parcela entre as áreas medidas.",
+        )
+        expect(childrenSummary("Áreas", [child("Galpão", null, null)])).toBe(
+            "Nenhuma área tem leitura no período, então não há divisão do consumo.",
+        )
+    })
+})
+
 describe("unmeasuredKwh", () => {
     it("é o total menos os medidos", () => {
         expect(unmeasuredKwh(100, [child("Sala", 60, 60), child("Quarto", null, null)])).toBe(40)
@@ -158,6 +169,17 @@ describe("goalSummary", () => {
     it("deixa de fora o mês sem leitura", () => {
         expect(goalSummary([month(1, null), month(2, 90), month(3, null)])).toBe(
             "Fevereiro ficou abaixo da meta.",
+        )
+    })
+
+    it("deixa o mês em curso fora, porque o parcial não se compara com a meta inteira", () => {
+        expect(goalSummary([month(1, 120), month(2, 5)], true)).toBe("Janeiro ficou acima da meta.")
+        expect(goalSummary([month(1, 5)], true)).toBeNull()
+    })
+
+    it("não cita intervalo de meses quando há um mês sem leitura no meio", () => {
+        expect(goalSummary([month(1, 90), month(2, null), month(3, 80)])).toBe(
+            "Os 2 meses com leitura ficaram abaixo da meta.",
         )
     })
 

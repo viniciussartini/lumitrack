@@ -1,5 +1,5 @@
 import type { ReportService } from "@/modules/report/report.service.js"
-import { formatPeriodLabel } from "@/modules/report/generators/format.js"
+import { reportPeriodLabel } from "@/modules/report/generators/format.js"
 import { computeNextRun } from "@/modules/report-schedule/nextRun.js"
 import type {
     ReportScheduleRecord,
@@ -91,7 +91,7 @@ export class ReportScheduleRunner {
             await this.sendEmail({
                 recipients: schedule.recipients,
                 reportType: schedule.type,
-                periodLabel: formatPeriodLabel(rendered.period.from, rendered.period.to),
+                periodLabel: reportPeriodLabel(schedule.type, rendered.period),
                 fileName: rendered.fileName,
                 contentType: rendered.contentType,
                 content: rendered.content,

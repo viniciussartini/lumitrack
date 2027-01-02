@@ -378,8 +378,10 @@ export class ReportService {
                 ? await this.buildMonthly(userId, input, meterId, kpis.totalKwh)
                 : null
 
-        const isGroupAMonthly =
-            input.targetType === "PROPERTY" && property.tariffGroup === "GROUP_A"
+        const isGroupAMonthlyPdf =
+            input.format === "PDF" &&
+            input.targetType === "PROPERTY" &&
+            property.tariffGroup === "GROUP_A"
 
         return {
             ...base,
@@ -392,7 +394,7 @@ export class ReportService {
             children: await this.buildChildren(input, period, kpis.totalKwh),
             monthly: monthly?.extras ?? null,
             ...(monthly &&
-                isGroupAMonthly &&
+                isGroupAMonthlyPdf &&
                 (await this.buildGroupA(userId, property, meterId, monthly))),
         }
     }
@@ -405,7 +407,8 @@ export class ReportService {
     ) {
         const bill = await this.resolveMonthCost(userId, input)
         const previous = await this.buildMonthComparison(input.month, meterId, totalKwh)
-        const goal = await this.buildGoal(userId, input, meterId)
+        // A meta só aparece no PDF.
+        const goal = input.format === "PDF" ? await this.buildGoal(userId, input, meterId) : null
         const extras: ReportMonthlyExtras = { costBrl: bill.costBrl, ...previous, goal }
         return { extras, bill, month: input.month }
     }

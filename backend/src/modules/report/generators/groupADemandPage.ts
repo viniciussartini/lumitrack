@@ -226,5 +226,5 @@ export function drawGroupADemandPage(
     drawDemand(doc, groupA.demand)
     if (groupA.peakWindow) drawPeakWindow(doc, groupA.peakWindow)
     if (groupA.bill) drawPosts(doc, groupA.bill.breakdown.energyByPost)
-    drawChildren(doc, data)
+    drawChildren(doc, data, "Áreas")
 }

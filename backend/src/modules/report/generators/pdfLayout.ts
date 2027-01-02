@@ -129,7 +129,12 @@ export function drawTable(
         }
     }
 
-    startPageIfNeeded()
+    // O cabeçalho não fica sozinho no pé da página: vai junto com a primeira linha.
+    const firstHeight = rows[0] ? rowHeightOf(doc, columns, rows[0]) : ROW_HEIGHT
+    if (y + headHeight + firstHeight > pageBottom) {
+        doc.addPage()
+        y = doc.page.margins.top
+    }
     drawHeader()
     for (const row of rows) {
         const height = rowHeightOf(doc, columns, row)

@@ -6,7 +6,7 @@ import { billParts } from "@/modules/report/generators/billParts.js"
 import { SECTION_GAP, heading } from "@/modules/report/generators/blocks.js"
 import { CHART_HEIGHT, drawGroupedChart, drawLegend } from "@/modules/report/generators/charts.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
-import { formatNumber } from "@/modules/report/generators/format.js"
+import { capitalize, formatNumber } from "@/modules/report/generators/format.js"
 import {
     MARGIN,
     contentWidth,
@@ -21,8 +21,6 @@ const MARKET_NOTES = [
     "Os dois cenários usam o mesmo consumo medido. A bandeira do cenário cativo é a que vigora na emissão, aplicada a todos os meses.",
     "O custo no mercado livre usa a tarifa contratada e não inclui a liquidação, ao PLD, da diferença entre o volume contratado e o consumido.",
 ]
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 function notes(doc: PDFKit.PDFDocument, list: string[]): void {
     doc.y += 8

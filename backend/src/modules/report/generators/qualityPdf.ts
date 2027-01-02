@@ -1,6 +1,6 @@
 import { REPORT_COLORS } from "@/shared/pdf/brand.js"
 import { POWER_QUALITY_QUANTITIES, type PowerQualityStats } from "@/modules/meter/meter-quality.js"
-import type { PowerQualityDocument } from "@/modules/report/documents/powerQualityDocument.js"
+import type { PowerQualityDocument } from "@/modules/report/report.types.js"
 import {
     dailyVoltageSummary,
     distortionSummary,
@@ -123,6 +123,7 @@ function drawPhases(doc: PDFKit.PDFDocument, phases: MeasuredPhase[], band: Volt
     )
     drawLegend(doc, [
         { text: "Do mínimo ao máximo (V)", color: REPORT_COLORS.bar, mark: "line" },
+        { text: "Média", color: REPORT_COLORS.ink, mark: "ring" },
         {
             text: `Faixa adequada para ${band.nominal} V`,
             color: REPORT_COLORS.adequate,

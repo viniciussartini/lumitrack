@@ -54,6 +54,15 @@ describe("demandSummary", () => {
         })
     })
 
+    it("com o mês em curso, avisa que a frase vale até a emissão", () => {
+        expect(demandSummary([demand(180)], true).headline).toBe(
+            "Até a emissão, a demanda ficou dentro da contratada.",
+        )
+        expect(demandSummary([demand(198)], true).headline).toBe(
+            "Até a emissão, a demanda passou da contratada em 18,0 kW.",
+        )
+    })
+
     it("sem medição não compara", () => {
         expect(demandSummary([demand(null)]).headline).toBe(
             "Sem medição de 15 minutos completa no mês, não há como comparar a demanda com a contratada.",
