@@ -48,7 +48,7 @@
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
-| 36 | Qualidade — componentes e travas; fecha a milestone | **Concluída**, aguardando a `main` — #544, #548 e #554 no épico #665; épico #512 (#532, #533, #531 e #530) na branch do épico, em revisão para a `staging` |
+| 36 | Qualidade — componentes e travas; fecha a milestone | **Concluída**, aguardando a `main` — #544, #548 e #554 no épico #665; épico #512 (#532, #533, #531, #530 e #715; PR #714 → `staging`) |
 | 37 | Pendências avulsas — testes instáveis, política de senha e itens que esperam terceiros | Planejada — épico #713, com #710, #711, #676, #315, #576 e #637; sem milestone |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3342,7 +3342,7 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 **Já entregue:** #544, #548 e #554, no épico #665.
 
-> **Fase implementada** (2027-01-01, épico #512). **O texto dos itens abaixo é o plano original**; o que a implementação fez diferente está em "Replanejamento de 2027-01-01 (Fase 36 implementada)" no fim do documento.
+> **Fase implementada** (2027-01-01, épico #512, PR #714 na `staging`). **O texto dos itens abaixo é o plano original**; o que a implementação fez diferente está em "Replanejamento de 2027-01-01 (Fase 36 implementada)" no fim do documento.
 
 **Épico #512 (P1 · L), nesta ordem:** #532, #533, #531 e #530, na branch `epic/512-travas-de-qualidade`. A trava de rastreabilidade vem antes do JSDoc para conferir os comentários novos, e os tetos do ESLint ficam por último porque só podem ser medidos com o código final.
 
@@ -4477,12 +4477,15 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 
 **O que mudou:**
 
-- O épico #512 está implementado na branch `epic/512-travas-de-qualidade`, na ordem prevista. Fecha na `main`.
+- O épico #512 entrou na `staging` em 2027-01-01, pelo PR #714, na ordem prevista. Segue aberto até a promoção.
 - **#532:** além do lint, a trava da raiz cobre os arquivos de infraestrutura (`.env.example`, `.gitignore`, `Dockerfile`, compose e `deploy/*.sh`), que também tinham citação de issue e de fase. Nome de teste foi reescrito, mas nenhuma trava o verifica.
 - **#533:** 416 pontos documentados em 74 arquivos.
 - **#531:** uma regra local substituiu o seletor, que contava um erro por string e deixaria passar um valor novo numa string já catalogada. Sete valores viraram token. Restam 111 ocorrências, contadas nas supressões.
 - **#530:** a verificação entra no `npm run lint` de cada pacote, sem mudança no workflow do CI. Na revisão, o arredondamento para a dezena se mostrou grosso para complexidade, que passou a ser arredondada de 5 em 5; as linhas por função continuam na dezena.
+- **#715:** sub-issue aberta durante a revisão. Saiu da `AppError` o `isOperational`, que nenhum código lia.
+- **Revisão:** o PR passou por duas. A primeira bloqueou dois blocos de documentação que prometiam garantias de segurança que o código não dá, e apontou furos nas travas; tudo foi corrigido antes do merge. Boa parte dos blocos tinha sido escrita a partir da assinatura e do começo de cada função, e bloco desse tipo precisa ser lido contra o corpo inteiro.
+- **Milestone `Endurecimento pós-Fase 30`:** continua aberta, com o #512 e o #576. Como o #576 depende de publicação de terceiro, na promoção é preciso decidir se ele sai da milestone para ela fechar.
 
-**Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos, os vãos entre blocos e os cards de meta e de demanda do Painel, que ficam mais baixos porque o `cn()` deixou de descartar a entrelinha dos valores.
+**Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos, os vãos entre blocos e os cards de meta e de demanda do Painel, que ficam mais baixos porque o `cn()` deixou de descartar a entrelinha dos valores. Em 2027-01-01, o lote entre a `main` e a `staging` tinha 53 commits, 424 arquivos e as mesmas 2 migrações.
 
-**Próximo:** #710 e #711 (Fase 37) e os épicos C e B da Fase 31.
+**Próximo:** épico #713 (Fase 37), começando pelo #710 e pelo #711, e depois os épicos C e B da Fase 31.
