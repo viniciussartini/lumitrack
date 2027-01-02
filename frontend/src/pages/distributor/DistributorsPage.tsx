@@ -72,7 +72,7 @@ export const DistribuidorsPage = () => {
 
             {!isLoading && !isError && distributors.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-heading text-muted text-11 mr-1 font-semibold tracking-[.08em] uppercase">
+                    <span className="font-heading text-muted text-11 tracking-08em mr-1 font-semibold uppercase">
                         Estado
                     </span>
                     {states.map((state) => (
@@ -118,7 +118,7 @@ export const DistribuidorsPage = () => {
 
             {hasResults && (
                 <div
-                    className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-[clamp(14px,1.6vw,20px)]"
+                    className="gap-fluid-20px grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))]"
                     data-testid="distributors-grid"
                 >
                     {filtered.map((distributor) => (
@@ -134,7 +134,7 @@ export const DistribuidorsPage = () => {
 
 const DistributorListSkeleton = () => (
     <div
-        className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-[clamp(14px,1.6vw,20px)]"
+        className="gap-fluid-20px grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))]"
         aria-busy="true"
         aria-label="Carregando distribuidoras"
     >
@@ -171,7 +171,7 @@ const ErrorState = ({ message, onRetry }: ErrorStateProps) => (
             <h3 className="font-heading text-status-danger font-semibold uppercase">
                 Não foi possível carregar
             </h3>
-            <p className="text-status-danger/85 mt-1 text-sm">{message}</p>
+            <p className="text-status-danger mt-1 text-sm">{message}</p>
         </div>
         <Button onClick={onRetry} variant="secondary">
             Tentar novamente

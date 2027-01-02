@@ -37,11 +37,16 @@ function isClientRequestError(err: unknown): err is Error & { status: number } {
 
 type ErrorLogger = Pick<typeof logger, "error">
 
-// Factory (mesmo padrão de `createAuthenticateMiddleware`) — precisa de
-// `auditService` para registrar acessos negados sem instrumentar cada ponto
-// que lança `ForbiddenError` (403) ou `HiddenResourceError` (404).
-// `log` é o logger da aplicação, para o erro inesperado sair pelo mesmo destino
-// do log de requisição.
+/**
+ * Factory (mesmo padrão de `createAuthenticateMiddleware`) — precisa de `auditService`
+ * para registrar acessos negados sem instrumentar cada ponto que lança `ForbiddenError`
+ * (403) ou `HiddenResourceError` (404). `log` é o logger da aplicação, para o erro
+ * inesperado sair pelo mesmo destino do log de requisição.
+ *
+ * @param auditService - Recebe os acessos negados.
+ * @param log - Destino do erro inesperado.
+ * @returns O último middleware da aplicação.
+ */
 export function createErrorHandler(
     auditService: AuditService,
     log: ErrorLogger = logger,
@@ -110,7 +115,7 @@ export function createErrorHandler(
 
         res.status(500).json({
             status: "error",
-            message: "Erro interno do servidor",
+            message: "Ocorreu um erro no servidor. Tente novamente em instantes.",
             ...(env.NODE_ENV === "development" && {
                 detail: err instanceof Error ? err.message : String(err),
             }),

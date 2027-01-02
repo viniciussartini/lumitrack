@@ -97,29 +97,41 @@ api.interceptors.response.use(
             window.dispatchEvent(new CustomEvent("lumitrack:unauthorized"))
         }
 
+        // As telas exibem `error.message`, que o axios preenche em inglês.
+        error.message = readableMessage(error)
         return Promise.reject(error)
     },
 )
 
+const SERVER_ERROR_MESSAGE = "Ocorreu um erro no servidor. Tente novamente em instantes."
+const NETWORK_ERROR_MESSAGE =
+    "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+
 /**
- * Extrai uma mensagem de erro apresentável ao usuário — prioriza a mensagem
- * vinda do backend (`error.response.data.message`), cai para a mensagem do
- * próprio erro, e por fim um texto genérico.
+ * A mensagem do backend; sem ela, um texto que diz se houve ou não resposta.
+ *
+ * @param error Erro de uma chamada à API.
+ * @returns Mensagem em português.
+ */
+function readableMessage(error: AxiosError): string {
+    const data: unknown = error.response?.data
+    if (typeof data === "object" && data !== null && "message" in data) {
+        const message = (data as { message: unknown }).message
+        if (typeof message === "string" && message.length > 0) return message
+    }
+    return error.response ? SERVER_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE
+}
+
+/**
+ * Extrai uma mensagem de erro apresentável ao usuário: a do backend quando
+ * vem de uma chamada à API, a do próprio erro nos demais casos, e por fim um
+ * texto genérico.
  *
  * @param error Erro capturado (tipicamente de uma chamada `api.*`).
  * @returns Mensagem pronta para exibir.
  */
 export const extractErrorMessage = (error: unknown): string => {
-    if (axios.isAxiosError(error)) {
-        const data: unknown = error.response?.data
-        if (typeof data === "object" && data !== null && "message" in data) {
-            const message = (data as { message: unknown }).message
-            if (typeof message === "string" && message.length > 0) {
-                return message
-            }
-        }
-        if (error.message) return error.message
-    }
+    if (axios.isAxiosError(error)) return readableMessage(error)
     if (error instanceof Error && error.message) return error.message
     return "Erro inesperado. Tente novamente."
 }

@@ -13,9 +13,9 @@ vi.mock("@/services/tariff-flag.service", () => ({
 const mockConfig: TariffFlagConfig = {
     currentFlag: "RED_P1",
     greenPer100Kwh: 0,
-    yellowPer100Kwh: 1.88,
+    yellowPer100Kwh: 1.885,
     redP1Per100Kwh: 4.46,
-    redP2Per100Kwh: 7.87,
+    redP2Per100Kwh: 7.877,
     updatedAt: new Date().toISOString(),
 }
 
@@ -104,9 +104,9 @@ describe("TariffFlagListCard — sucesso", () => {
         expect(greenRow).toHaveTextContent("sem acréscimo")
 
         const yellowRow = screen.getByTestId("tariff-flag-row-YELLOW")
-        expect(yellowRow).toHaveTextContent(/\+ R\$\s?1,88 \/ 100 kWh/)
+        expect(yellowRow).toHaveTextContent(/\+ R\$\s?1,885 \/ 100 kWh/)
 
         const redP2Row = screen.getByTestId("tariff-flag-row-RED_P2")
-        expect(redP2Row).toHaveTextContent(/\+ R\$\s?7,87 \/ 100 kWh/)
+        expect(redP2Row).toHaveTextContent(/\+ R\$\s?7,877 \/ 100 kWh/)
     })
 })

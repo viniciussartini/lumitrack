@@ -103,7 +103,7 @@ const LandingNav = () => (
 const LandingHero = () => (
     <section className="max-w-1200px mx-auto grid grid-cols-1 items-center gap-10 px-5 py-12 sm:px-8 md:py-16 lg:grid-cols-2 lg:gap-18 lg:py-24">
         <div>
-            <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+            <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
                 Monitoramento de energia · Brasil
             </span>
             <hr className="border-divider my-3.5 border-t" />
@@ -114,10 +114,10 @@ const LandingHero = () => (
                 <br />
                 ele vire <span className="text-accent">conta</span>.
             </h1>
-            <p className="text-text/80 mt-22px max-w-[44ch] text-base leading-[1.55]">
+            <p className="text-text/80 mt-22px leading-1-55 max-w-[44ch] text-base">
                 O LumiTrack acompanha o consumo das suas unidades em tempo real, projeta o valor da
-                fatura e simula cenários para todos os grupos tarifários do sistema elétrico
-                brasileiro — do residencial B1 ao industrial de alta tensão.
+                fatura e simula cenários para todos os grupos tarifários do Brasil, do residencial
+                B1 ao industrial de alta tensão.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
                 <Button asChild size="lg">
@@ -172,12 +172,12 @@ const LandingLivePanel = () => {
                 </span>
                 <LiveBadge
                     label="Ao vivo"
-                    className="font-heading text-11 text-status-live gap-1.5 font-semibold tracking-[.08em] uppercase"
+                    className="font-heading text-11 text-status-success tracking-08em gap-1.5 font-semibold uppercase"
                 />
             </div>
             <div className="border-divider grid grid-cols-2 border-b">
                 <div className="border-divider p-18px border-r">
-                    <div className="font-heading text-text/55 text-11 mb-2 font-semibold tracking-[.08em] uppercase">
+                    <div className="font-heading text-text/55 text-11 tracking-08em mb-2 font-semibold uppercase">
                         Potência agora
                     </div>
                     <div className="font-heading text-44 font-features-['tnum'_1] leading-[.9] font-semibold">
@@ -186,7 +186,7 @@ const LandingLivePanel = () => {
                     </div>
                 </div>
                 <div className="p-18px">
-                    <div className="font-heading text-text/55 text-11 mb-2 font-semibold tracking-[.08em] uppercase">
+                    <div className="font-heading text-text/55 text-11 tracking-08em mb-2 font-semibold uppercase">
                         Custo projetado / h
                     </div>
                     <div className="text-status-warning font-heading text-44 font-features-['tnum'_1] leading-[.9] font-semibold">
@@ -196,7 +196,7 @@ const LandingLivePanel = () => {
                 </div>
             </div>
             <div className="px-18px pt-4 pb-1.5">
-                <div className="font-heading text-text/55 text-11 mb-2.5 font-semibold tracking-[.08em] uppercase">
+                <div className="font-heading text-text/55 text-11 tracking-08em mb-2.5 font-semibold uppercase">
                     Consumo · últimas 24h (kWh)
                 </div>
                 <LiveAreaChart />
@@ -206,7 +206,7 @@ const LandingLivePanel = () => {
                     <Tag
                         variant="outline"
                         className={cn(
-                            "gap-[7px] font-semibold",
+                            "gap-7px font-semibold",
                             TARIFF_FLAG_TEXT_CLASS[tariffFlag.currentFlag],
                             TARIFF_FLAG_BORDER_CLASS[tariffFlag.currentFlag],
                         )}
@@ -271,19 +271,27 @@ const LiveAreaChart = () => (
 )
 
 const METRICS = [
-    { value: "−18%", accent: "text-accent", label: "na conta média nos 3 primeiros meses" },
     { value: "24/7", accent: "", label: "leitura contínua de cada unidade" },
-    { value: "B1–A1", accent: "text-status-warning", label: "todos os grupos tarifários cobertos" },
+    {
+        value: "B1 a A1",
+        accent: "text-status-warning",
+        label: "todos os grupos tarifários cobertos",
+    },
     { value: "1 min", accent: "", label: "para cadastrar uma unidade e ver dados" },
 ]
 
 const LandingMetrics = () => (
     <section className="max-w-1200px mx-auto px-5 py-2 sm:px-8">
-        <Blueprint className="grid grid-cols-2 p-0 lg:grid-cols-4">
+        <Blueprint className="grid grid-cols-2 p-0 lg:grid-cols-3">
             {METRICS.map((metric, i) => (
                 <div
                     key={metric.label}
-                    className={`p-6 ${i > 0 ? "border-divider border-t lg:border-t-0 lg:border-l" : ""}`}
+                    className={cn(
+                        "p-6",
+                        i === 0
+                            ? "col-span-2 lg:col-span-1"
+                            : "border-divider border-t lg:border-t-0 lg:border-l",
+                    )}
                 >
                     <div
                         className={`font-heading font-features-['tnum'_1] text-4xl leading-none font-semibold ${metric.accent}`}
@@ -302,35 +310,35 @@ const FEATURES = [
         icon: Zap,
         title: "Consumo em tempo real",
         description:
-            "Veja kW e custo estimado no instante, por unidade, com projeção da fatura fechada no fim do ciclo.",
+            "Veja a potência em kW e o custo estimado de cada unidade na hora, com a projeção da fatura no fim do ciclo.",
         colorClass: "border-accent text-accent",
     },
     {
         icon: TrendingUp,
         title: "Histórico e tendências",
         description:
-            "Compare dias, meses e anos. Identifique picos, sazonalidade e desvios antes que virem surpresa.",
+            "Compare dias, meses e anos e encontre picos, sazonalidade e desvios antes de a fatura chegar.",
         colorClass: "border-accent text-accent",
     },
     {
         icon: BarChart3,
         title: "Comparação entre unidades",
         description:
-            "Coloque casa, loja e galpão lado a lado. Descubra qual unidade puxa o custo e por quê.",
+            "Coloque casa, loja e galpão lado a lado e descubra qual unidade puxa o custo e por quê.",
         colorClass: "border-accent text-accent",
     },
     {
         icon: Flag,
         title: "Bandeiras tarifárias",
         description:
-            "Verde, amarela ou vermelha — o painel reflete a bandeira vigente e recalcula seu custo automaticamente.",
+            "O painel mostra a bandeira vigente (verde, amarela ou vermelha) e recalcula seu custo automaticamente.",
         colorClass: "border-status-highlight text-status-highlight",
     },
 ]
 
 const LandingFeatures = () => (
     <section id="recursos" className="max-w-1200px mx-auto px-5 py-10 sm:px-8 md:py-14">
-        <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+        <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
             01 · O que você acompanha
         </span>
         <hr className="border-divider my-3.5 border-t" />
@@ -368,7 +376,7 @@ const FLAGS = [
     {
         name: "Verde",
         description:
-            "Condições favoráveis de geração. Sem acréscimo na tarifa — a hora mais barata de consumir.",
+            "As condições de geração estão favoráveis e a tarifa não tem acréscimo. É a hora mais barata de consumir.",
         value: "+ R$ 0,00",
         colorClass: "text-status-success",
         barClass: "bg-status-success",
@@ -376,16 +384,16 @@ const FLAGS = [
     {
         name: "Amarela",
         description:
-            "Geração mais cara. Um acréscimo moderado por 100 kWh — hora de acompanhar de perto.",
-        value: "+ R$ 1,88",
+            "A geração está mais cara e há um acréscimo moderado a cada 100 kWh. Vale acompanhar o consumo de perto.",
+        value: "+ R$ 1,885",
         colorClass: "text-status-warning",
         barClass: "bg-status-warning",
     },
     {
         name: "Vermelha",
         description:
-            "Geração no limite. O maior acréscimo por 100 kWh — deslocar consumo faz diferença real.",
-        value: "+ até R$ 7,87",
+            "A geração está no limite e o acréscimo a cada 100 kWh é o maior. Deslocar o consumo faz diferença na conta.",
+        value: "+ até R$ 7,877",
         colorClass: "text-status-danger",
         barClass: "bg-status-danger",
     },
@@ -393,13 +401,13 @@ const FLAGS = [
 
 const LandingFlags = () => (
     <section id="bandeiras" className="max-w-1200px mx-auto px-5 py-10 sm:px-8 md:py-14">
-        <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+        <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
             02 · Bandeiras tarifárias
         </span>
         <hr className="border-divider mt-3.5 mb-3 border-t" />
-        <p className="text-text/78 max-w-[60ch] text-base leading-[1.55]">
-            O sistema elétrico brasileiro sinaliza o custo de geração por cores. O LumiTrack aplica
-            o acréscimo certo ao seu consumo, para você saber o impacto no bolso em tempo real.
+        <p className="text-text/78 leading-1-55 max-w-[60ch] text-base">
+            A cor da bandeira indica quanto custa gerar energia. O LumiTrack aplica o acréscimo ao
+            seu consumo e mostra quanto ele pesa na conta.
         </p>
         <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-3">
             {FLAGS.map((flag) => (
@@ -430,23 +438,23 @@ const LandingReports = () => (
         className="max-w-1200px mx-auto grid grid-cols-1 items-center gap-9 px-5 py-10 sm:px-8 md:py-14 lg:grid-cols-[7fr_5fr] lg:gap-18"
     >
         <div>
-            <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+            <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
                 03 · Relatórios e simulações
             </span>
             <hr className="border-divider mt-3.5 mb-5 border-t" />
-            <h2 className="font-heading text-[clamp(28px,3.4vw,40px)] leading-[1.05] uppercase">
+            <h2 className="font-heading leading-1-05 text-[clamp(28px,3.4vw,40px)] uppercase">
                 Simule antes
                 <br />
                 de decidir
             </h2>
-            <p className="text-text/78 text-15-5 mt-5 leading-[1.55]">
-                Troque de grupo tarifário no simulador e veja o resultado em reais. Compare tarifa
-                convencional, branca e horária — e exporte relatórios prontos para a diretoria ou
+            <p className="text-text/78 text-15-5 leading-1-55 mt-5">
+                Troque de grupo tarifário no simulador e veja o resultado em reais. Compare as
+                tarifas convencional, branca e horária e exporte o relatório para a diretoria ou
                 para o contador.
             </p>
             <ul className="mt-22px flex list-none flex-col gap-3 p-0">
                 <li className="text-14-5 flex gap-3 leading-[1.4]">
-                    <span className="text-accent font-bold">→</span>Projeção de fatura por unidade e
+                    <span className="text-accent font-bold">→</span>Projeção da fatura por unidade e
                     consolidada
                 </li>
                 <li className="text-14-5 flex gap-3 leading-[1.4]">
@@ -525,20 +533,20 @@ const AUDIENCE = [
         tagClass: "tag-accent",
         title: "Sua casa sob controle",
         description:
-            "Acompanhe o consumo do dia, receba a projeção da conta e descubra quais hábitos pesam na fatura — sem planilha, direto no painel.",
+            "Acompanhe no painel o consumo do dia e a projeção da conta e descubra quais hábitos pesam na fatura, sem precisar de planilha.",
     },
     {
         tagLabel: "Pessoa jurídica",
         tagClass: "bg-status-highlight/15 text-status-highlight",
         title: "Todas as unidades, um painel",
         description:
-            "Consolide filiais, compare centros de custo e simule mudanças de tarifa em escala. Relatórios prontos para gestão de energia e compliance.",
+            "Consolide filiais, compare centros de custo e simule mudanças de tarifa em várias unidades. Os relatórios servem à gestão de energia e ao compliance.",
     },
 ]
 
 const LandingAudience = () => (
     <section id="planos" className="max-w-1200px mx-auto px-5 py-10 sm:px-8 md:py-14">
-        <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+        <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
             04 · Para quem é
         </span>
         <hr className="border-divider my-3.5 border-t" />
@@ -547,7 +555,7 @@ const LandingAudience = () => (
                 <Blueprint key={item.tagLabel} className="p-30px">
                     <Tag className={`font-semibold ${item.tagClass}`}>{item.tagLabel}</Tag>
                     <h3 className="font-heading mt-4 text-2xl uppercase">{item.title}</h3>
-                    <p className="text-text/78 text-14-5 mt-3 leading-[1.55]">{item.description}</p>
+                    <p className="text-text/78 text-14-5 leading-1-55 mt-3">{item.description}</p>
                 </Blueprint>
             ))}
         </div>
@@ -556,11 +564,22 @@ const LandingAudience = () => (
 
 const LandingClose = () => (
     <section className="max-w-1200px mx-auto px-5 py-12 sm:px-8 md:py-18">
-        <Blueprint className="bg-accent-900 p-8 text-white sm:p-14">
+        <Blueprint className="bg-accent-900 relative isolate p-8 text-white sm:p-14">
+            <div
+                aria-hidden="true"
+                data-testid="landing-close-decoration"
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+            >
+                <img
+                    src="/lumitrack-logo.svg"
+                    alt=""
+                    className="absolute -top-24 -right-22 aspect-8/9 h-auto w-2/5 max-w-120 min-w-75 opacity-20"
+                />
+            </div>
             <h2 className="font-heading max-w-[20ch] text-[clamp(28px,3.6vw,44px)] leading-[1.03] uppercase">
                 Comece a monitorar suas unidades hoje.
             </h2>
-            <p className="text-15-5 mt-18px max-w-[52ch] leading-[1.55] text-white/78">
+            <p className="text-15-5 mt-18px leading-1-55 max-w-[52ch] text-white/78">
                 Crie sua conta em minutos, cadastre suas unidades e acompanhe o consumo em tempo
                 real, com histórico, comparação e bandeiras tarifárias.
             </p>
@@ -648,7 +667,7 @@ const LandingFooter = () => (
                         </span>
                     </span>
                 </span>
-                <p className="text-text/62 text-13 mt-3.5 max-w-[34ch] leading-[1.55]">
+                <p className="text-text/62 text-13 leading-1-55 mt-3.5 max-w-[34ch]">
                     Monitoramento de energia elétrica para pessoas físicas e jurídicas do Brasil.
                 </p>
                 {/* Canal de comunicação com o titular (LGPD Art. 18) —
@@ -664,7 +683,7 @@ const LandingFooter = () => (
             </div>
             {FOOTER_COLUMNS.map((column) => (
                 <div key={column.title}>
-                    <div className="font-heading text-text/55 text-11 mb-3.5 font-semibold tracking-[.09em] uppercase">
+                    <div className="font-heading text-text/55 text-11 tracking-09em mb-3.5 font-semibold uppercase">
                         {column.title}
                     </div>
                     <div className="text-13-5 flex flex-col gap-2.5">

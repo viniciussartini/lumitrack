@@ -32,13 +32,21 @@ export interface PollingLoopOptions {
     shouldRun?: () => boolean
 }
 
+/**
+ * Leitura periódica com uma requisição por vez, prazo por leitura e aviso depois de
+ * falhas seguidas.
+ */
 export class PollingLoop {
     private timer: ReturnType<typeof setInterval> | null = null
     private inFlight = false
     private consecutiveFailures = 0
 
+    /**
+     * @param options - Leitura, intervalo, prazo e reações.
+     */
     constructor(private readonly options: PollingLoopOptions) {}
 
+    /** Começa a ler no intervalo configurado. Chamada repetida não cria outro timer. */
     start(): void {
         if (this.timer) {
             return
@@ -48,6 +56,7 @@ export class PollingLoop {
         }, this.options.intervalMs)
     }
 
+    /** Para de ler e zera a contagem de falhas. */
     stop(): void {
         if (this.timer) {
             clearInterval(this.timer)

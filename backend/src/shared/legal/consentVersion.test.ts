@@ -16,8 +16,8 @@ const privacyPolicy = readFileSync(privacyPolicyPath, "utf-8")
 
 describe("CURRENT_CONSENT_VERSION", () => {
     it("bate com a versão declarada no cabeçalho de privacy-policy.md", () => {
-        const match = privacyPolicy.match(/^\*\*Versão (\S+) —/m)
-        expect(match, "cabeçalho '**Versão X —' não encontrado em privacy-policy.md").not.toBeNull()
+        const match = privacyPolicy.match(/^\*\*Versão (\S+?),/m)
+        expect(match, "cabeçalho '**Versão X,' não encontrado em privacy-policy.md").not.toBeNull()
         expect(match![1]).toBe(CURRENT_CONSENT_VERSION)
     })
 })

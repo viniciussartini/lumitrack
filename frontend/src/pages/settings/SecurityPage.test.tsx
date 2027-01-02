@@ -188,13 +188,13 @@ describe("SecurityPage — fluxo de disable", () => {
         renderPage()
 
         await user.click(await screen.findByRole("button", { name: /desativar 2fa/i }))
-        await user.type(screen.getByLabelText(/senha atual/i), "Senha@123")
+        await user.type(screen.getByLabelText(/senha atual/i), "SenhaForte@12345")
         await user.type(screen.getByLabelText(/código de verificação/i), "123456")
         await user.click(screen.getByRole("button", { name: /^desativar 2fa$/i }))
 
         await waitFor(() => {
             expect(authService.mfaDisable).toHaveBeenCalledWith({
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 code: "123456",
             })
         })

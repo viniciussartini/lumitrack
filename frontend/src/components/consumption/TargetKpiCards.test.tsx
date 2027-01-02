@@ -31,7 +31,7 @@ describe("TargetKpiCards", () => {
     it("sem leitura ainda, os dois valores são traço, sem explicação de tarifa", () => {
         render(<TargetKpiCards kpis={{ isLoading: false, todayKwh: null, month: null }} />)
 
-        expect(screen.getAllByText("—")).toHaveLength(2)
+        expect(screen.getAllByText("-")).toHaveLength(2)
         expect(screen.queryByText(/indisponível/i)).not.toBeInTheDocument()
     })
 
@@ -43,7 +43,7 @@ describe("TargetKpiCards", () => {
         )
 
         expect(screen.getByText("5,00")).toBeInTheDocument()
-        expect(screen.getByText("—")).toBeInTheDocument()
+        expect(screen.getByText("-")).toBeInTheDocument()
         expect(screen.getByText("Custo indisponível para esta tarifa.")).toBeInTheDocument()
         expect(screen.queryByText(/R\$/)).not.toBeInTheDocument()
     })
@@ -52,6 +52,6 @@ describe("TargetKpiCards", () => {
         render(<TargetKpiCards kpis={{ isLoading: true, todayKwh: null, month: null }} />)
 
         expect(screen.getAllByLabelText("Carregando")).toHaveLength(2)
-        expect(screen.queryByText("—")).not.toBeInTheDocument()
+        expect(screen.queryByText("-")).not.toBeInTheDocument()
     })
 })

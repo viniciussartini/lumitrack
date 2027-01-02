@@ -39,7 +39,7 @@ export const TariffFlagListCard = () => {
                 )}
 
                 {isError && (
-                    <div role="alert" className="text-status-danger/85 text-sm">
+                    <div role="alert" className="text-status-danger text-sm">
                         {error instanceof Error
                             ? error.message
                             : "Não foi possível carregar as bandeiras tarifárias."}

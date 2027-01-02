@@ -14,6 +14,28 @@ const emailField = z
 // viram fábricas em vez de constantes.
 
 /**
+ * Confirmação da exclusão de conta: senha atual e, com MFA ativo, o código do
+ * autenticador ou de backup.
+ */
+export const makeDeleteAccountSchema = (mfaEnabled: boolean) =>
+    z
+        .object({
+            password: z.string().min(1, "Informe sua senha atual"),
+            code: z.string().optional(),
+        })
+        .superRefine((data, ctx) => {
+            if (mfaEnabled && !data.code?.trim()) {
+                ctx.addIssue({
+                    code: "custom",
+                    message: "Informe o código de autenticação",
+                    path: ["code"],
+                })
+            }
+        })
+
+export type DeleteAccountFormData = z.infer<ReturnType<typeof makeDeleteAccountSchema>>
+
+/**
  * Edição de perfil — PF: nome/sobrenome/e-mail/senha atual (condicional).
  * CPF nunca aparece aqui: o campo é sempre `disabled` no form (a UI nem
  * tenta enviá-lo), espelhando updateUserSchema do backend, que já não o

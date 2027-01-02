@@ -20,6 +20,14 @@ export interface IngestionHealthInput {
  * acusar o caso em que a amostra chega e o banco a recusa. O silêncio conta a
  * partir do mais recente entre a última gravação e o início do monitoramento,
  * para um período sem medidores não valer como parada.
+ *
+ * @param input - Instante atual e situação da ingestão.
+ * @param input.now - Instante de referência.
+ * @param input.monitoringSince - Desde quando há medidor monitorado.
+ * @param input.lastPersistedAt - Última gravação aceita pelo banco.
+ * @param input.monitoredMeters - Medidores dos quais se espera leitura.
+ * @param input.staleAfterSeconds - Silêncio tolerado.
+ * @returns A situação e o tempo em silêncio.
  */
 export function evaluateIngestionHealth({
     now,

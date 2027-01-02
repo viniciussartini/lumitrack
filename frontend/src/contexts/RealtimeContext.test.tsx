@@ -5,6 +5,7 @@ import { MemoryRouter, useNavigate } from "react-router"
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query"
 import {
     RealtimeProvider,
+    useReadingDetail,
     useRealtimeConnection,
     useRealtimeReadings,
 } from "@/contexts/RealtimeContext"
@@ -154,6 +155,99 @@ describe("RealtimeContext — vida da conexão", () => {
         act(() => goTo("/propriedades"))
 
         expect(mockedCreateAppStream).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("RealtimeContext — detalhe de um medidor", () => {
+    let state: { isConnected: boolean; meterIds: string[] }
+
+    const StateProbe = () => {
+        const { isConnected } = useRealtimeConnection()
+        const { readingsByMeterId } = useRealtimeReadings()
+        useEffect(() => {
+            state = { isConnected, meterIds: Object.keys(readingsByMeterId) }
+        })
+        return null
+    }
+
+    const DetailProbe = () => {
+        useReadingDetail("meter-1")
+        return null
+    }
+
+    const tree = (queryClient: QueryClient, showDetail: boolean) => (
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+                <RealtimeProvider>
+                    <StateProbe />
+                    {showDetail && <DetailProbe />}
+                </RealtimeProvider>
+            </MemoryRouter>
+        </QueryClientProvider>
+    )
+
+    const lastOptions = () => mockedCreateAppStream.mock.lastCall![0]
+
+    it("reabre o stream pedindo o detalhe e volta ao compacto ao sair", async () => {
+        const close = vi.fn()
+        mockedCreateAppStream.mockImplementation(() => close)
+        const queryClient = new QueryClient()
+        const { rerender } = render(tree(queryClient, false))
+        await waitFor(() => expect(mockedCreateAppStream).toHaveBeenCalled())
+        expect(lastOptions().detailMeterId).toBeUndefined()
+
+        rerender(tree(queryClient, true))
+        expect(lastOptions().detailMeterId).toBe("meter-1")
+
+        rerender(tree(queryClient, false))
+        expect(lastOptions().detailMeterId).toBeUndefined()
+        expect(close).toHaveBeenCalledTimes(2)
+    })
+
+    it("mantém as leituras e a conexão na troca, e busca o que perdeu ao reabrir", async () => {
+        const queryClient = new QueryClient()
+        const { rerender } = render(tree(queryClient, false))
+        await waitFor(() => expect(mockedCreateAppStream).toHaveBeenCalled())
+        act(() => {
+            lastOptions().onOpen?.()
+            lastOptions().onReading?.({
+                meterId: "meter-2",
+                voltage: 220,
+                current: 1,
+                powerW: 220,
+                receivedAt: new Date().toISOString(),
+            })
+        })
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+        rerender(tree(queryClient, true))
+        expect(state).toEqual({ isConnected: true, meterIds: ["meter-2"] })
+
+        act(() => {
+            lastOptions().onOpen?.()
+        })
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.alerts.all })
+    })
+})
+
+describe("RealtimeContext — reabertura do stream", () => {
+    it("refaz notificações e disparos só quando a conexão volta", async () => {
+        const { queryClient } = renderApp()
+        await waitFor(() => expect(mockedCreateAppStream).toHaveBeenCalled())
+        const capturedOptions = mockedCreateAppStream.mock.calls[0]?.[0] as AppStreamOptions
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+
+        act(() => {
+            capturedOptions.onOpen?.()
+        })
+        expect(invalidate).not.toHaveBeenCalled()
+
+        act(() => {
+            capturedOptions.onOpen?.()
+        })
+
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.notifications.list() })
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.alerts.all })
     })
 })
 

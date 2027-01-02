@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import { AxiosError, type AxiosResponse } from "axios"
 import { authService } from "@/services/auth.service"
 import type { IndividualRegisterInput, User } from "@/types/auth.types"
 
@@ -12,7 +13,7 @@ vi.mock("@/services/api", () => ({
     ensureFreshSession: vi.fn(),
 }))
 
-import { api } from "@/services/api"
+import { api, ensureFreshSession } from "@/services/api"
 
 const mockUser: User = {
     id: "user-123",
@@ -41,12 +42,12 @@ describe("authService.login", () => {
 
         await authService.login({
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
         })
 
         expect(api.post).toHaveBeenCalledWith("/auth/login", {
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             channel: "WEB",
         })
     })
@@ -61,7 +62,7 @@ describe("authService.login", () => {
 
         const result = await authService.login({
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
         })
 
         expect(api.get).toHaveBeenCalledWith("/auth/me")
@@ -69,14 +70,14 @@ describe("authService.login", () => {
     })
 
     it("propaga o erro quando o backend retorna 401 (sem chamar /auth/me)", async () => {
-        vi.mocked(api.post).mockRejectedValueOnce(new Error("Credenciais inválidas"))
+        vi.mocked(api.post).mockRejectedValueOnce(new Error("E-mail ou senha inválidos"))
 
         await expect(
             authService.login({
                 email: "x@x.com",
                 password: "errada",
             }),
-        ).rejects.toThrow("Credenciais inválidas")
+        ).rejects.toThrow("E-mail ou senha inválidos")
 
         expect(api.get).not.toHaveBeenCalled()
     })
@@ -91,7 +92,7 @@ describe("authService.login", () => {
 
         const result = await authService.login({
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
         })
 
         expect(result).toEqual({ mfaRequired: true, mfaToken: "mfa-token-123" })
@@ -226,10 +227,10 @@ describe("authService.mfaDisable", () => {
     it("envia senha + code para POST /auth/mfa/disable", async () => {
         vi.mocked(api.post).mockResolvedValueOnce({ data: { status: "success" } })
 
-        await authService.mfaDisable({ password: "Senha@123", code: "123456" })
+        await authService.mfaDisable({ password: "SenhaForte@12345", code: "123456" })
 
         expect(api.post).toHaveBeenCalledWith("/auth/mfa/disable", {
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             code: "123456",
         })
     })
@@ -251,6 +252,50 @@ describe("authService.logout", () => {
     })
 })
 
+const httpError = (status: number): AxiosError =>
+    new AxiosError("falhou", undefined, undefined, undefined, { status } as AxiosResponse)
+
+describe("authService.getCurrentUser — token de acesso vencido", () => {
+    beforeEach(() => {
+        document.cookie = "lumitrack_refresh_csrf=token-de-renovacao"
+    })
+
+    afterEach(() => {
+        document.cookie = "lumitrack_refresh_csrf=; Max-Age=0"
+    })
+
+    it("renova a sessão e busca o usuário de novo", async () => {
+        vi.mocked(api.get)
+            .mockRejectedValueOnce(httpError(401))
+            .mockResolvedValueOnce({ data: { status: "success", data: mockUser } })
+        vi.mocked(ensureFreshSession).mockResolvedValueOnce(undefined)
+
+        const user = await authService.getCurrentUser()
+
+        expect(ensureFreshSession).toHaveBeenCalledOnce()
+        expect(user).toEqual(mockUser)
+    })
+
+    it("retorna null quando a renovação é recusada", async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(httpError(401))
+        vi.mocked(ensureFreshSession).mockRejectedValueOnce(httpError(401))
+
+        const user = await authService.getCurrentUser()
+
+        expect(user).toBeNull()
+        expect(api.get).toHaveBeenCalledOnce()
+    })
+
+    it("não renova quando a falha não é de autenticação", async () => {
+        vi.mocked(api.get).mockRejectedValueOnce(httpError(500))
+
+        const user = await authService.getCurrentUser()
+
+        expect(user).toBeNull()
+        expect(ensureFreshSession).not.toHaveBeenCalled()
+    })
+})
+
 describe("authService.getCurrentUser", () => {
     it("retorna o usuário quando há sessão ativa", async () => {
         vi.mocked(api.get).mockResolvedValueOnce({
@@ -264,11 +309,12 @@ describe("authService.getCurrentUser", () => {
     })
 
     it("retorna null quando não há sessão (401)", async () => {
-        vi.mocked(api.get).mockRejectedValueOnce(new Error("401"))
+        vi.mocked(api.get).mockRejectedValueOnce(httpError(401))
 
         const user = await authService.getCurrentUser()
 
         expect(user).toBeNull()
+        expect(ensureFreshSession).not.toHaveBeenCalled()
     })
 })
 
@@ -279,7 +325,7 @@ describe("authService.getCurrentUser", () => {
 const validIndividualInput: IndividualRegisterInput = {
     userType: "INDIVIDUAL",
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     firstName: "João",
     lastName: "Silva",
     cpf: "529.982.247-25",
@@ -351,11 +397,11 @@ describe("authService.confirmEmailChange", () => {
 
     it("propaga erro quando o token é inválido/expirado/já usado", async () => {
         vi.mocked(api.post).mockRejectedValueOnce(
-            new Error("Token de confirmação inválido ou expirado"),
+            new Error("O link de confirmação é inválido ou expirou."),
         )
 
         await expect(authService.confirmEmailChange("token-ruim")).rejects.toThrow(
-            "Token de confirmação inválido ou expirado",
+            "O link de confirmação é inválido ou expirou.",
         )
     })
 })

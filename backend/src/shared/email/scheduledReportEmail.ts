@@ -1,16 +1,17 @@
 import { env } from "@/config/env.js"
+import { renderEmail } from "@/shared/email/layout.js"
 import { transporter } from "@/shared/email/transport.js"
 import type {
     ScheduledReportEmail,
     SendScheduledReportEmailFn,
 } from "@/modules/report-schedule/ReportScheduleRunner.js"
 
-const SCHEDULED_REPORT_LABELS: Record<ScheduledReportEmail["reportType"], string> = {
-    MONTHLY: "mensal de consumo",
-    CONSUMPTION: "de consumo",
-    ALERTS: "de alertas",
-    POWER_QUALITY: "de qualidade de energia",
-    DEMAND: "de demanda",
+const SCHEDULED_REPORT_TITLES: Record<ScheduledReportEmail["reportType"], string> = {
+    MONTHLY: "Relatório mensal de consumo",
+    CONSUMPTION: "Relatório de consumo",
+    ALERTS: "Relatório de alertas",
+    POWER_QUALITY: "Relatório de qualidade de energia",
+    DEMAND: "Relatório de demanda",
 }
 
 /**
@@ -24,25 +25,29 @@ const SCHEDULED_REPORT_LABELS: Record<ScheduledReportEmail["reportType"], string
 export const sendScheduledReportEmail: SendScheduledReportEmailFn = async (
     email: ScheduledReportEmail,
 ): Promise<void> => {
-    const label = SCHEDULED_REPORT_LABELS[email.reportType]
+    const title = SCHEDULED_REPORT_TITLES[email.reportType]
+    const body = renderEmail({
+        title,
+        paragraphs: [
+            [
+                `O ${title.toLowerCase()} está em anexo. Ele foi gerado pelo `,
+                { strong: "LumiTrack" },
+                " e se refere a ",
+                { strong: email.periodLabel },
+                ".",
+            ],
+        ],
+        note: "Este envio foi programado por um usuário do LumiTrack. Se você não esperava esta mensagem, ignore-a.",
+    })
 
     const info = await transporter.sendMail({
         from: env.SMTP_FROM,
         to: env.SMTP_FROM,
         bcc: email.recipients,
-        subject: `Relatório ${label} — LumiTrack`,
-        text: `Segue em anexo o relatório ${label} do LumiTrack, referente ao período ${email.periodLabel}.\n\nEste envio foi programado por um usuário do LumiTrack. Se você não esperava esta mensagem, ignore-a.`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #1a1a1a;">Relatório ${label}</h2>
-                <p>Segue em anexo o relatório ${label} do <strong>LumiTrack</strong>, referente ao período <strong>${email.periodLabel}</strong>.</p>
-                <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
-                <p style="color: #9ca3af; font-size: 12px;">
-                    Este envio foi programado por um usuário do LumiTrack. Se você não esperava esta mensagem, ignore-a.
-                </p>
-            </div>
-        `,
+        subject: `${title} do LumiTrack`,
+        ...body,
         attachments: [
+            ...body.attachments,
             {
                 filename: email.fileName,
                 content: email.content,

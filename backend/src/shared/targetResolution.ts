@@ -21,18 +21,28 @@ export interface TargetResolutionRepositories {
     deviceRepository: DeviceRepository
 }
 
-// Resolve a propriedade raiz de um alvo (ela mesma, ou subindo até ela) —
-// é dela que vem o dono (checagem de ownership) e, para quem precisar,
-// distribuidora/sistema elétrico/CIP. Compartilhado entre `ConsumptionService`
-// e `MeterReadingService` — os dois precisam da mesma checagem de posse antes
-// de agregar `MeterReading` de um medidor vinculado a PROPERTY/AREA/DEVICE.
-//
-// Cada ramo é uma única query (`findByIdWithProperty` resolve o `include`
-// aninhado direto no repository) em vez dos até 3 round trips sequenciais
-// que existiam antes. `Area.propertyId` e `Device.areaId` são FKs
-// obrigatórias no schema — não existe estado em que a área/o device exista
-// mas a propriedade não; por isso a única falha possível em cada ramo é o
-// próprio id do alvo não existir, não um nível intermediário da cadeia.
+/**
+ * Resolve a propriedade raiz de um alvo (ela mesma, ou subindo até ela) — é dela que vem
+ * o dono (checagem de ownership) e, para quem precisar, distribuidora/sistema
+ * elétrico/CIP. Compartilhado entre `ConsumptionService` e `MeterReadingService` — os
+ * dois precisam da mesma checagem de posse antes de agregar `MeterReading` de um medidor
+ * vinculado a PROPERTY/AREA/DEVICE.
+ *
+ * Cada ramo é uma única query (`findByIdWithProperty` resolve o `include` aninhado
+ * direto no repository), sem round trips sequenciais. `Area.propertyId` e
+ * `Device.areaId` são FKs obrigatórias no schema — não existe estado em que a área/o
+ * device exista mas a propriedade não; por isso a única falha possível em cada ramo é o
+ * próprio id do alvo não existir, não um nível intermediário da cadeia.
+ *
+ * @param targetType - Tipo do alvo.
+ * @param targetId - Id do alvo.
+ * @param repositories - Repositórios de propriedade, área e dispositivo.
+ * @param repositories.propertyRepository - Busca a propriedade.
+ * @param repositories.areaRepository - Busca a área já com a propriedade.
+ * @param repositories.deviceRepository - Busca o dispositivo já com a propriedade.
+ * @returns A propriedade raiz.
+ * @throws {NotFoundError} Quando o alvo não existe.
+ */
 export async function resolveRootProperty(
     targetType: TargetType,
     targetId: string,
@@ -90,6 +100,9 @@ export async function resolveOwnedRootProperty(
  * @param targetIds - Ids dos alvos.
  * @param userId - Id do usuário dono.
  * @param repositories - Repositórios de propriedade, área e dispositivo.
+ * @param repositories.propertyRepository - Filtra propriedades pelo dono.
+ * @param repositories.areaRepository - Filtra áreas pelo dono.
+ * @param repositories.deviceRepository - Filtra dispositivos pelo dono.
  * @returns Mapa alvo → propriedade raiz, só com os alvos do usuário.
  */
 export async function resolveOwnedRootProperties(

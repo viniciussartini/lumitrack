@@ -9,11 +9,12 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "check:exposicao": "node scripts/verificar-dados-expostos.mjs",
+        "check:rastreabilidade": "node scripts/verificar-rastreabilidade.mjs",
         "test": "node --test scripts/*.test.mjs"
     },
     "devDependencies": {
         "husky": "^9.1.7",
-        "lint-staged": "^16.2.6",
-        "prettier": "^3.9.6"
+        "lint-staged": "^17.7.1",
+        "prettier": "^3.10.3"
     }
 }

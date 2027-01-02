@@ -43,18 +43,67 @@ const STRICT_MODE_MOUNT_ATTEMPTS = 2
  * há ninguém do lado do app pra processar); só a requisição seguinte a essas
  * (um reconnect de verdade, após a conexão sobrevivente ter fechado e a lib
  * retentado) cai no fallback.
+ *
+ * `initialBody` em forma de função é resolvido só quando a requisição chega,
+ * e a resposta espera por ele.
  */
-export const mockSseStream = async (page: Page, initialBody: string): Promise<void> => {
+export const mockSseStream = async (
+    page: Page,
+    initialBody: string | (() => Promise<string>),
+): Promise<void> => {
     let requestCount = 0
 
-    await page.route("**/api/iot/stream", (route) => {
+    await page.route("**/api/iot/stream*", async (route) => {
         requestCount += 1
 
         const isStrictModeMountAttempt = requestCount <= STRICT_MODE_MOUNT_ATTEMPTS
-        const body = isStrictModeMountAttempt
-            ? initialBody
-            : sseEvent("connected", { meterCount: 1 })
+        if (!isStrictModeMountAttempt) {
+            const body = sseEvent("connected", { meterCount: 1 })
+            return route.fulfill({ status: 200, contentType: "text/event-stream", body })
+        }
+
+        const body = typeof initialBody === "string" ? initialBody : await initialBody()
 
         return route.fulfill({ status: 200, contentType: "text/event-stream", body })
     })
+}
+
+/**
+ * Registra um stream que só entrega a leitura quando o teste pedir.
+ *
+ * A tela considera obsoleta a leitura com `receivedAt` mais de 10s atrás, e o
+ * relógio instalado na página continua correndo enquanto ela carrega: uma hora
+ * fixa faria a leitura já nascer obsoleta numa carga lenta. Por isso o
+ * `receivedAt` é o que o relógio da página marca na entrega, calculado uma vez
+ * para que uma reconexão não traga uma leitura mais nova.
+ *
+ * @param page - Página com `page.clock` instalado.
+ * @param reading - Leitura sem `receivedAt`.
+ * @returns Função que libera a entrega; chame com a tela já montada.
+ */
+export const mockHeldSseReading = async (
+    page: Page,
+    reading: Record<string, unknown>,
+): Promise<() => void> => {
+    let release = (): void => {}
+    const released = new Promise<void>((resolve) => {
+        release = resolve
+    })
+
+    const buildBody = async (): Promise<string> => {
+        const now = await page.evaluate(() => Date.now())
+        return (
+            sseEvent("connected", { meterCount: 1 }) +
+            sseEvent("reading", { ...reading, receivedAt: new Date(now).toISOString() })
+        )
+    }
+
+    let body: Promise<string> | undefined
+    await mockSseStream(page, async () => {
+        await released
+        body ??= buildBody()
+        return body
+    })
+
+    return release
 }

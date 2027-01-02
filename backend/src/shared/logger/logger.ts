@@ -6,16 +6,27 @@ import { env } from "@/config/env.js"
 // do singleton `env` (e do `NODE_ENV=test` fixado globalmente pelo
 // vitest.config.ts) dentro da lógica que decide o comportamento do logger.
 
-// Em testes, silenciamos por padrão (ruído de centenas de testes) a menos
-// que alguém esteja depurando algo e tenha setado LOG_LEVEL explicitamente.
+/**
+ * Em testes o nível é sempre `silent`, qualquer que seja o `LOG_LEVEL`: o ruído de
+ * centenas de testes esconderia as falhas.
+ *
+ * @param nodeEnv - Ambiente de execução.
+ * @param logLevel - Nível configurado.
+ * @returns O nível efetivo.
+ */
 export function resolveLogLevel(nodeEnv: string, logLevel: string): string {
     return nodeEnv === "test" ? "silent" : logLevel
 }
 
-// JSON puro em produção (consumido por agregadores de log); pretty-print
-// legível em desenvolvimento. `pino-pretty` é dependência direta (não dev)
-// porque o transport é carregado em runtime — uma instalação que prunar
-// devDependencies e depois rodar com NODE_ENV=development quebraria.
+/**
+ * JSON puro em produção (consumido por agregadores de log); pretty-print legível em
+ * desenvolvimento. `pino-pretty` é dependência direta (não dev) porque o transport é
+ * carregado em runtime — uma instalação que prunar devDependencies e depois rodar com
+ * NODE_ENV=development quebraria.
+ *
+ * @param nodeEnv - Ambiente de execução.
+ * @returns O transporte do `pino`, ou `undefined` para a saída padrão.
+ */
 export function resolveTransport(nodeEnv: string): pino.TransportSingleOptions | undefined {
     if (nodeEnv === "production" || nodeEnv === "test") {
         return undefined

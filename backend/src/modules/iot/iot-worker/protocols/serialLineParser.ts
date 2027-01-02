@@ -26,18 +26,30 @@ export interface SerialLineParserOptions {
     buildRawFallback: (trimmed: string) => Record<string, unknown>
 }
 
+/** Junta os bytes de uma porta serial em linhas e entrega cada uma como amostra. */
 export class SerialLineParser {
     buffer = ""
 
+    /**
+     * @param options - Medidor, destino das linhas e tratamento do que não é JSON.
+     */
     constructor(private readonly options: SerialLineParserOptions) {}
 
-    // Chamado no disconnect() da conexão — descarta qualquer fragmento de
-    // linha incompleta acumulado, para uma reconexão futura não misturar
-    // bytes de sessões diferentes.
+    /**
+     * Chamado no disconnect() da conexão — descarta qualquer fragmento de linha
+     * incompleta acumulado, para uma reconexão futura não misturar bytes de sessões
+     * diferentes.
+     */
     reset(): void {
         this.buffer = ""
     }
 
+    /**
+     * Acrescenta um pedaço recebido e entrega as linhas que se completaram. Descarta o
+     * acumulado que passar do teto sem terminador.
+     *
+     * @param chunk - Bytes recebidos.
+     */
     feed(chunk: Buffer): void {
         this.buffer += chunk.toString()
 

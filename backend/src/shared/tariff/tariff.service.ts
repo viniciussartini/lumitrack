@@ -161,7 +161,7 @@ export type GroupATariffResult = {
 // Ultrapassagem de demanda: acima de 5% de tolerância sobre a demanda
 // contratada, o excedente é cobrado ao triplo da tarifa de demanda — mesma
 // tarifa usada na parcela contratada, não uma tarifa própria de penalidade.
-const DEMAND_OVERAGE_TOLERANCE = 1.05
+export const DEMAND_OVERAGE_TOLERANCE = 1.05
 const DEMAND_OVERAGE_MULTIPLIER = 3
 
 // Fator de potência de referência (mínimo regulatório antes de gerar
@@ -175,6 +175,10 @@ const DEMAND_OVERAGE_MULTIPLIER = 3
 const REFERENCE_POWER_FACTOR = 0.92
 export const REFERENCE_REACTIVE_RATIO = Math.tan(Math.acos(REFERENCE_POWER_FACTOR))
 
+/**
+ * Cálculo de custo da energia a partir de consumo e tarifas já resolvidos, sem acesso a
+ * banco.
+ */
 export class TariffService {
     // Cálculo "por dentro": os tributos incidem sobre o próprio preço final,
     // não sobre a base antes deles — é assim que a conta de energia
@@ -331,9 +335,14 @@ export class TariffService {
         }
     }
 
-    // Alvo PROPERTY: aplica o piso de disponibilidade (mínimo faturável) e
-    // soma a CIP municipal FORA da base de tributos (é uma taxa fixa da
-    // prefeitura, não energia elétrica).
+    /**
+     * Alvo PROPERTY: aplica o piso de disponibilidade (mínimo faturável) e soma a CIP
+     * municipal FORA da base de tributos (é uma taxa fixa da prefeitura, não energia
+     * elétrica).
+     *
+     * @param input - Consumo, sistema elétrico, tarifas, tributos e CIP.
+     * @returns O custo detalhado da unidade consumidora.
+     */
     calculateForProperty(input: PropertyTariffInput): TariffResult {
         const floorKwh = AVAILABILITY_FLOOR_KWH[input.electricalSystem]
         const kwhBilled = Math.max(input.kwhConsumed, floorKwh)
@@ -430,9 +439,14 @@ export class TariffService {
         }
     }
 
-    // Alvo AREA/DEVICE: só energia + bandeira + tributos sobre o consumo real
-    // do submedidor — sem piso (não é a UC inteira) e sem CIP (cobrada uma
-    // única vez na conta da UC, não pró-rata por área/dispositivo).
+    /**
+     * Alvo AREA/DEVICE: só energia + bandeira + tributos sobre o consumo real do
+     * submedidor — sem piso (não é a UC inteira) e sem CIP (cobrada uma única vez na
+     * conta da UC, não pró-rata por área/dispositivo).
+     *
+     * @param input - Consumo, tarifas e tributos.
+     * @returns O custo detalhado do submedidor.
+     */
     calculateForSubTarget(input: SubTargetTariffInput): TariffResult {
         const core = this.calculateCore(
             input.kwhConsumed,

@@ -64,14 +64,14 @@ export const BrandPanel = ({ eyebrow, headline, description, extra }: BrandPanel
         </Link>
 
         <div className="relative">
-            <span className="font-heading text-status-highlight text-13 block leading-none font-semibold tracking-[.09em] uppercase">
+            <span className="font-heading text-status-highlight text-13 tracking-09em block leading-none font-semibold uppercase">
                 {eyebrow}
             </span>
             <h1 className="font-heading mt-4 max-w-[16ch] text-[clamp(30px,3.4vw,46px)] leading-[1.04] font-semibold uppercase">
                 {headline}
             </h1>
             {description && (
-                <p className="text-15 mt-18px text-on-accent-dark/78 max-w-[42ch] leading-[1.55]">
+                <p className="text-15 mt-18px text-on-accent-dark/78 leading-1-55 max-w-[42ch]">
                     {description}
                 </p>
             )}

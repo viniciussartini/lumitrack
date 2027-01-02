@@ -105,7 +105,7 @@ export const DeviceForm = ({
                     step="1"
                     min="1"
                     placeholder="1200"
-                    helperText="Opcional. Ex: Geladeira ~150W · Microondas ~1200W · Ar-condicionado ~1500W · TV LED 40\' ~50W"
+                    helperText="Opcional. Ex.: geladeira ~150 W · micro-ondas ~1.200 W · ar-condicionado ~1.500 W · TV LED de 40 polegadas ~50 W"
                     error={errors.powerWatts?.message}
                     {...register("powerWatts")}
                 />

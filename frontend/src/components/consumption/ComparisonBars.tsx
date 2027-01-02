@@ -28,7 +28,7 @@ export const ComparisonBars = ({ rows, unit }: ComparisonBarsProps) => {
         <div className="flex flex-col">
             {bars.map((bar) => (
                 <div key={bar.id} className="border-divider border-b py-3 last:border-b-0">
-                    <div className="mb-[7px] flex items-baseline justify-between">
+                    <div className="mb-7px flex items-baseline justify-between">
                         <span className="text-13-5">{bar.label}</span>
                         <span className="font-heading text-17 font-features-['tnum'_1] font-semibold">
                             {unit === "reais"

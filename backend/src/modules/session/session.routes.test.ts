@@ -15,7 +15,7 @@ const FIREFOX_MAC =
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -25,7 +25,7 @@ const validUser = {
 
 const anotherUser = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Maria",
@@ -46,7 +46,9 @@ const authed = (token: string) => ({ Authorization: `Bearer ${token}` })
 
 const cookieValue = (response: request.Response, name: string): string => {
     const lines = response.headers["set-cookie"] as unknown as string[] | undefined
-    const line = lines?.find((entry) => entry.startsWith(`${name}=`))
+    const line = lines?.find(
+        (entry) => entry.startsWith(`${name}=`) && !entry.startsWith(`${name}=;`),
+    )
     if (!line) throw new Error(`Cookie ${name} não encontrado`)
     return line.split(";")[0]!.split("=")[1]!
 }

@@ -15,17 +15,18 @@
  *
  * Contrato de eventos:
  *   connected     { meterCount }
- *   reading       { meterId, voltage, current, powerW, powerFactor, receivedAt }
+ *   reading       { meterId, voltage, current, powerW, receivedAt }; o medidor
+ *                 pedido em `?detail=` leva também o fator de potência e as
+ *                 grandezas por fase
  *   alert-firing  { type: "start"|"end", alertId, alertName, meterId, startedAt, endedAt? }
  *   notification  { ...Notification }
  */
 import { createStreamConnectionLimiter } from "@/modules/iot/sse-connection-limiter.js"
+import { createReadingSerializer } from "@/modules/iot/reading-serializer.js"
+import { z } from "zod"
 import { Router, type Request, type RequestHandler, type Response } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
-import type {
-    IoTDataProcessor,
-    MeterReadingSample,
-} from "@/modules/iot/iot-worker/IoTDataProcessor.js"
+import type { IoTDataProcessor } from "@/modules/iot/iot-worker/IoTDataProcessor.js"
 import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 import type { UserEventHub } from "@/shared/sse/user-event-hub.js"
 import { logger } from "@/shared/logger/logger.js"
@@ -160,47 +161,56 @@ export function createEventWriter(
     }
 }
 
-// Revalida a sessão e re-resolve o conjunto de medidores do usuário a cada
-// tick, sem exigir reconexão do cliente — extraído do corpo de
-// createStreamHandler pelo mesmo motivo do writer acima. Sessão revogada
-// (logout, reset de senha) ou expirada encerra a resposta.
-function startMembershipRefresh(options: {
+// Confere a sessão e relê os medidores do usuário sem exigir reconexão do
+// cliente. Sessão revogada ou expirada encerra a resposta.
+function createRevalidation(options: {
     res: Response
     userId: string
     authToken: string
     meterRepository: MeterRepository
     authRepository: AuthRepository
-    intervalMs: number
     onMeterIdsRefreshed: (ids: Set<string>) => void
     cleanup: () => void
-}): NodeJS.Timeout {
-    const { res, userId, authToken, meterRepository, authRepository, intervalMs } = options
+}): () => void {
+    const { res, userId, authToken, meterRepository, authRepository } = options
 
-    return setInterval(() => {
-        void (async () => {
-            // A conexão pode já ter fechado (cleanup() já rodou) enquanto
-            // este tick estava em voo — um tick já disparado não é cancelado
-            // por clearInterval. Sem essa guarda, um erro aqui (ex.: pool de
-            // conexões já encerrado) vira uma promise rejeitada sem
-            // tratamento, que no Node derruba o processo inteiro — levando
-            // junto todo stream SSE aberto, não só este.
+    const revalidate = async (): Promise<void> => {
+        // A conexão pode já ter fechado enquanto a conferência esperava a vez.
+        // Sem essa guarda, um erro aqui (ex.: pool de conexões já encerrado)
+        // vira uma promise rejeitada sem tratamento, que no Node derruba o
+        // processo e, junto, todo stream aberto.
+        if (res.writableEnded) return
+        try {
+            const sessionValid = await isSessionStillValid(authToken, authRepository)
             if (res.writableEnded) return
-            try {
-                const sessionValid = await isSessionStillValid(authToken, authRepository)
-                if (res.writableEnded) return
-                if (!sessionValid) {
-                    options.cleanup()
-                    res.end()
-                    return
-                }
-                options.onMeterIdsRefreshed(new Set(await meterRepository.findIdsOwnedBy(userId)))
-            } catch {
-                // Falha transitória (rede, banco) durante a revalidação
-                // periódica — a conexão segue aberta e tenta de novo no
-                // próximo tick; não deve derrubar o processo nem o stream.
+            if (!sessionValid) {
+                options.cleanup()
+                res.end()
+                return
             }
-        })()
-    }, intervalMs)
+            options.onMeterIdsRefreshed(new Set(await meterRepository.findIdsOwnedBy(userId)))
+        } catch {
+            // Falha transitória (rede, banco): a conexão segue aberta e o
+            // próximo tick tenta de novo.
+        }
+    }
+
+    // Em fila: uma conferência antiga que terminasse depois de outra mais nova
+    // devolveria o conjunto de medidores já superado.
+    let queue = Promise.resolve()
+    return () => {
+        queue = queue.then(revalidate)
+    }
+}
+
+// Não confere posse: só chegam à conexão amostras dos medidores do usuário, e
+// pedir o detalhe de outro não muda nada.
+const streamQuerySchema = z.object({ detail: z.uuid().optional() })
+
+// Antes do limitador, para um pedido inválido não ocupar vaga de conexão.
+const validateStreamQuery: RequestHandler = (req, _res, next) => {
+    const parsed = streamQuerySchema.safeParse(req.query)
+    next(parsed.success ? undefined : parsed.error)
 }
 
 // Corpo da conexão SSE em si (uma vez já autenticada por qualquer um dos
@@ -212,19 +222,12 @@ function createStreamHandler(
     authRepository: AuthRepository,
     membershipRefreshIntervalMs: number,
 ) {
-    // Compartilhado entre TODAS as conexões deste router (não por conexão) —
-    // uma amostra processada é o mesmo objeto para todo listener que a
-    // recebe (IoTDataProcessor.process() itera um Set de listeners com a
-    // mesma referência, ver processo lá). Múltiplas conexões do mesmo
-    // usuário (abas/dispositivos diferentes) hoje serializavam a mesma
-    // amostra uma vez por conexão; a WeakMap garante uma serialização por
-    // amostra, e o próprio GC libera a entrada quando a amostra deixa de ser
-    // referenciada por qualquer listener.
-    const serializedSampleCache = new WeakMap<MeterReadingSample, string>()
+    const serializeReading = createReadingSerializer()
 
     return async (req: Request, res: Response): Promise<void> => {
-        const { id: userId } = (req as AuthenticatedRequest).user
+        const { id: userId, sessionId } = (req as AuthenticatedRequest).user
         const { authToken } = req as AuthenticatedRequest
+        const { detail } = streamQuerySchema.parse(req.query)
 
         // Configura os headers SSE obrigatórios.
         res.setHeader("Content-Type", "text/event-stream")
@@ -243,13 +246,7 @@ function createStreamHandler(
         const readingUnsub = processor.addSampleListener((sample) => {
             if (!userMeterIds.has(sample.meterId)) return
 
-            let payload = serializedSampleCache.get(sample)
-            if (payload === undefined) {
-                payload = JSON.stringify(sample)
-                serializedSampleCache.set(sample, payload)
-            }
-
-            writeEvent("reading", payload)
+            writeEvent("reading", serializeReading(sample, sample.meterId === detail))
         })
 
         // ─── Listener de eventos por usuário (alert-firing, notification) ────
@@ -263,24 +260,33 @@ function createStreamHandler(
         function cleanup(): void {
             readingUnsub()
             eventUnsub()
+            revalidationUnsub()
             clearInterval(membershipRefresh)
             clearInterval(keepAlive)
         }
 
-        // Re-resolve o conjunto de medidores E revalida a sessão
-        // periodicamente, sem exigir reconexão do cliente.
-        const membershipRefresh = startMembershipRefresh({
+        const revalidate = createRevalidation({
             res,
             userId,
             authToken,
             meterRepository,
             authRepository,
-            intervalMs: membershipRefreshIntervalMs,
             onMeterIdsRefreshed: (ids) => {
                 userMeterIds = ids
             },
             cleanup: () => cleanup(),
         })
+
+        // Na hora, quando algo muda, e periodicamente, para o que não avisa
+        // (expiração, mudança feita fora da API).
+        const revalidationUnsub = userEventHub.addRevalidationListener(
+            userId,
+            revalidate,
+            sessionId,
+        )
+        // O que mudou entre a autenticação e a assinatura acima não avisou ninguém.
+        revalidate()
+        const membershipRefresh = setInterval(revalidate, membershipRefreshIntervalMs)
 
         // Keep-alive: envia um comentário SSE a cada 30 segundos.
         const keepAlive = setInterval(() => {
@@ -315,6 +321,7 @@ export function iotStreamRoutes(
     router.get(
         "/stream",
         authenticate,
+        validateStreamQuery,
         createStreamConnectionLimiter(),
         createStreamHandler(
             new MeterRepository(prismaClient),

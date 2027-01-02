@@ -29,6 +29,7 @@ export interface EthernetIpConnectionConfig {
     pollingIntervalMs?: number
 }
 
+/** Adaptador EtherNet/IP: lê as tags de um CLP por polling. */
 export class EthernetIpConnection implements IConnection {
     readonly meterId: string
 
@@ -39,11 +40,20 @@ export class EthernetIpConnection implements IConnection {
     private readonly config: EthernetIpConnectionConfig
     private intentionallyDisconnected = false
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: EthernetIpConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
     }
 
+    /**
+     * Conecta ao CLP e começa a leitura periódica. Perda de comunicação depois disso
+     * reconecta sozinha.
+     *
+     * @throws {Error} Quando a primeira conexão falha.
+     */
     async connect(): Promise<void> {
         if (this.connected) {
             return
@@ -108,6 +118,10 @@ export class EthernetIpConnection implements IConnection {
         return { voltage, current, powerW, powerFactor, deviceTimestamp: new Date().toISOString() }
     }
 
+    /**
+     * Encerra a conexão a pedido de quem a usa e cancela a reconexão automática que
+     * viria depois.
+     */
     async disconnect(): Promise<void> {
         this.intentionallyDisconnected = true
         await this._cleanup()
@@ -126,10 +140,16 @@ export class EthernetIpConnection implements IConnection {
         this.plc = null
     }
 
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
 
+    /**
+     * @inheritdoc
+     */
     onData(handler: (data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }

@@ -13,10 +13,11 @@ export function sessionRoutes(
     authenticate: RequestHandler,
     prismaClient: PrismaClient,
     auditService: AuditService,
+    onSessionsRevoked?: (userId: string, sessionIds?: string[]) => void,
 ): Router {
     const router = Router()
     const controller = new SessionController(
-        new SessionService(new SessionRepository(prismaClient)),
+        new SessionService(new SessionRepository(prismaClient, onSessionsRevoked)),
         auditService,
     )
 

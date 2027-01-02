@@ -28,7 +28,7 @@ const app = createApp({
 
 const validIndividualBody = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Joao",
@@ -38,7 +38,7 @@ const validIndividualBody = {
 
 const validCompanyBody = {
     email: "contato@empresa.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "COMPANY",
     acceptedTerms: true,
     companyName: "Empresa Ltda",
@@ -308,7 +308,7 @@ describe("PUT /api/users/:id", () => {
             expect(response.status).toBe(422)
         })
 
-        it("deve retornar 401 para currentPassword incorreto", async () => {
+        it("deve retornar 403 para currentPassword incorreto", async () => {
             const { userId, token } = await registerAndLogin()
 
             const response = await request(app)
@@ -316,7 +316,7 @@ describe("PUT /api/users/:id", () => {
                 .set("Authorization", `Bearer ${token}`)
                 .send({ email: "novo@example.com", currentPassword: "SenhaErrada@123" })
 
-            expect(response.status).toBe(401)
+            expect(response.status).toBe(403)
         })
 
         it("com senha correta: 200, e-mail no banco continua o antigo, e existe um pedido pendente", async () => {
@@ -365,6 +365,7 @@ describe("DELETE /api/users/:id", () => {
         const response = await request(app)
             .delete(`/api/users/${userId}`)
             .set("Authorization", `Bearer ${token}`)
+            .send({ password: validIndividualBody.password })
 
         expect(response.status).toBe(204)
 
@@ -434,7 +435,10 @@ describe("Audit log", () => {
     it("registra USER_DELETE/SUCCESS com userId null (a conta já não existe)", async () => {
         const { userId, token } = await registerAndLogin()
 
-        await request(app).delete(`/api/users/${userId}`).set("Authorization", `Bearer ${token}`)
+        await request(app)
+            .delete(`/api/users/${userId}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({ password: validIndividualBody.password })
 
         const logs = await prismaHttpTest.auditLog.findMany({ where: { action: "USER_DELETE" } })
         expect(logs).toHaveLength(1)

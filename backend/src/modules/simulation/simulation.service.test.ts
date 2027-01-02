@@ -51,7 +51,7 @@ const simulationService = new SimulationService(
 
 const validUserA = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -61,7 +61,7 @@ const validUserA = {
 
 const validUserB = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "Maria",

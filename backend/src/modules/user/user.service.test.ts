@@ -7,7 +7,6 @@ import {
     ConflictError,
     ForbiddenError,
     NotFoundError,
-    UnauthorizedError,
     ValidationError,
 } from "@/shared/errors/AppError.js"
 import { DEMO_RESIDENTIAL_EMAIL } from "@/shared/config/demoAccounts.js"
@@ -27,7 +26,7 @@ const userService = new UserService(userRepository)
 
 const validIndividualInput = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -37,7 +36,7 @@ const validIndividualInput = {
 
 const validCompanyInput = {
     email: "contato@empresa.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "COMPANY" as const,
     acceptedTerms: true,
     companyName: "Empresa Ltda",
@@ -109,7 +108,7 @@ describe("UserService", () => {
             // Hash bcrypt sempre começa com $2b$ ou $2a$
             expect(userInDb?.password).toMatch(/^\$2[ab]\$/)
             // E jamais é a senha original
-            expect(userInDb?.password).not.toBe("Senha@123")
+            expect(userInDb?.password).not.toBe("SenhaForte@12345")
         })
 
         // O controle de cifra (A04/Art. 46) já existe em user.repository.ts
@@ -218,7 +217,7 @@ describe("UserService", () => {
             await expect(
                 userService.createUser({
                     email: "sem-cpf@example.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     userType: "INDIVIDUAL" as const,
                     acceptedTerms: true,
                     firstName: "João",
@@ -232,7 +231,7 @@ describe("UserService", () => {
             await expect(
                 userService.createUser({
                     email: "sem-cnpj@empresa.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     userType: "COMPANY" as const,
                     acceptedTerms: true,
                     companyName: "Empresa Ltda",
@@ -250,7 +249,7 @@ describe("UserService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        it("deve lançar ValidationError para senha fraca (menos de 8 caracteres)", async () => {
+        it("deve lançar ValidationError para senha fraca (menos de 15 caracteres)", async () => {
             await expect(
                 userService.createUser({
                     ...validIndividualInput,
@@ -386,7 +385,7 @@ describe("UserService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        it("deve lançar UnauthorizedError para currentPassword incorreto", async () => {
+        it("deve lançar ForbiddenError para currentPassword incorreto", async () => {
             const created = await userService.createUser(validIndividualInput)
 
             await expect(
@@ -394,7 +393,7 @@ describe("UserService", () => {
                     email: "novo@example.com",
                     currentPassword: "SenhaErrada@123",
                 }),
-            ).rejects.toThrow(UnauthorizedError)
+            ).rejects.toThrow(ForbiddenError)
         })
 
         it("com senha correta, chama requestEmailChange e NÃO persiste o e-mail imediatamente", async () => {
@@ -415,6 +414,7 @@ describe("UserService", () => {
                 userId: created.id,
                 oldEmail: "joao@example.com",
                 newEmail: "novo@example.com",
+                passwordHash: expect.stringMatching(/^\$2/),
             })
             // O retorno ainda traz o e-mail ANTIGO — a troca só vale após
             // confirmação pelo novo endereço.
@@ -490,22 +490,39 @@ describe("UserService", () => {
         it("deve deletar um usuário existente", async () => {
             const created = await userService.createUser(validIndividualInput)
 
-            await userService.deleteUser(created.id)
+            const confirmIdentity = vi.fn().mockResolvedValue(undefined)
+            const service = new UserService(userRepository, true, undefined, confirmIdentity)
+
+            await service.deleteUser(created.id, { password: validIndividualInput.password })
+
+            expect(confirmIdentity).toHaveBeenCalledWith(created.id, {
+                password: validIndividualInput.password,
+            })
 
             // Após deletar, findById deve lançar NotFoundError
             await expect(userService.findById(created.id)).rejects.toThrow(NotFoundError)
         })
 
+        it("sem confirmIdentity injetado (default), falha fechado e não exclui", async () => {
+            const created = await userService.createUser(validIndividualInput)
+
+            await expect(
+                userService.deleteUser(created.id, { password: validIndividualInput.password }),
+            ).rejects.toThrow("confirmIdentity não foi configurado")
+
+            await expect(userService.findById(created.id)).resolves.toBeDefined()
+        })
+
         it("deve lançar NotFoundError ao tentar deletar usuário inexistente", async () => {
             await expect(
-                userService.deleteUser("00000000-0000-0000-0000-000000000000"),
+                userService.deleteUser("00000000-0000-0000-0000-000000000000", {}),
             ).rejects.toThrow(NotFoundError)
         })
 
         it("deve lançar ForbiddenError ao tentar deletar uma conta de demonstração", async () => {
             const demo = await userService.createUser(validDemoInput)
 
-            await expect(userService.deleteUser(demo.id)).rejects.toThrow(ForbiddenError)
+            await expect(userService.deleteUser(demo.id, {})).rejects.toThrow(ForbiddenError)
 
             // A conta continua existindo — a exclusão não pode ter passado batido.
             await expect(userService.findById(demo.id)).resolves.toBeDefined()

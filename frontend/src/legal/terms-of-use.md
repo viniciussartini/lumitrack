@@ -1,6 +1,6 @@
 # Termos de Uso do LumiTrack
 
-**Versão 1.0 — vigente desde 27/06/2026**
+**Versão 1.1, vigente desde 02/01/2027**
 
 Estes Termos de Uso regulam o acesso e a utilização da plataforma LumiTrack
 ("nós", "plataforma"). Ao criar uma conta, você concorda integralmente com
@@ -24,10 +24,10 @@ gerar relatórios e simulações de consumo.
   cadastro (e-mail, senha e, conforme o tipo de conta, CPF ou CNPJ).
 - Você é responsável por manter a confidencialidade da sua senha e por todas
   as atividades realizadas com a sua conta.
-- O cadastro exige o aceite explícito desta Política de Privacidade e
-  destes Termos de Uso, conforme exigido pela LGPD (Lei nº 13.709/2018).
-- Cada pessoa ou empresa deve manter apenas uma conta. Identificamos contas
-  por e-mail, CPF ou CNPJ — duplicidades são rejeitadas automaticamente.
+- O cadastro exige o aceite explícito da Política de Privacidade e destes
+  Termos de Uso, conforme a LGPD (Lei nº 13.709/2018).
+- Cada pessoa ou empresa deve manter apenas uma conta. Identificamos as contas
+  por e-mail, CPF ou CNPJ e rejeitamos duplicidades automaticamente.
 
 ## 3. Uso aceitável
 
@@ -42,12 +42,12 @@ Ao usar o LumiTrack, você concorda em **não**:
 
 ## 4. Dados de consumo e precisão das informações
 
-Os valores de consumo (kWh) e custo (R$) exibidos na plataforma — incluindo
-relatórios e simulações — são calculados a partir dos dados informados por
-você (tarifas, potência dos dispositivos, leituras manuais ou de
-dispositivos IoT conectados) e têm caráter informativo. O LumiTrack não se
-responsabiliza por divergências entre os valores exibidos e a fatura
-emitida pela sua distribuidora de energia.
+Os valores de consumo (kWh) e custo (R$) exibidos na plataforma, incluindo
+relatórios e simulações, são calculados a partir dos dados informados por você
+(tarifas, potência dos dispositivos, leituras manuais ou de dispositivos IoT
+conectados) e têm caráter informativo. O LumiTrack não se responsabiliza por
+divergências entre os valores exibidos e a fatura emitida pela sua
+distribuidora de energia.
 
 ## 5. Disponibilidade do serviço
 
@@ -70,7 +70,7 @@ terceiros ou fraude.
 
 A plataforma, sua marca, design e código-fonte pertencem ao LumiTrack ou a
 seus licenciantes. Os dados que você insere (propriedades, dispositivos,
-registros de consumo) continuam sendo seus — usamos esses dados apenas para
+registros de consumo) continuam sendo seus. Usamos esses dados apenas para
 prestar o serviço a você, conforme a Política de Privacidade.
 
 ## 8. Limitação de responsabilidade

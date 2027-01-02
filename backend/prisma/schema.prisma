@@ -255,6 +255,13 @@ model User {
   // usuário confirmar o setup com um código válido.
   mfaEnabled Boolean @default(false)
   mfaSecret  String?
+  // Último passo TOTP aceito: um código vale uma vez.
+  mfaLastUsedStep   Int?
+  // Erros seguidos no segundo fator, quantas esperas já houve e até quando a
+  // conta aguarda.
+  mfaFailedAttempts Int       @default(0)
+  mfaLockoutLevel   Int       @default(0)
+  mfaLockedUntil    DateTime?
 
   // Relacionamentos
   properties        Property[]
@@ -318,6 +325,9 @@ model RefreshToken {
   createdAt         DateTime  @default(now())
   // Mesma sessão do JWT de acesso; mantido na rotação (ver AuthToken.sessionId).
   sessionId         String    @default(dbgenerated("(gen_random_uuid())::text"))
+  // Login que abriu a sessão; herdado na rotação, é a base do teto absoluto.
+  // Não se deriva do primeiro token da cadeia, que o expurgo apaga.
+  sessionStartedAt  DateTime  @default(now())
   // Rótulo reduzido ("Chrome · Windows") e IP mascarado do último acesso da
   // sessão — nunca o user-agent nem o IP brutos.
   deviceLabel       String?

@@ -14,14 +14,14 @@ import { slugify } from "@/lib/slugify"
  */
 export const industryMarkdownComponents: Components = {
     h1: ({ children }) => (
-        <h1 className="font-heading text-[clamp(28px,3.4vw,44px)] leading-[1.05] font-semibold uppercase">
+        <h1 className="font-heading leading-1-05 text-[clamp(28px,3.4vw,44px)] font-semibold uppercase">
             {children}
         </h1>
     ),
     h2: ({ children }) => <h2 id={slugify(String(children))}>{children}</h2>,
     p: ({ children }) => <p className="text-muted text-15 leading-[1.62]">{children}</p>,
     ul: ({ children }) => <ul>{children}</ul>,
-    li: ({ children }) => <li className="text-muted text-15 leading-[1.55]">{children}</li>,
+    li: ({ children }) => <li className="text-muted text-15 leading-1-55">{children}</li>,
     strong: ({ children }) => <strong>{children}</strong>,
     a: ({ children, href }) => (
         <Link to={href ?? "#"} className="text-accent-700 hover:text-accent font-medium">
@@ -39,7 +39,7 @@ export const industryMarkdownComponents: Components = {
                 strokeWidth={1.5}
                 aria-hidden="true"
             />
-            <div className="text-status-warning/90 text-13-5 [&_p]:m-0 [&_p]:text-inherit">
+            <div className="text-status-warning text-13-5 [&_p]:m-0 [&_p]:text-inherit">
                 {children}
             </div>
         </div>

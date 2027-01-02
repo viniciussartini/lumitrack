@@ -95,16 +95,14 @@ afterEach(() => {
 })
 
 describe("PeakHoursBand", () => {
-    it("mostra a janela, os dias excluídos e a participação da ponta no mês", async () => {
+    it("mostra a janela, os dias em que vale e a participação da ponta no mês", async () => {
         renderBand()
 
         const band = await screen.findByTestId("peak-hours-band")
         expect(band).toHaveTextContent("Horário de ponta")
-        expect(band).toHaveTextContent(
-            "Seg a sex, 18h–21h · excluídos sábados, domingos e feriados",
-        )
+        expect(band).toHaveTextContent("Segunda a sexta, das 18h às 21h, exceto feriados")
         expect(await screen.findByTestId("peak-hours-share")).toHaveTextContent(
-            "Consumo na ponta responde por 31% do acumulado do mês",
+            "O consumo na ponta é 31% do acumulado do mês",
         )
     })
 
@@ -112,7 +110,7 @@ describe("PeakHoursBand", () => {
         vi.mocked(distributorService.getById).mockResolvedValue(distributor(17, 20))
         renderBand()
 
-        expect(await screen.findByTestId("peak-hours-band")).toHaveTextContent("17h–20h")
+        expect(await screen.findByTestId("peak-hours-band")).toHaveTextContent("das 17h às 20h")
     })
 
     it("pede a distribuidora da propriedade e o resumo mensal dela", async () => {
@@ -176,7 +174,7 @@ describe("PeakHoursBand", () => {
         renderBand()
 
         expect(await screen.findByTestId("peak-hours-share")).toHaveTextContent(
-            "responde por 0% do acumulado",
+            "O consumo na ponta é 0% do acumulado",
         )
     })
 

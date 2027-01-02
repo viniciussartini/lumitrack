@@ -17,7 +17,7 @@ const app = createApp({ prismaClient: prismaHttpTest })
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -27,7 +27,7 @@ const validUser = {
 
 const anotherUser = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Maria",
@@ -118,7 +118,7 @@ describe("POST /api/meters", () => {
         expect(response.body.data.propertyId).toBe(propertyId)
     })
 
-    it("deve retornar 403 ao tentar criar medidor com conta demo (issue #246)", async () => {
+    it("deve retornar 403 ao tentar criar medidor com conta demo", async () => {
         const demoToken = await registerAndLogin({ ...validUser, email: DEMO_RESIDENTIAL_EMAIL })
         // Propriedade da PRÓPRIA conta demo — seedProperty resolve o dono
         // pelo e-mail do token (linha 50 acima), então basta passar o token

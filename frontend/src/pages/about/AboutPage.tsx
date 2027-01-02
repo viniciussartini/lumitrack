@@ -31,7 +31,7 @@ export const AboutPage = () => (
             <i className="corner bl" />
             <i className="corner br" />
             <div>
-                <span className="font-heading text-accent-700 block text-xs font-semibold tracking-[.08em] uppercase">
+                <span className="font-heading text-accent-700 tracking-08em block text-xs font-semibold uppercase">
                     Código aberto
                 </span>
                 <p className="text-muted mt-1.5 text-sm">
@@ -61,7 +61,7 @@ export const AboutPage = () => (
             <i className="corner bl" />
             <i className="corner br" />
             <div>
-                <span className="font-heading text-accent-700 block text-xs font-semibold tracking-[.08em] uppercase">
+                <span className="font-heading text-accent-700 tracking-08em block text-xs font-semibold uppercase">
                     Privacidade
                 </span>
                 <p className="text-muted mt-1.5 text-sm">

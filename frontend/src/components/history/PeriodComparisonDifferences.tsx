@@ -10,7 +10,7 @@ interface PeriodComparisonDifferencesProps {
 }
 
 const LABEL_CLASS =
-    "font-heading text-muted text-11 leading-none font-semibold tracking-[.08em] uppercase"
+    "font-heading text-muted text-11 leading-none font-semibold tracking-08em uppercase"
 
 /**
  * Seção "Diferenças" do Histórico (LumiTrack Home v2.dc.html, bloco

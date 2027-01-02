@@ -39,6 +39,7 @@ export interface MqttConnectionConfig {
     lookup?: LookupFunction
 }
 
+/** Adaptador MQTT: assina o tópico do medidor e recebe o que o dispositivo publica. */
 export class MqttConnection implements IConnection {
     readonly meterId: string
 
@@ -47,11 +48,20 @@ export class MqttConnection implements IConnection {
     private dataHandler: ((data: Record<string, unknown>) => void) | null = null
     private readonly config: MqttConnectionConfig
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: MqttConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
     }
 
+    /**
+     * Conecta ao broker e assina o tópico. Depois de conectado, o próprio client
+     * reconecta com espera crescente.
+     *
+     * @throws {Error} Quando a primeira conexão ou a assinatura falha.
+     */
     async connect(): Promise<void> {
         if (this.connected) {
             return
@@ -205,6 +215,10 @@ export class MqttConnection implements IConnection {
         }
     }
 
+    /**
+     * Encerra o client. Com o broker fora do ar, força o encerramento, porque não há o
+     * que esvaziar.
+     */
     async disconnect(): Promise<void> {
         if (!this.client) {
             return
@@ -220,10 +234,16 @@ export class MqttConnection implements IConnection {
         this.client = null
     }
 
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
 
+    /**
+     * @inheritdoc
+     */
     onData(handler: (data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }

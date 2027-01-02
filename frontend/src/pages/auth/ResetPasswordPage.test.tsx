@@ -66,7 +66,7 @@ describe("ResetPasswordPage — com token", () => {
         const user = userEvent.setup()
         renderWithToken()
 
-        await user.type(await screen.findByLabelText(/^nova senha$/i), "Senha@123")
+        await user.type(await screen.findByLabelText(/^nova senha$/i), "SenhaForte@12345")
         await user.type(screen.getByLabelText(/confirmar nova senha/i), "Outra@456")
         await user.click(screen.getByRole("button", { name: /redefinir senha/i }))
 
@@ -80,30 +80,30 @@ describe("ResetPasswordPage — com token", () => {
         const user = userEvent.setup()
         renderWithToken()
 
-        await user.type(await screen.findByLabelText(/^nova senha$/i), "Senha@123")
-        await user.type(screen.getByLabelText(/confirmar nova senha/i), "Senha@123")
+        await user.type(await screen.findByLabelText(/^nova senha$/i), "SenhaForte@12345")
+        await user.type(screen.getByLabelText(/confirmar nova senha/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /redefinir senha/i }))
 
         expect(
             await screen.findByRole("heading", { name: /senha redefinida/i }),
         ).toBeInTheDocument()
-        expect(authService.resetPassword).toHaveBeenCalledWith("abc123", "Senha@123")
+        expect(authService.resetPassword).toHaveBeenCalledWith("abc123", "SenhaForte@12345")
     })
 
     it("exibe a mensagem de erro quando o token é inválido ou expirado", async () => {
         vi.mocked(authService.resetPassword).mockRejectedValue(
-            new Error("Token de redefinição inválido ou expirado"),
+            new Error("O link de redefinição é inválido ou expirou."),
         )
 
         const user = userEvent.setup()
         renderWithToken()
 
-        await user.type(await screen.findByLabelText(/^nova senha$/i), "Senha@123")
-        await user.type(screen.getByLabelText(/confirmar nova senha/i), "Senha@123")
+        await user.type(await screen.findByLabelText(/^nova senha$/i), "SenhaForte@12345")
+        await user.type(screen.getByLabelText(/confirmar nova senha/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /redefinir senha/i }))
 
         expect(
-            await screen.findByText(/token de redefinição inválido ou expirado/i),
+            await screen.findByText("O link de redefinição é inválido ou expirou."),
         ).toBeInTheDocument()
     })
 })

@@ -32,6 +32,8 @@ import {
     createEventWriter,
 } from "@/modules/iot/iot-stream.routes.js"
 import { createAuthenticateMiddleware } from "@/shared/middlewares/authenticate.js"
+import { createErrorHandler } from "@/shared/middlewares/errorHandler.js"
+import type { AuditService } from "@/shared/audit/audit.service.js"
 import { UserEventHub } from "@/shared/sse/user-event-hub.js"
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
@@ -59,6 +61,7 @@ testStreamRouter.use(
         200, // membershipRefreshIntervalMs curto, só para teste
     ),
 )
+testStreamRouter.use(createErrorHandler({} as AuditService))
 app.use("/api/iot-test", testStreamRouter)
 
 // ─── Servidor TCP ─────────────────────────────────────────────────────────────
@@ -87,7 +90,7 @@ beforeEach(async () => {
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -97,7 +100,7 @@ const validUser = {
 
 const anotherUser = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Maria",
@@ -166,13 +169,13 @@ async function setupUserWithMeter(
 
 // ─── Helpers de SSE ───────────────────────────────────────────────────────────
 
-function openSseStream(token: string): Promise<http.IncomingMessage> {
+function openSseStream(token: string, query = ""): Promise<http.IncomingMessage> {
     return new Promise((resolve, reject) => {
         const req = http.get(
             {
                 hostname: "127.0.0.1",
                 port: serverPort,
-                path: "/api/iot-test/stream",
+                path: `/api/iot-test/stream${query}`,
                 headers: {
                     Authorization: `Bearer ${token}`,
                     Accept: "text/event-stream",
@@ -252,6 +255,28 @@ function simulateReading(meterId: string, payload: Record<string, unknown>): voi
 }
 
 const validReadingPayload = { voltage: 220, current: 2, powerW: 440, powerFactor: 0.95 }
+
+const detailedPayload = {
+    ...validReadingPayload,
+    voltagePhaseA: 220,
+    voltagePhaseB: 221,
+    voltagePhaseC: 223,
+}
+
+async function receiveReading(
+    stream: http.IncomingMessage,
+    meterId: string,
+): Promise<Record<string, unknown>> {
+    const events = await collectSseEvents(stream, {
+        maxWaitMs: 3000,
+        stopAfterEvent: "reading",
+        onEvent: (event) => {
+            if (event === "connected") simulateReading(meterId, detailedPayload)
+        },
+    })
+
+    return events.find((e) => e.event === "reading")!.data as Record<string, unknown>
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SUITE: GET /api/iot/stream
@@ -606,6 +631,65 @@ describe("GET /api/iot/stream", () => {
         } finally {
             stringifySpy.mockRestore()
         }
+    })
+
+    it("envia só os campos das telas quando nenhum detalhe é pedido", async () => {
+        const { token, meterId } = await setupUserWithMeter()
+
+        const reading = await receiveReading(await openSseStream(token), meterId)
+
+        expect(Object.keys(reading).sort()).toEqual([
+            "current",
+            "meterId",
+            "powerW",
+            "receivedAt",
+            "voltage",
+        ])
+    })
+
+    it("envia todas as grandezas do medidor pedido em detail, com o desequilíbrio arredondado", async () => {
+        const { token, meterId } = await setupUserWithMeter()
+
+        const stream = await openSseStream(token, `?detail=${meterId}`)
+        const reading = await receiveReading(stream, meterId)
+
+        expect(reading).toMatchObject({ meterId, powerFactor: 0.95, voltagePhaseC: 223 })
+        expect(reading["voltageUnbalance"]).toBe(0.75)
+    })
+
+    it("mantém compacto o medidor que não foi pedido em detail", async () => {
+        const { token, meterId } = await setupUserWithMeter()
+        const other = "00000000-0000-4000-8000-000000000000"
+
+        const stream = await openSseStream(token, `?detail=${other}`)
+        const reading = await receiveReading(stream, meterId)
+
+        expect(reading).not.toHaveProperty("powerFactor")
+    })
+
+    it("não entrega medidor de outro usuário pedido em detail", async () => {
+        const { meterId: foreignMeterId } = await setupUserWithMeter(validUser)
+        const { token } = await setupUserWithMeter(anotherUser)
+
+        const stream = await openSseStream(token, `?detail=${foreignMeterId}`)
+        const events = await collectSseEvents(stream, {
+            maxWaitMs: 1000,
+            onEvent: (event) => {
+                if (event === "connected") simulateReading(foreignMeterId, detailedPayload)
+            },
+        })
+
+        expect(events.filter((e) => e.event === "reading")).toHaveLength(0)
+    })
+
+    it("recusa um detail que não é identificador de medidor", async () => {
+        const { token } = await setupUserWithMeter()
+
+        const response = await request(app)
+            .get("/api/iot-test/stream?detail=abc")
+            .set("Authorization", `Bearer ${token}`)
+
+        expect(response.status).toBe(422)
     })
 
     it("deve receber evento 'alert-firing' emitido pelo UserEventHub para o próprio usuário", async () => {

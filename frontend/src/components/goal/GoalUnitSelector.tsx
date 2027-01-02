@@ -16,7 +16,7 @@ interface GoalUnitSelectorProps {
  */
 export const GoalUnitSelector = ({ unit, units, onChange }: GoalUnitSelectorProps) => (
     <div className="flex flex-wrap items-center gap-2">
-        <span className="font-heading text-muted text-11 mr-1 font-semibold tracking-[.08em] uppercase">
+        <span className="font-heading text-muted text-11 tracking-08em mr-1 font-semibold uppercase">
             Unidade
         </span>
         <div role="tablist" aria-label="Unidade da meta" className="flex flex-wrap gap-2">

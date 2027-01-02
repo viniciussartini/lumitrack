@@ -15,10 +15,10 @@ import { cn } from "@/lib/cn"
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "@/types/pagination.types"
 import type { AlertWithStatus } from "@/types/alert.types"
 
-// "—" enquanto a query do KPI ainda carrega, em vez de um 0 falso-positivo
+// "-" enquanto a query do KPI ainda carrega, em vez de um 0 falso-positivo
 // até o primeiro fetch responder.
-const kpiValueOrDash = (isLoading: boolean, value: number): number | "—" =>
-    isLoading ? "—" : value
+const kpiValueOrDash = (isLoading: boolean, value: number): number | "-" =>
+    isLoading ? "-" : value
 
 /**
  * Inbox global de alertas — /alertas, conforme `isAlerts` de
@@ -161,7 +161,7 @@ const CreatedAlertsSection = ({ alertsQuery, onEdit, onPageChange }: CreatedAler
                 <EmptyState
                     icon={Bell}
                     title="Nenhum alerta configurado"
-                    description="Crie um alerta para ser notificado quando a potência de um medidor sair da faixa esperada."
+                    description="Crie um alerta para receber um aviso quando a potência de um medidor sair da faixa esperada."
                 />
             )}
 
@@ -214,7 +214,7 @@ const AlertHistorySection = ({
             <section className="flex flex-col gap-3">
                 <HistoryHeading />
                 <p className="text-muted text-sm">
-                    Crie um alerta para começar a acumular histórico de disparos.
+                    Crie um alerta para começar a registrar os disparos.
                 </p>
             </section>
         )
@@ -279,7 +279,7 @@ const AlertHistorySection = ({
 
 interface KpiCardProps {
     label: string
-    value: number | "—"
+    value: number | "-"
     /** "Em disparo agora" — dot pulsante + cor de destaque, sempre (mesmo
      * com valor 0), fiel ao protótipo (é o KPI que representa o estado ao
      * vivo, não uma contagem neutra como "Alertas ativos"). */
@@ -292,7 +292,7 @@ const KpiCard = ({ label, value, highlight }: KpiCardProps) => (
         <i className="corner tr" />
         <i className="corner bl" />
         <i className="corner br" />
-        <div className="font-heading text-11 flex items-center gap-2 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-11 tracking-07em flex items-center gap-2 font-semibold uppercase">
             {highlight && (
                 <span
                     className="lt-live-dot"
@@ -329,6 +329,6 @@ interface ErrorStateProps {
 const ErrorState = ({ message }: ErrorStateProps) => (
     <div role="alert" className="border-status-danger/40 flex items-start gap-3 border p-4">
         <AlertCircle className="text-status-danger h-5 w-5 shrink-0" aria-hidden="true" />
-        <p className="text-status-danger/85 text-sm">{message}</p>
+        <p className="text-status-danger text-sm">{message}</p>
     </div>
 )

@@ -12,20 +12,22 @@ interface Requirement {
 
 /**
  * Os critérios espelham o backend (shared/validation/passwordSchema.ts):
- *   - mín 8 caracteres
+ *   - mín 15 caracteres
  *   - 1 maiúscula
  *   - 1 minúscula
  *   - 1 número
  *   - 1 caractere especial
+ *   - sem espaços
  *
  * Mantenha sincronizado se o backend mudar.
  */
 const REQUIREMENTS: readonly Requirement[] = [
-    { label: "Pelo menos 8 caracteres", test: (p) => p.length >= 8 },
+    { label: "Pelo menos 15 caracteres", test: (p) => p.length >= 15 },
     { label: "Uma letra maiúscula", test: (p) => /[A-Z]/.test(p) },
     { label: "Uma letra minúscula", test: (p) => /[a-z]/.test(p) },
     { label: "Um número", test: (p) => /[0-9]/.test(p) },
     { label: "Um caractere especial", test: (p) => /[^A-Za-z0-9]/.test(p) },
+    { label: "Sem espaços", test: (p) => p.length > 0 && !/\s/.test(p) },
 ] as const
 
 /**
@@ -37,14 +39,14 @@ const REQUIREMENTS: readonly Requirement[] = [
  * --space-1).
  */
 export const PasswordRequirements = ({ password }: PasswordRequirementsProps) => (
-    <ul aria-label="Requisitos da senha" className="grid grid-cols-2 gap-[7px]">
+    <ul aria-label="Requisitos da senha" className="gap-7px grid grid-cols-2">
         {REQUIREMENTS.map((req) => {
             const met = req.test(password)
             return (
                 <li
                     key={req.label}
                     className={cn(
-                        "text-12-5 flex items-center gap-[7px]",
+                        "text-12-5 gap-7px flex items-center",
                         met ? "text-status-success" : "text-muted",
                     )}
                 >
@@ -52,7 +54,7 @@ export const PasswordRequirements = ({ password }: PasswordRequirementsProps) =>
                         aria-hidden="true"
                         data-met={met}
                         className={cn(
-                            "flex h-[14px] w-[14px] shrink-0 items-center justify-center border text-[9px] text-white",
+                            "text-bg flex h-[14px] w-[14px] shrink-0 items-center justify-center border text-[9px]",
                             met
                                 ? "bg-status-success border-status-success"
                                 : "border-text/30 bg-transparent",

@@ -13,7 +13,7 @@ const app = createApp({ prismaClient: prismaHttpTest })
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -23,7 +23,7 @@ const validUser = {
 
 const anotherUser = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Maria",
@@ -106,7 +106,7 @@ describe("POST /api/properties", () => {
         expect(response.body.data.billingClass).toBe("B1")
     })
 
-    it("deve retornar 403 ao tentar criar propriedade com conta demo (issue #246)", async () => {
+    it("deve retornar 403 ao tentar criar propriedade com conta demo", async () => {
         const { token } = await registerAndLogin({ ...validUser, email: DEMO_RESIDENTIAL_EMAIL })
         const dist = await createDistributor()
 
@@ -579,7 +579,7 @@ describe("PUT /api/properties/:id", () => {
         expect(response.status).toBe(401)
     })
 
-    it("deve retornar 403 ao tentar escrever Property.address com conta demo (issue #246)", async () => {
+    it("deve retornar 403 ao tentar escrever Property.address com conta demo", async () => {
         const { userId, token } = await registerAndLogin({
             ...validUser,
             email: DEMO_RESIDENTIAL_EMAIL,

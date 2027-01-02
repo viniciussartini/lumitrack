@@ -45,7 +45,13 @@ const FLAG_NAME_MAP: Record<string, TariffFlag> = {
 // lá (não tem acréscimo, valor implícito 0).
 const NON_GREEN_FLAG_NAMES = ["Amarela", "Vermelha P1", "Vermelha P2"] as const
 
+/** Falha ao obter ou interpretar a bandeira na fonte oficial. */
 export class TariffFlagSourceError extends Error {
+    /**
+     * @param message - O que falhou.
+     * @param options - Erro de origem.
+     * @param options.cause - Exceção que provocou a falha.
+     */
     constructor(message: string, options?: { cause?: unknown }) {
         super(message, options)
         this.name = "TariffFlagSourceError"
@@ -138,6 +144,14 @@ function mostRecentValue(records: AdicionalRecord[], nomBandeira: string): numbe
  * parcial ou adivinhado; falha fechada é responsabilidade de quem chama.
  */
 export class AneelTariffFlagSource implements ITariffFlagSource {
+    /**
+     * Consulta nos dados abertos da ANEEL a bandeira vigente e o adicional de cada
+     * bandeira, validando o que a fonte devolve.
+     *
+     * @returns A bandeira vigente e o valor por 100 kWh das quatro.
+     * @throws {TariffFlagSourceError} Quando a fonte falha ou responde em formato
+     *   inesperado.
+     */
     async fetchCurrent(): Promise<TariffFlagSnapshot> {
         // Sequencial, não Promise.all — é um job de background diário (não
         // serve request de usuário), então a diferença de latência não

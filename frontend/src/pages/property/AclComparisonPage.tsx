@@ -141,8 +141,8 @@ const AclComparisonContent = ({ propertyId, propertyName }: AclComparisonContent
                         Comparação ACR × ACL
                     </h1>
                     <p className="text-muted mt-2 max-w-[60ch] text-sm">
-                        {propertyName} — custo real recalculado nos dois cenários (cativo e Mercado
-                        Livre) para o mesmo consumo medido.
+                        {propertyName}: custo real do mesmo consumo medido, recalculado no mercado
+                        cativo e no Mercado Livre.
                     </p>
                 </div>
                 <PeriodPicker range={range} onChange={setRange} />
@@ -165,7 +165,7 @@ const AclComparisonContent = ({ propertyId, propertyName }: AclComparisonContent
                         className="text-status-danger h-5 w-5 shrink-0"
                         aria-hidden="true"
                     />
-                    <p className="text-status-danger/85 text-sm">
+                    <p className="text-status-danger text-sm">
                         {comparisonQuery.error instanceof Error
                             ? comparisonQuery.error.message
                             : "Não foi possível calcular a comparação."}
@@ -209,7 +209,7 @@ interface PeriodPickerProps {
 const PeriodPicker = ({ range, onChange }: PeriodPickerProps) => (
     <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Período comparado">
         <label className="flex flex-col gap-1 text-xs">
-            <span className="text-muted font-heading text-11 font-semibold tracking-[.07em] uppercase">
+            <span className="text-muted font-heading text-11 tracking-07em font-semibold uppercase">
                 De
             </span>
             <input
@@ -221,7 +221,7 @@ const PeriodPicker = ({ range, onChange }: PeriodPickerProps) => (
             />
         </label>
         <label className="flex flex-col gap-1 text-xs">
-            <span className="text-muted font-heading text-11 font-semibold tracking-[.07em] uppercase">
+            <span className="text-muted font-heading text-11 tracking-07em font-semibold uppercase">
                 Até
             </span>
             <input
@@ -248,7 +248,7 @@ interface VerdictCardProps {
 const VerdictCard = ({ comparison }: VerdictCardProps) => (
     <Blueprint className="flex flex-col gap-4 p-5">
         <div>
-            <span className="font-heading text-muted text-11 font-semibold tracking-[.07em] uppercase">
+            <span className="font-heading text-muted text-11 tracking-07em font-semibold uppercase">
                 Veredito do período
             </span>
             <p
@@ -278,13 +278,13 @@ const VerdictCard = ({ comparison }: VerdictCardProps) => (
 const ComparisonCaveats = () => (
     <ul className="text-muted flex list-none flex-col gap-1 text-xs">
         <li>
-            · A bandeira tarifária aplicada ao cenário cativo (ACR) é a vigente hoje, para todos os
-            meses do período — não há reconstituição do histórico de bandeira mês a mês.
+            · O cenário cativo (ACR) usa a bandeira tarifária vigente hoje em todos os meses do
+            período, sem reconstituir a bandeira que valia em cada mês.
         </li>
         <li>
-            · O volume contratado do contrato ACL não entra no cálculo: o custo do Mercado Livre usa
-            o consumo medido × a TE contratada, sem o mecanismo de take-or-pay real do mercado
-            (diferença entre consumo e volume contratado liquidada ao PLD).
+            · O custo do Mercado Livre é o consumo medido × a TE contratada. O volume contratado no
+            ACL não entra no cálculo, nem o take-or-pay do mercado (a diferença entre o consumo e o
+            volume contratado, liquidada ao PLD).
         </li>
     </ul>
 )
@@ -297,7 +297,7 @@ interface StatProps {
 
 const Stat = ({ label, value, accent = false }: StatProps) => (
     <div className="border-divider bg-surface border p-4">
-        <div className="font-heading text-muted text-11 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-muted text-11 tracking-07em font-semibold uppercase">
             {label}
         </div>
         <div
@@ -372,7 +372,7 @@ const PldContextTable = ({ pldContext }: PldContextTableProps) => (
                 PLD do período <Tag variant="outline">Contexto informativo</Tag>
             </h2>
             <p className="text-muted text-12-5 mt-1">
-                Preço de Liquidação das Diferenças do submercado do contrato — não entra no cálculo
+                Preço de Liquidação das Diferenças do submercado do contrato. Não entra no cálculo
                 do custo acima.
             </p>
         </div>

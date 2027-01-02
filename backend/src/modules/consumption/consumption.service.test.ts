@@ -73,7 +73,7 @@ const RATE = 0.6 / (1 - 0.2725)
 async function setupPropertyMeter(email = "joao@example.com") {
     const user = await userService.createUser({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -152,7 +152,7 @@ describe("ConsumptionService.list", () => {
         it("lança NotFoundError quando o alvo não tem medidor vinculado", async () => {
             const user = await userService.createUser({
                 email: "semmedidor@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "Sem",
@@ -180,7 +180,7 @@ describe("ConsumptionService.list", () => {
             const { property } = await setupPropertyMeter()
             const userB = await userService.createUser({
                 email: "outro@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "Outro",
@@ -636,7 +636,7 @@ describe("ConsumptionService.summary", () => {
         const { user: userA, property: propertyA, meter: meterA } = await setupPropertyMeter()
         const userB = await userService.createUser({
             email: "outro-summary@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Outro",
@@ -810,7 +810,7 @@ describe("ConsumptionService.list — Grupo A binômio", () => {
     async function setupGroupAPropertyMeter() {
         const user = await userService.createUser({
             email: "metalurgica@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "COMPANY",
             acceptedTerms: true,
             companyName: "Metalúrgica Joinville Ltda",
@@ -1232,7 +1232,7 @@ describe("ConsumptionService.list — Grupo A binômio", () => {
     async function setupBlueGroupAPropertyMeter() {
         const user = await userService.createUser({
             email: "frigorifico@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "COMPANY",
             acceptedTerms: true,
             companyName: "Frigorífico Cuiabá Ltda",
@@ -1537,7 +1537,7 @@ describe("ConsumptionService.list — Grupo A ACL (Mercado Livre)", () => {
     ) {
         const user = await userService.createUser({
             email: "aclempresa@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "COMPANY",
             acceptedTerms: true,
             companyName: "Indústria Livre Ltda",
@@ -1790,7 +1790,7 @@ describe("ConsumptionService.list — Tarifa Branca (Grupo B)", () => {
     async function setupWhitePropertyMeter() {
         const user = await userService.createUser({
             email: "joao.branca@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "João",

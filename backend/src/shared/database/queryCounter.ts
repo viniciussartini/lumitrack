@@ -25,6 +25,8 @@ export function incrementQueryCount(): void {
  * rastreado. Isolado por execução assíncrona (`AsyncLocalStorage`): chamado
  * de dentro do handler de uma requisição, nunca vê o contador de outra
  * requisição concorrente.
+ *
+ * @returns O número de queries da requisição em curso, ou `null`.
  */
 export function getQueryCount(): number | null {
     return storage.getStore()?.count ?? null
@@ -60,6 +62,7 @@ export async function countQueries<T>(
  * incrementando o contador (`shared/database/prisma.ts`).
  *
  * @param trackedPathPrefixes - Prefixos de `req.path` a instrumentar.
+ * @returns O middleware a registrar antes das rotas instrumentadas.
  */
 export function createQueryCountMiddleware(trackedPathPrefixes: readonly string[]): RequestHandler {
     return (req, res, next) => {

@@ -19,6 +19,13 @@ function getKey(): Buffer {
     return Buffer.from(env.ADDRESS_ENCRYPTION_KEY, "hex")
 }
 
+/**
+ * Cifra o endereço da propriedade com AES-256-GCM e chave própria. O IV é aleatório,
+ * então o mesmo endereço gera textos diferentes.
+ *
+ * @param plaintext - Endereço em claro.
+ * @returns base64 de IV, tag de autenticação e texto cifrado.
+ */
 export function encryptAddress(plaintext: string): string {
     const iv = randomBytes(IV_LENGTH)
     const cipher = createCipheriv(ALGORITHM, getKey(), iv)
@@ -28,6 +35,13 @@ export function encryptAddress(plaintext: string): string {
     return Buffer.concat([iv, authTag, ciphertext]).toString("base64")
 }
 
+/**
+ * Decifra um valor de {@link encryptAddress}.
+ *
+ * @param encoded - Valor armazenado.
+ * @returns O endereço em claro.
+ * @throws {Error} Quando o valor foi adulterado ou a chave é outra.
+ */
 export function decryptAddress(encoded: string): string {
     const buffer = Buffer.from(encoded, "base64")
     const iv = buffer.subarray(0, IV_LENGTH)

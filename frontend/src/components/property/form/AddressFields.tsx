@@ -48,7 +48,7 @@ export const AddressFields = ({
                 {...register("state")}
                 defaultValue={initialData?.state ?? ""}
             >
-                <option value="">—</option>
+                <option value="">-</option>
                 {VALID_UFS.map((uf) => (
                     <option key={uf} value={uf}>
                         {uf}

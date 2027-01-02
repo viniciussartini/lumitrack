@@ -95,7 +95,7 @@ describe("AuthProvider — login", () => {
         await act(async () => {
             await result.current.login({
                 email: "test@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
             })
         })
 
@@ -105,7 +105,7 @@ describe("AuthProvider — login", () => {
 
     it("propaga erro com mensagem amigável quando credenciais falham", async () => {
         vi.mocked(authService.getCurrentUser).mockResolvedValue(null)
-        vi.mocked(authService.login).mockRejectedValue(new Error("Credenciais inválidas"))
+        vi.mocked(authService.login).mockRejectedValue(new Error("E-mail ou senha inválidos"))
 
         const { result } = renderHook(() => useAuth(), { wrapper })
         await waitFor(() => expect(result.current.isLoading).toBe(false))
@@ -114,7 +114,7 @@ describe("AuthProvider — login", () => {
             act(async () => {
                 await result.current.login({ email: "x@x.com", password: "errada" })
             }),
-        ).rejects.toThrow("Credenciais inválidas")
+        ).rejects.toThrow("E-mail ou senha inválidos")
 
         expect(result.current.isAuthenticated).toBe(false)
     })
@@ -133,7 +133,7 @@ describe("AuthProvider — login", () => {
         await act(async () => {
             loginResult = await result.current.login({
                 email: "test@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
             })
         })
 
@@ -282,7 +282,7 @@ describe("AuthProvider — refresh proativo", () => {
         await waitFor(() => expect(result.current.isLoading).toBe(false))
 
         await act(async () => {
-            await result.current.login({ email: "test@example.com", password: "Senha@123" })
+            await result.current.login({ email: "test@example.com", password: "SenhaForte@12345" })
         })
 
         expect(vi.mocked(scheduleProactiveRefresh)).toHaveBeenCalled()
@@ -389,7 +389,7 @@ describe("AuthProvider — isolamento entre sessões", () => {
         vi.mocked(authService.login).mockResolvedValue({ user: otherUser })
 
         await act(async () => {
-            await result.current.login({ email: otherUser.email, password: "Senha@123" })
+            await result.current.login({ email: otherUser.email, password: "SenhaForte@12345" })
         })
 
         expectNoResidues()
@@ -429,7 +429,7 @@ describe("AuthProvider — isolamento entre sessões", () => {
         await act(async () => {
             await result.current.register({
                 email: otherUser.email,
-                password: "Senha@123",
+                password: "SenhaForte@12345",
             } as Parameters<typeof result.current.register>[0])
         })
 
@@ -443,7 +443,7 @@ describe("AuthProvider — isolamento entre sessões", () => {
         vi.mocked(authService.login).mockResolvedValue({ mfaRequired: true, mfaToken: "t" })
 
         await act(async () => {
-            await result.current.login({ email: otherUser.email, password: "Senha@123" })
+            await result.current.login({ email: otherUser.email, password: "SenhaForte@12345" })
         })
 
         expect(queryClient.getQueryData(PROPERTIES_KEY)).toBeDefined()
@@ -512,7 +512,7 @@ describe("AuthProvider — troca de sessão em outra aba", () => {
         vi.mocked(authService.login).mockResolvedValue({ user: otherUser })
 
         await act(async () => {
-            await result.current.login({ email: otherUser.email, password: "Senha@123" })
+            await result.current.login({ email: otherUser.email, password: "SenhaForte@12345" })
         })
         const announced = storage.get(STORAGE_KEYS.SESSION_SIGNAL)
         expect(announced).not.toBeNull()

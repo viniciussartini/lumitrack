@@ -52,6 +52,8 @@ export type OptionalElectricalFields = { [K in OptionalSampleField]?: number | u
  * `MeterReading` sem nenhuma delas (medidor legado, ou teste que não é sobre
  * elas). Qualquer código que monte um snapshot fora de `MinuteBuffer` parte
  * daqui em vez de listar as 22 chaves à mão.
+ *
+ * @returns O objeto com as 22 chaves.
  */
 export function emptyOptionalAvgFields(): Record<OptionalAvgField, null> {
     const result = {} as Record<OptionalAvgField, null>

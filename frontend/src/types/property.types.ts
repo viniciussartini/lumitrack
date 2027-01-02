@@ -60,9 +60,9 @@ export const ELECTRICAL_SYSTEM_LABELS: Record<ElectricalSystem, string> = {
 export type BillingClass = "B1" | "B2" | "B3"
 
 export const BILLING_CLASS_LABELS: Record<BillingClass, string> = {
-    B1: "B1 — Residencial",
-    B2: "B2 — Rural",
-    B3: "B3 — Demais classes",
+    B1: "B1 · Residencial",
+    B2: "B2 · Rural",
+    B3: "B3 · Demais classes",
 }
 
 /**
@@ -89,12 +89,12 @@ export type TariffGroup = "GROUP_A" | "GROUP_B"
 export type TariffSubgroup = "A1" | "A2" | "A3" | "A3A" | "A4" | "AS"
 
 export const TARIFF_SUBGROUP_LABELS: Record<TariffSubgroup, string> = {
-    A1: "A1 — 230 kV ou mais",
-    A2: "A2 — 88 a 138 kV",
-    A3: "A3 — 69 kV",
-    A3A: "A3a — 30 a 44 kV",
-    A4: "A4 — 2,3 a 25 kV",
-    AS: "AS — sistema subterrâneo",
+    A1: "A1 · 230 kV ou mais",
+    A2: "A2 · 88 a 138 kV",
+    A3: "A3 · 69 kV",
+    A3A: "A3a · 30 a 44 kV",
+    A4: "A4 · 2,3 a 25 kV",
+    AS: "AS · sistema subterrâneo",
 }
 
 /**
@@ -120,8 +120,8 @@ export const TARIFF_MODALITY_LABELS: Record<TariffModality, string> = {
 export type ContractingEnvironment = "ACR" | "ACL"
 
 export const CONTRACTING_ENVIRONMENT_LABELS: Record<ContractingEnvironment, string> = {
-    ACR: "Cativo — distribuidora",
-    ACL: "Livre — mercado livre (ACL)",
+    ACR: "Cativo (distribuidora)",
+    ACL: "Mercado Livre (ACL)",
 }
 
 /** Property retornada pela API */

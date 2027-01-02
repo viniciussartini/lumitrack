@@ -18,6 +18,7 @@ const FORMULA_TRIGGERS = ["=", "+", "-", "@", "\t", "\r"]
  * texto neutralizado contra injeção de fórmula e escapado quando necessário.
  *
  * @param value - Valor da célula; `null` representa grandeza ausente.
+ * @returns O texto pronto para a linha do CSV.
  */
 export function csvCell(value: CsvCell): string {
     if (value === null) return "-"

@@ -138,7 +138,7 @@ export const ConsumptionSection = ({
             <EmptyState
                 icon={ReceiptText}
                 title="Detalhamento não disponível para o Grupo A"
-                description="Demanda contratada e consumo por posto são apurados para a propriedade inteira — consulte a conta na página da propriedade."
+                description="Demanda contratada e consumo por posto são apurados para a propriedade inteira. Consulte a conta na página da propriedade."
             />
         )
     }
@@ -157,7 +157,7 @@ export const ConsumptionSection = ({
             <EmptyState
                 icon={ReceiptText}
                 title="Detalhamento não disponível para a Tarifa Branca"
-                description="O consumo por posto é apurado para a propriedade inteira — consulte a conta na página da propriedade."
+                description="O consumo por posto é apurado para a propriedade inteira. Consulte a conta na página da propriedade."
             />
         )
     }
@@ -283,7 +283,7 @@ const GroupBConsumptionSection = ({
                                 className="text-status-danger h-5 w-5 shrink-0"
                                 aria-hidden="true"
                             />
-                            <p className="text-status-danger/85 text-sm">
+                            <p className="text-status-danger text-sm">
                                 {query.error instanceof Error
                                     ? query.error.message
                                     : "Não foi possível carregar o consumo."}
@@ -389,7 +389,7 @@ const GroupABillSection = ({ targetType, targetId }: GroupABillSectionProps) => 
                                 className="text-status-danger h-5 w-5 shrink-0"
                                 aria-hidden="true"
                             />
-                            <p className="text-status-danger/85 text-sm">
+                            <p className="text-status-danger text-sm">
                                 {query.error instanceof Error
                                     ? query.error.message
                                     : "Não foi possível carregar a conta."}
@@ -450,7 +450,7 @@ const GroupBWhiteBillSection = ({ targetType, targetId }: GroupBWhiteBillSection
                             Conta do mês
                         </h2>
                         <span className="text-muted text-12-5 mt-[3px] block">
-                            Tarifa Branca — consumo por posto tarifário
+                            Tarifa Branca: consumo por posto tarifário
                         </span>
                     </div>
                 </div>
@@ -475,7 +475,7 @@ const GroupBWhiteBillSection = ({ targetType, targetId }: GroupBWhiteBillSection
                                 className="text-status-danger h-5 w-5 shrink-0"
                                 aria-hidden="true"
                             />
-                            <p className="text-status-danger/85 text-sm">
+                            <p className="text-status-danger text-sm">
                                 {query.error instanceof Error
                                     ? query.error.message
                                     : "Não foi possível carregar a conta."}

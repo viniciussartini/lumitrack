@@ -162,7 +162,7 @@ sequenceDiagram
     alt dentro de 5 s (duas abas)
         API-->>C: sessão nova
     else reuso de fato
-        API->>DB: encerra todas as sessões
+        API->>DB: encerra todas as sessões (conta demo, só a do token)
         API-->>C: 401
     end
 ```

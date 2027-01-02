@@ -146,7 +146,7 @@ const AreaConsumptionTabPanel = ({
         aria-labelledby={ANALYSIS_SECTION_TAB_IDS.consumo}
         className="flex flex-col gap-5"
     >
-        <div className="grid grid-cols-1 items-start gap-[clamp(14px,1.6vw,20px)] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="gap-fluid-20px grid grid-cols-1 items-start xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <AreaHeaderCard
                 area={area}
                 property={property}
@@ -157,7 +157,7 @@ const AreaConsumptionTabPanel = ({
         </div>
 
         {meter && (
-            <div className="grid grid-cols-1 items-stretch gap-[clamp(14px,1.6vw,20px)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="gap-fluid-20px grid grid-cols-1 items-stretch xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <RealtimeChartCard
                     targetType="AREA"
                     targetId={area.id}
@@ -172,7 +172,7 @@ const AreaConsumptionTabPanel = ({
                             lastKnownPowerW !== undefined ? (
                                 formatPowerKw(lastKnownPowerW)
                             ) : (
-                                <span className="text-muted">—</span>
+                                <span className="text-muted">-</span>
                             )
                         }
                         isLive
@@ -298,7 +298,7 @@ const ErrorState = ({ propertyId, message }: ErrorStateProps) => (
             <h3 className="font-heading text-status-danger font-semibold uppercase">
                 Não foi possível carregar
             </h3>
-            <p className="text-status-danger/85 mt-1 text-sm">{message}</p>
+            <p className="text-status-danger mt-1 text-sm">{message}</p>
         </div>
         <Button asChild variant="secondary">
             <Link to={propertyId ? `/propriedades/${propertyId}` : "/propriedades"}>

@@ -19,8 +19,12 @@ const log = logger.child({ module: "RetentionScheduler" })
 export class RetentionPurgeScheduler {
     private timer: ReturnType<typeof setInterval> | null = null
 
+    /**
+     * @param retentionService - Executa o expurgo.
+     */
     constructor(private readonly retentionService: RetentionService) {}
 
+    /** Roda o expurgo na hora e passa a repeti-lo a cada 24 horas. */
     start(): void {
         void this.runOnce()
 
@@ -31,6 +35,7 @@ export class RetentionPurgeScheduler {
         log.info("Iniciado. Expurgo roda agora e a cada 24h.")
     }
 
+    /** Cancela as próximas execuções, no desligamento do processo. */
     stop(): void {
         if (this.timer) {
             clearInterval(this.timer)
@@ -39,8 +44,10 @@ export class RetentionPurgeScheduler {
         log.info("Parado.")
     }
 
-    // Falha no expurgo não deve derrubar o processo — é um job de
-    // manutenção em background, não algo que serve requisições.
+    /**
+     * Falha no expurgo não deve derrubar o processo — é um job de manutenção em
+     * background, não algo que serve requisições.
+     */
     async runOnce(): Promise<void> {
         try {
             await this.retentionService.purgeExpiredData()

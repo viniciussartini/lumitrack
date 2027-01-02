@@ -94,7 +94,7 @@ describe("LoginPage — renderização", () => {
     })
 })
 
-describe("LoginPage — bandeira tarifária vigente (#143)", () => {
+describe("LoginPage — bandeira tarifária vigente", () => {
     it("mostra a bandeira real vinda da API", async () => {
         renderWithProviders(<LoginPage />)
 
@@ -159,19 +159,19 @@ describe("LoginPage — submit", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await waitFor(() => {
             expect(authService.login).toHaveBeenCalledWith({
                 email: "test@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
             })
         })
     })
 
     it("exibe a mensagem de erro do servidor quando login falha", async () => {
-        vi.mocked(authService.login).mockRejectedValue(new Error("Credenciais inválidas"))
+        vi.mocked(authService.login).mockRejectedValue(new Error("E-mail ou senha inválidos"))
 
         const user = userEvent.setup()
         renderWithProviders(<LoginPage />)
@@ -180,7 +180,7 @@ describe("LoginPage — submit", () => {
         await user.type(screen.getByLabelText(/^senha$/i), "errada")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
-        expect(await screen.findByText(/credenciais inválidas/i)).toBeInTheDocument()
+        expect(await screen.findByText("E-mail ou senha inválidos")).toBeInTheDocument()
     })
 })
 
@@ -226,14 +226,14 @@ describe("LoginPage — login de demonstração (VITE_DEMO_MODE)", () => {
 
     it("exibe a mesma mensagem de erro do login normal quando o demo falha", async () => {
         vi.stubEnv("VITE_DEMO_MODE", "true")
-        vi.mocked(authService.demoLogin).mockRejectedValue(new Error("Credenciais inválidas"))
+        vi.mocked(authService.demoLogin).mockRejectedValue(new Error("E-mail ou senha inválidos"))
 
         const user = userEvent.setup()
         renderWithProviders(<LoginPage />)
 
         await user.click(await screen.findByRole("button", { name: /ver demo comercial/i }))
 
-        expect(await screen.findByText(/credenciais inválidas/i)).toBeInTheDocument()
+        expect(await screen.findByText("E-mail ou senha inválidos")).toBeInTheDocument()
     })
 })
 
@@ -248,7 +248,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         expect(
@@ -268,7 +268,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await user.type(await screen.findByLabelText(/código de verificação/i), "123456")
@@ -293,7 +293,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await user.type(await screen.findByLabelText(/código de verificação/i), "000000")
@@ -312,7 +312,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await screen.findByRole("heading", { name: /verificação em duas etapas/i })

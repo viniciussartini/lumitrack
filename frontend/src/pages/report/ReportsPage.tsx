@@ -49,7 +49,7 @@ export const ReportsPage = () => {
         return (
             <EmptyState
                 icon={FileText}
-                title="Nada para reportar ainda"
+                title="Nenhum relatório ainda"
                 description="Cadastre uma propriedade, com seu medidor, para gerar relatórios."
                 action={
                     <Link to="/configuracoes/cadastro" className="btn btn-primary">

@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { ElectricalQuantitiesGrid } from "@/components/electrical/ElectricalQuantitiesGrid"
-import { useRealtimeReadings } from "@/contexts/RealtimeContext"
+import { useReadingDetail, useRealtimeReadings } from "@/contexts/RealtimeContext"
 import type { ReadingPayload } from "@/lib/sse/appStream"
 
 vi.mock("@/contexts/RealtimeContext", () => ({
     useRealtimeReadings: vi.fn(() => ({ readingsByMeterId: {} })),
+    useReadingDetail: vi.fn(),
 }))
 
 const READING: ReadingPayload = {
@@ -60,6 +61,37 @@ describe("ElectricalQuantitiesGrid", () => {
         )
 
         expect(screen.getByTestId("electrical-quantities-empty")).toBeInTheDocument()
+        expect(screen.getByText("Aguardando leituras...")).toBeInTheDocument()
+    })
+
+    it("pede o detalhe do medidor exibido", () => {
+        render(
+            <ElectricalQuantitiesGrid
+                meterId="meter-1"
+                isMeterLoading={false}
+                isMeterError={false}
+            />,
+        )
+
+        expect(useReadingDetail).toHaveBeenCalledWith("meter-1")
+    })
+
+    it("com leitura ainda compacta, segue aguardando em vez de mostrar cards vazios", () => {
+        const { meterId, voltage, current, powerW, receivedAt } = READING
+        vi.mocked(useRealtimeReadings).mockReturnValue({
+            readingsByMeterId: {
+                "meter-1": { meterId, voltage, current, powerW, receivedAt },
+            },
+        })
+
+        render(
+            <ElectricalQuantitiesGrid
+                meterId="meter-1"
+                isMeterLoading={false}
+                isMeterError={false}
+            />,
+        )
+
         expect(screen.getByText("Aguardando leituras...")).toBeInTheDocument()
     })
 

@@ -175,6 +175,9 @@ export const envSchema = z
         // Refresh token da sessão WEB (A06).
         // Canal MOBILE não usa refresh (token de 90 dias já cobre a UX).
         JWT_REFRESH_EXPIRES_IN: expiry("7d"),
+        // Duração máxima de uma sessão WEB, contada do login, por mais que ela
+        // seja usada: sem teto, renovar o refresh token a mantém para sempre.
+        SESSION_ABSOLUTE_MAX: expiry("30d"),
         // Janela de graça após rotação — tolera corrida entre abas do mesmo browser.
         REFRESH_TOKEN_GRACE_PERIOD_MS: z.coerce.number().default(5000),
         REFRESH_COOKIE_NAME: z.string().default("lumitrack_refresh"),
@@ -267,7 +270,7 @@ export const envSchema = z
         // (DoS). Este é o teto do POOL — vale por padrão para toda conexão,
         // inclusive as que servem rota HTTP. Default de 15s: generoso para
         // qualquer query legítima de rota (a mais pesada medida nos
-        // baselines de desempenho da Fase 15 ficou na casa de centenas de
+        // baselines de desempenho ficou na casa de centenas de
         // ms), mas curto o bastante para não deixar `DB_POOL_MAX` conexões
         // presas segurando a API por minutos. O `RetentionPurgeScheduler`
         // usa um teto PRÓPRIO, maior — ver `RETENTION_PURGE_STATEMENT_TIMEOUT_MS`

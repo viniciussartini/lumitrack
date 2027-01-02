@@ -173,7 +173,7 @@ test.describe("Medidor (MeterSection)", () => {
 
         // Leitura em tempo real aparece junto — sem leitura via SSE, fica
         // "stale" desde o primeiro render (mesmo card, footer de 3 colunas
-        // Potência/Tensão/Corrente com "—" enquanto isStale).
+        // Potência/Tensão/Corrente com "-" enquanto isStale).
         await expect(page.getByTestId("meter-status-stale")).toBeVisible()
         await expect(page.getByText(/sem leitura recente/i)).toBeVisible()
 

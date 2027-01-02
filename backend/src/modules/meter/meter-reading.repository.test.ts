@@ -37,7 +37,7 @@ async function insertReading(
 async function setupMeter(): Promise<string> {
     const user = await userService.createUser({
         email: "joao@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -165,7 +165,7 @@ describe("MeterReadingRepository.upsertMinute", () => {
         expect(count).toBe(1)
     })
 
-    it("duas chamadas concorrentes para o mesmo minuto não perdem dado nem duplicam a linha (issue #313)", async () => {
+    it("duas chamadas concorrentes para o mesmo minuto não perdem dado nem duplicam a linha", async () => {
         const meterId = await setupMeter()
         const minuteStart = new Date("2026-01-15T14:37:00.000Z")
 

@@ -1,26 +1,19 @@
-import type { ReportBase, ReportDocument } from "@/modules/report/report.types.js"
+import type { AlertEpisode, AlertsDocument, ReportBase } from "@/modules/report/report.types.js"
 import {
     formatDuration,
     formatInstantDateTime,
     formatNumber,
 } from "@/modules/report/generators/format.js"
 
-/** Um episódio de disparo de alerta, já com os dados do alerta que o originou. */
-export interface AlertEpisode {
-    alertName: string
-    referencePowerKw: number
-    tolerancePercent: number
-    onlyAbove: boolean
-    startedAt: Date
-    endedAt: Date
-    durationSeconds: number
-    minPowerW: number
-    avgPowerW: number
-    maxPowerW: number
-}
-
-// Com o alerta só acima, a margem vale apenas para cima.
-function formatRange({ referencePowerKw, tolerancePercent, onlyAbove }: AlertEpisode): string {
+/**
+ * A faixa de referência do alerta, já com o lado vigiado: com o alerta só
+ * acima, a margem vale apenas para cima.
+ *
+ * @param episode - Disparo.
+ * @returns O texto da faixa.
+ */
+export function formatRange(episode: AlertEpisode): string {
+    const { referencePowerKw, tolerancePercent, onlyAbove } = episode
     const reference = `${formatNumber(referencePowerKw, 2)} kW`
     const tolerance = `${formatNumber(tolerancePercent, 1)}%`
     return onlyAbove ? `${reference} + ${tolerance} (só acima)` : `${reference} ± ${tolerance}`
@@ -31,8 +24,9 @@ function formatRange({ referencePowerKw, tolerancePercent, onlyAbove }: AlertEpi
  *
  * @param base - Cabeçalho comum do relatório.
  * @param episodes - Episódios iniciados no período, do mais antigo ao mais recente.
+ * @returns O documento, ainda independente do formato de saída.
  */
-export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]): ReportDocument {
+export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]): AlertsDocument {
     const totalSeconds = episodes.reduce((sum, episode) => sum + episode.durationSeconds, 0)
     const peakW = episodes.reduce<number | null>(
         (best, episode) => (best === null || episode.maxPowerW > best ? episode.maxPowerW : best),
@@ -41,6 +35,8 @@ export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]):
 
     return {
         ...base,
+        kind: "alerts",
+        episodes,
         summary: [
             { label: "Episódios de disparo", value: episodes.length },
             {

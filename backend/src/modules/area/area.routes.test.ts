@@ -12,7 +12,7 @@ const app = createApp({ prismaClient: prismaHttpTest })
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -22,7 +22,7 @@ const validUser = {
 
 const anotherUser = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Maria",
@@ -111,7 +111,7 @@ describe("POST /api/properties/:propertyId/areas", () => {
         expect(response.body.data.id).toBeDefined()
     })
 
-    it("deve retornar 403 ao tentar criar área com conta demo (issue #246)", async () => {
+    it("deve retornar 403 ao tentar criar área com conta demo", async () => {
         const demoToken = await registerAndLogin({ ...validUser, email: DEMO_RESIDENTIAL_EMAIL })
         const demoUser = await prismaHttpTest.user.findUniqueOrThrow({
             where: { email: DEMO_RESIDENTIAL_EMAIL },

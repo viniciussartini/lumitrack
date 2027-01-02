@@ -26,6 +26,7 @@ export interface Rs485ConnectionConfig {
     pollingIntervalMs?: number
 }
 
+/** Adaptador RS-485: recebe linhas de um barramento serial multiponto. */
 export class Rs485Connection implements IConnection {
     readonly meterId: string
 
@@ -36,6 +37,9 @@ export class Rs485Connection implements IConnection {
     private readonly lineParser: SerialLineParser
     private intentionallyDisconnected = false
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: Rs485ConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
@@ -51,15 +55,22 @@ export class Rs485Connection implements IConnection {
         })
     }
 
-    // Público (não privado) para o comportamento observável de `buffer`
-    // (usado por teste de caracterização) continuar disponível diretamente
-    // na conexão, mesmo com o buffering movido para o SerialLineParser
-    // compartilhado — sem consumidor interno, um getter privado seria
-    // sinalizado como não utilizado (`noUnusedLocals`).
+    /**
+     * Trecho recebido que ainda não fechou uma linha. Público para os testes observarem
+     * o acúmulo pela própria conexão.
+     *
+     * @returns O trecho acumulado.
+     */
     get buffer(): string {
         return this.lineParser.buffer
     }
 
+    /**
+     * Abre a porta e passa a escutar. Queda ou erro do transporte depois disso reconecta
+     * com espera crescente.
+     *
+     * @throws {Error} Quando a porta não abre.
+     */
     async connect(): Promise<void> {
         if (this.connected) {
             return
@@ -143,6 +154,10 @@ export class Rs485Connection implements IConnection {
         this.lineParser.feed(chunk)
     }
 
+    /**
+     * Encerra a conexão a pedido de quem a usa e cancela a reconexão automática que
+     * viria depois.
+     */
     async disconnect(): Promise<void> {
         this.intentionallyDisconnected = true
 
@@ -157,10 +172,16 @@ export class Rs485Connection implements IConnection {
         this.lineParser.reset()
     }
 
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
 
+    /**
+     * @inheritdoc
+     */
     onData(handler: (data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }

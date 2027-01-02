@@ -46,9 +46,12 @@ Os três prazos aceitam um número inteiro seguido de `s`, `m`, `h` ou `d` (`30m
 | `JWT_WEB_EXPIRES_IN` | `1h` |
 | `MOBILE_TOKEN_EXPIRES_IN` | `90d` |
 | `JWT_REFRESH_EXPIRES_IN` | `7d` |
+| `SESSION_ABSOLUTE_MAX` | `30d`, duração máxima da sessão web, contada do login |
 | `REFRESH_TOKEN_GRACE_PERIOD_MS` | `5000`, tolerância para duas abas renovando ao mesmo tempo |
 | `AUTH_COOKIE_NAME`, `CSRF_COOKIE_NAME`, `CSRF_HEADER_NAME` | `lumitrack_session`, `lumitrack_csrf`, `x-csrf-token` |
 | `REFRESH_COOKIE_NAME`, `REFRESH_CSRF_COOKIE_NAME`, `REFRESH_CSRF_HEADER_NAME` | `lumitrack_refresh`, `lumitrack_refresh_csrf`, `x-refresh-csrf-token` |
+
+Em produção a API acrescenta `__Host-` aos três cookies de path `/` e `__Secure-` ao do refresh token, sobre os nomes configurados. Não inclua o prefixo na variável.
 
 ## Cadastro, demonstração e limites
 
@@ -105,6 +108,6 @@ Com `NODE_ENV=test`, as duas são obrigatórias e precisam ser diferentes de `DA
 | --- | --- |
 | `DEMO_METER_HOST` | Endereço do broker gravado nos medidores. Padrão: `localhost` |
 | `SIMULATOR_BROKER_USERNAME`, `SIMULATOR_BROKER_PASSWORD` | Credenciais do broker do simulador. Padrão: as do arquivo de exemplo dele |
-| `DEMO_SEED_PASSWORD` | Senha das contas de demonstração. Vazia, é gerada ao acaso e não é exibida |
+| `DEMO_SEED_PASSWORD` | Senha das contas de demonstração. Precisa atender à regra de senha do cadastro, senão o seed para antes de apagar as contas. Vazia, é gerada ao acaso e não é exibida |
 
 Uma variável em branco vale o mesmo que uma ausente.

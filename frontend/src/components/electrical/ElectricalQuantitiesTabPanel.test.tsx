@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react"
 import { ElectricalQuantitiesTabPanel } from "@/components/electrical/ElectricalQuantitiesTabPanel"
 
 vi.mock("@/contexts/RealtimeContext", () => ({
+    useReadingDetail: vi.fn(),
     useRealtimeReadings: vi.fn(() => ({ readingsByMeterId: {} })),
 }))
 

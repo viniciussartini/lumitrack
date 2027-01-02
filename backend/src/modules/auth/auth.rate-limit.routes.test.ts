@@ -28,7 +28,7 @@ describe("Rate limiting — endpoints de autenticação", () => {
     it("deve retornar 429 após exceder o limite de tentativas de login", async () => {
         const credentials = {
             email: "bruteforce@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             channel: "WEB",
         }
 
@@ -62,7 +62,7 @@ describe("Rate limiting — endpoints de autenticação", () => {
     })
 
     it("deve isolar a contagem por e-mail (alvo diferente não é bloqueado)", async () => {
-        const base = { password: "Senha@123", channel: "WEB" as const }
+        const base = { password: "SenhaForte@12345", channel: "WEB" as const }
 
         // Esgota o limite para um e-mail.
         for (let i = 0; i < 4; i++) {
@@ -85,7 +85,7 @@ describe("Rate limiting — endpoints de autenticação", () => {
     it("deve retornar 429 após exceder o limite de tentativas de cadastro", async () => {
         const body = {
             email: "bruteforce-cadastro@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Ataque",
@@ -111,7 +111,7 @@ describe("Rate limiting — endpoints de autenticação", () => {
     it("não aplica o limiter estrito a GET /api/users/:id", async () => {
         const created = await request(app).post("/api/users").send({
             email: "nao-limitado@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Sem",
@@ -137,7 +137,11 @@ describe("Rate limiting — teto por IP nas rotas de autenticação", () => {
         const attempt = (n: number) =>
             request(limited)
                 .post("/api/auth/login")
-                .send({ email: `alvo-${n}@example.com`, password: "Senha@123", channel: "WEB" })
+                .send({
+                    email: `alvo-${n}@example.com`,
+                    password: "SenhaForte@12345",
+                    channel: "WEB",
+                })
 
         for (let i = 0; i < 3; i++) {
             expect((await attempt(i)).status).toBe(401)

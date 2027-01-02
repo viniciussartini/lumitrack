@@ -70,22 +70,22 @@ export const ConfirmEmailChangePage = () => {
 
 const LoadingCard = () => (
     <Blueprint className="px-30px py-10 text-center">
-        <h2 className="font-heading text-26 mt-5 leading-[1.05] font-semibold uppercase">
+        <h2 className="font-heading text-26 leading-1-05 mt-5 font-semibold uppercase">
             Confirmando…
         </h2>
-        <p className="text-muted text-14-5 mt-3 leading-[1.55]">Aguarde um instante.</p>
+        <p className="text-muted text-14-5 leading-1-55 mt-3">Aguarde um instante.</p>
     </Blueprint>
 )
 
 const SuccessCard = () => (
     <Blueprint className="px-30px py-10 text-center">
         <IconCircle icon={Check} tone="success" strokeWidth={1.8} className="mx-auto" />
-        <h2 className="font-heading text-26 mt-5 leading-[1.05] font-semibold uppercase">
+        <h2 className="font-heading text-26 leading-1-05 mt-5 font-semibold uppercase">
             E-mail atualizado
         </h2>
-        <p className="text-muted text-14-5 mt-3 leading-[1.55]">
-            Seu e-mail foi confirmado com sucesso. Por segurança, todas as sessões ativas foram
-            encerradas — entre novamente para continuar.
+        <p className="text-muted text-14-5 leading-1-55 mt-3">
+            Seu e-mail foi confirmado. Por segurança, encerramos todas as sessões ativas. Entre
+            novamente para continuar.
         </p>
         <Button asChild className="btn-block min-h-46px mt-6">
             <Link to="/login">Ir para o login</Link>
@@ -96,10 +96,10 @@ const SuccessCard = () => (
 const ErrorCard = ({ message }: { message: string }) => (
     <Blueprint className="px-30px py-10 text-center">
         <IconCircle icon={X} tone="danger" strokeWidth={1.8} className="mx-auto" />
-        <h2 className="font-heading text-26 mt-5 leading-[1.05] font-semibold uppercase">
+        <h2 className="font-heading text-26 leading-1-05 mt-5 font-semibold uppercase">
             Link inválido
         </h2>
-        <p className="text-muted text-14-5 mt-3 leading-[1.55]">{message}</p>
+        <p className="text-muted text-14-5 leading-1-55 mt-3">{message}</p>
         <Button asChild variant="secondary" className="btn-block min-h-46px mt-6">
             <Link to="/perfil">Voltar para o perfil</Link>
         </Button>

@@ -257,6 +257,7 @@ interface PendingConnection {
     cancelled: boolean
 }
 
+/** Dono das conexões abertas: no máximo uma por medidor no processo inteiro. */
 export class IoTConnectionManager {
     private readonly connections = new Map<string, IConnection>()
     private readonly pending = new Map<string, PendingConnection>()
@@ -266,6 +267,11 @@ export class IoTConnectionManager {
     private static instance: IoTConnectionManager | null = null
     private constructor() {}
 
+    /**
+     * Devolve a instância única, criando-a na primeira chamada.
+     *
+     * @returns O gerenciador do processo.
+     */
     static getInstance(): IoTConnectionManager {
         if (!IoTConnectionManager.instance) {
             IoTConnectionManager.instance = new IoTConnectionManager()
@@ -273,6 +279,12 @@ export class IoTConnectionManager {
         return IoTConnectionManager.instance
     }
 
+    /**
+     * Define quem recebe as amostras de todas as conexões. Um novo registro substitui o
+     * anterior.
+     *
+     * @param handler - Recebe o medidor e o dado bruto.
+     */
     onData(handler: (meterId: string, data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }
@@ -305,6 +317,8 @@ export class IoTConnectionManager {
      * Conecta o medidor. Se a primeira tentativa falhar (broker ou dispositivo
      * ainda fora do ar), agenda outras com espera crescente até conectar ou até
      * stop(). Não rejeita em nenhum dos casos.
+     *
+     * @param config - Dados de conexão do medidor.
      */
     async start(config: MeterConnectionConfig): Promise<void> {
         const { meterId, protocol } = config
@@ -412,7 +426,11 @@ export class IoTConnectionManager {
         }
     }
 
-    /** Desconecta o medidor e cancela a tentativa de conexão que estiver pendente. */
+    /**
+     * Desconecta o medidor e cancela a tentativa de conexão que estiver pendente.
+     *
+     * @param meterId - Medidor.
+     */
     async stop(meterId: string): Promise<void> {
         const attempt = this.pending.get(meterId)
         if (attempt) {
@@ -431,30 +449,55 @@ export class IoTConnectionManager {
         log.info({ meterId }, "Desconectado")
     }
 
+    /**
+     * Reconecta um medidor cuja configuração mudou.
+     *
+     * @param config - Dados novos.
+     */
     async restart(config: MeterConnectionConfig): Promise<void> {
         await this.stop(config.meterId)
         await this.start(config)
     }
 
+    /**
+     * @returns Quantas conexões estão abertas.
+     */
     activeCount(): number {
         return this.connections.size
     }
 
-    /** Ids dos medidores conectados e dos que ainda tentam conectar. */
+    /**
+     * Ids dos medidores conectados e dos que ainda tentam conectar.
+     *
+     * @returns Os ids, sem repetição.
+     */
     monitoredIds(): string[] {
         return [...this.connections.keys(), ...this.pending.keys()]
     }
 
-    /** Medidores dos quais se espera leitura: os conectados e os que ainda tentam conectar. */
+    /**
+     * Medidores dos quais se espera leitura: os conectados e os que ainda tentam
+     * conectar.
+     *
+     * @returns A contagem.
+     */
     monitoredCount(): number {
         return this.connections.size + this.pending.size
     }
 
-    /** Desde quando há medidor monitorado sem interrupção; null se não há nenhum. */
+    /**
+     * Desde quando há medidor monitorado sem interrupção; null se não há nenhum.
+     *
+     * @returns O início do monitoramento, ou `null`.
+     */
     get monitoringSince(): Date | null {
         return this.monitoredCount() > 0 ? this.firstMonitoredAt : null
     }
 
+    /**
+     * Encerra todas as conexões, no desligamento do processo. A falha de uma não impede
+     * as demais.
+     */
     async stopAll(): Promise<void> {
         const meterIds = this.monitoredIds()
         await Promise.allSettled(meterIds.map((id) => this.stop(id)))

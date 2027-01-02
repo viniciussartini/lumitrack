@@ -1,4 +1,4 @@
-<!-- doc: fontes=frontend/package.json,frontend/vite.config.ts,frontend/playwright.config.ts,frontend/src/routes/AppRouter.tsx verificado=2026-12-29 hash=a37b866b6d52 -->
+<!-- doc: fontes=frontend/package.json,frontend/vite.config.ts,frontend/playwright.config.ts,frontend/src/routes/AppRouter.tsx verificado=2027-01-02 hash=c124d889b9cd -->
 
 # LumiTrack: frontend
 
@@ -45,7 +45,8 @@ O `.env.example` também traz `VITE_API_BASE_URL`, que o código não lê: a bas
 | `npm run dev`, `npm run dev:all` | Servidor de desenvolvimento, sozinho ou com o backend |
 | `npm run build`, `npm run preview` | Compila (com verificação de tipos) e serve o resultado |
 | `ANALYZE=true npm run build` | Gera `dist/stats.html` com o tamanho de cada parte do pacote |
-| `npm run lint`, `npm run lint:fix` | ESLint |
+| `npm run lint` | ESLint e conferência das exceções dele |
+| `npm run lint:fix` | ESLint, corrigindo o que for automático |
 | `npm run depcruise` | Regras de dependência entre diretórios |
 | `npm run format`, `npm run format:check` | Prettier |
 | `npm test`, `npm run test:watch`, `npm run test:coverage` | Testes de unidade e de componente |

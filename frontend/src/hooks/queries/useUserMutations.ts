@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { userService } from "@/services/user.service"
-import type { UpdateUserInput, User } from "@/types/auth.types"
+import type { DeleteAccountInput, UpdateUserInput, User } from "@/types/auth.types"
 
 /**
  * Mutations de conta (`PUT`/`DELETE /api/users/:id`).
@@ -23,6 +23,6 @@ export const useUpdateUser = () =>
     })
 
 export const useDeleteUser = () =>
-    useMutation<void, Error, string>({
-        mutationFn: (id) => userService.remove(id),
+    useMutation<void, Error, { id: string } & DeleteAccountInput>({
+        mutationFn: ({ id, ...proof }) => userService.remove(id, proof),
     })

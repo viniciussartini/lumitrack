@@ -29,7 +29,7 @@ A conta de luz chega uma vez por mês, com um total só. Não dá para saber qua
 
 - Alertas por faixa de potência, por ultrapassagem de demanda e por meta.
 - Metas mensais de consumo, custo e demanda.
-- Relatórios em PDF ou CSV, sob demanda ou agendados por e-mail.
+- Relatórios de consumo, mensal, demanda, qualidade de energia e alertas, em PDF ou CSV, sob demanda ou agendados por e-mail. O PDF traz capa, indicadores e, conforme o tipo, gráficos e tabelas.
 - Simulação de custo sem gravar nada.
 
 ### Conta e privacidade

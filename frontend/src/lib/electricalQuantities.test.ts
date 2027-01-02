@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest"
 import { buildElectricalQuantityCards } from "@/lib/electricalQuantities"
-import type { ReadingPayload } from "@/lib/sse/appStream"
+import type { DetailedReadingPayload } from "@/lib/sse/appStream"
 
-const FULL_READING: ReadingPayload = {
+const FULL_READING: DetailedReadingPayload = {
     meterId: "meter-1",
     voltage: 220,
     current: 10,
@@ -67,7 +67,7 @@ describe("buildElectricalQuantityCards", () => {
             expect(findRow(rows, "Desequilíbrio").value).toBe("0,45%")
         })
 
-        it("RN34: fase ausente vira '-', e a média some por não poder ser calculada com dado parcial", () => {
+        it("fase ausente vira '-', e a média some por não poder ser calculada com dado parcial", () => {
             const reading = { ...FULL_READING, voltagePhaseB: undefined }
             const { rows } = findCard(buildElectricalQuantityCards(reading), "voltage")
             expect(findRow(rows, "Fase B").value).toBe("-")
@@ -76,7 +76,7 @@ describe("buildElectricalQuantityCards", () => {
     })
 
     describe("Corrente", () => {
-        it("mostra as 3 fases e a média; neutro é sempre '-' (RN34 — não medido nem derivável)", () => {
+        it("mostra as 3 fases e a média; neutro é sempre '-' (não medido nem derivável)", () => {
             const { rows } = findCard(buildElectricalQuantityCards(FULL_READING), "current")
             expect(findRow(rows, "Fase A").value).toBe("9,80A")
             expect(findRow(rows, "Neutro").value).toBe("-")
@@ -99,7 +99,7 @@ describe("buildElectricalQuantityCards", () => {
             expect(findRow(rows, "Frequência").value).toBe("59,98Hz")
         })
 
-        it("RN34: uma fase ativa ausente derruba só o hero (soma), as outras fases continuam", () => {
+        it("uma fase ativa ausente derruba só o hero (soma), as outras fases continuam", () => {
             const reading = { ...FULL_READING, activePowerPhaseC: undefined }
             const { hero, rows } = findCard(buildElectricalQuantityCards(reading), "power")
             expect(hero?.value).toBe("-")
@@ -128,7 +128,7 @@ describe("buildElectricalQuantityCards", () => {
             expect(findRow(rows, "THD corrente · fase C").value).toBe("5,90%")
         })
 
-        it("RN34: THD ausente vira '-'", () => {
+        it("THD ausente vira '-'", () => {
             const reading = { ...FULL_READING, thdCurrentPhaseB: undefined }
             const { rows } = findCard(buildElectricalQuantityCards(reading), "thd")
             expect(findRow(rows, "THD corrente · fase B").value).toBe("-")
@@ -136,7 +136,7 @@ describe("buildElectricalQuantityCards", () => {
     })
 
     it("medidor que não mede nenhuma grandeza por fase: todo card cai em '-', nunca 0", () => {
-        const bareReading: ReadingPayload = {
+        const bareReading: DetailedReadingPayload = {
             meterId: "meter-1",
             voltage: 220,
             current: 10,

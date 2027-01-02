@@ -138,7 +138,7 @@ export const createPropertySchema = z.object({
 
     electricalSystem: electricalSystemSchema,
 
-    // default GROUP_B preserva o comportamento anterior à Fase 19.
+    // Sem grupo informado, a propriedade é tratada como baixa tensão.
     tariffGroup: tariffGroupSchema.default("GROUP_B"),
 
     // Sem default aqui: o default "B1" só se aplica quando o grupo é GROUP_B,
@@ -165,7 +165,7 @@ export const createPropertySchema = z.object({
 
     publicLightingFeeBrl: publicLightingFeeBrlSchema.optional(),
 
-    // default ACR preserva o comportamento anterior à Fase 21.
+    // Sem ambiente informado, a propriedade está no mercado cativo.
     contractingEnvironment: contractingEnvironmentSchema.default("ACR"),
 })
 

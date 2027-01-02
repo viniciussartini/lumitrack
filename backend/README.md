@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-29 hash=85d98e4e7dc3 -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2027-01-02 hash=4580ac6a36dc -->
 
 # LumiTrack: backend
 
@@ -18,7 +18,7 @@ Node.js 24, TypeScript estrito, Express, Prisma e PostgreSQL. Validação com Zo
 
 Você precisa de Node.js 24 e de um PostgreSQL em execução.
 
-1. Instale as dependências e gere o cliente do banco:
+1. Instale as dependências e crie o arquivo de configuração:
 
    ```bash
    cd backend
@@ -65,7 +65,7 @@ As obrigatórias, sem valor padrão:
 | Variável | Para que serve |
 | --- | --- |
 | `DATABASE_URL` | Banco da aplicação |
-| `JWT_SECRET` | Assina os tokens de sessão |
+| `JWT_SECRET` | Assina os tokens de sessão e o token contra CSRF (requisição forjada por outro site) |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de e-mail. Os valores do exemplo bastam para subir, mas nenhum e-mail é entregue |
 | `CPF_CNPJ_ENCRYPTION_KEY`, `CPF_CNPJ_BLIND_INDEX_KEY` | Criptografam CPF e CNPJ e permitem buscá-los sem decifrar |
 | `MFA_SECRET_ENCRYPTION_KEY` | Criptografa o segredo da verificação em duas etapas |
@@ -81,7 +81,7 @@ A lista completa está em [Configuração](docs/configuracao.md). Se uma variáv
 | `npm run dev` | Sobe o servidor e reinicia a cada alteração |
 | `npm run build` e `npm start` | Compila e roda a versão compilada |
 | `npm test`, `npm run test:coverage` | Testes, com ou sem cobertura |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint e conferência das exceções dele |
 | `npm run depcruise` | Regras de dependência entre módulos |
 | `npm run format:check` | Prettier |
 | `npm run db:migrate` | Cria e aplica uma migração em desenvolvimento |
@@ -96,10 +96,14 @@ A lista completa está em [Configuração](docs/configuracao.md). Se uma variáv
 npm test
 ```
 
-| Arquivo | O que cobre | Banco |
+Os testes que usam banco escolhem qual pelo auxiliar que importam de `src/shared/test/`:
+
+| Auxiliar | Banco | Onde aparece |
 | --- | --- | --- |
-| `*.service.test.ts`, `*.repository.test.ts` | Regras de negócio e acesso a dados | `DATABASE_TEST_URL` |
-| `*.routes.test.ts` | Rotas completas via HTTP | `DATABASE_HTTP_TEST_URL` |
+| `prisma-test` | `DATABASE_TEST_URL` | A maior parte das regras de negócio e do acesso a dados |
+| `prisma-http-test` | `DATABASE_HTTP_TEST_URL` | Rotas completas via HTTP (`*.routes.test.ts` e os testes da aplicação montada) |
+
+Os testes não consultam o DNS da rede: o `dns.lookup`, que é o que as conexões de rede usam, resolve só `localhost` e endereço IP, e qualquer outro nome falha na hora.
 
 Os testes de ponta a ponta, com navegador, ficam no [frontend](../frontend/README.md#testes). Os mesmos comandos rodam no [CI](../.github/workflows/ci.yml).
 

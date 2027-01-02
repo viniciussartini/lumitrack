@@ -41,6 +41,7 @@ vi.mock("@/services/meterReading.service", () => ({
 }))
 
 vi.mock("@/contexts/RealtimeContext", () => ({
+    useReadingDetail: vi.fn(),
     useRealtimeReadings: vi.fn(() => ({ readingsByMeterId: {} })),
 }))
 
@@ -365,10 +366,10 @@ describe("PropertyDetailsPage — chips de distribuidora e faturamento", () => {
 
         renderPage()
 
-        expect(await screen.findByText(/A4 — 2,3 a 25 kV/i)).toBeInTheDocument()
+        expect(await screen.findByText(/A4 · 2,3 a 25 kV/i)).toBeInTheDocument()
         expect(screen.getByText(/Horária Verde/i)).toBeInTheDocument()
         expect(screen.getByText(/Demanda contratada: 200 kW/i)).toBeInTheDocument()
-        expect(screen.queryByText(/B1 — Residencial/i)).not.toBeInTheDocument()
+        expect(screen.queryByText(/B1 · Residencial/i)).not.toBeInTheDocument()
     })
 })
 

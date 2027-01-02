@@ -18,6 +18,13 @@ function getKey(): Buffer {
     return Buffer.from(env.MFA_SECRET_ENCRYPTION_KEY, "hex")
 }
 
+/**
+ * Cifra o segredo TOTP com AES-256-GCM e chave própria. Precisa ser reversível porque a
+ * verificação do código recalcula a partir do segredo.
+ *
+ * @param plaintext - Segredo TOTP.
+ * @returns base64 de IV, tag de autenticação e texto cifrado.
+ */
 export function encryptMfaSecret(plaintext: string): string {
     const iv = randomBytes(IV_LENGTH)
     const cipher = createCipheriv(ALGORITHM, getKey(), iv)
@@ -27,6 +34,13 @@ export function encryptMfaSecret(plaintext: string): string {
     return Buffer.concat([iv, authTag, ciphertext]).toString("base64")
 }
 
+/**
+ * Decifra um valor de {@link encryptMfaSecret}.
+ *
+ * @param encoded - Valor armazenado.
+ * @returns O segredo TOTP.
+ * @throws {Error} Quando o valor foi adulterado ou a chave é outra.
+ */
 export function decryptMfaSecret(encoded: string): string {
     const buffer = Buffer.from(encoded, "base64")
     const iv = buffer.subarray(0, IV_LENGTH)

@@ -90,7 +90,7 @@ const MenuPanel = ({
         className="lt-menu top-full right-0 mt-1.5 max-h-72 w-72 overflow-auto"
     >
         <div className="border-divider flex items-center justify-between gap-3 border-b px-3.5 py-3">
-            <span className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+            <span className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                 Medidores
             </span>
             <button

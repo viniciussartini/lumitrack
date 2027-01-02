@@ -22,6 +22,9 @@ export default defineConfig({
             SIMULATOR_ALLOW_REGULAR_ACCOUNTS: "false",
         },
 
+        // Nenhum teste consulta o DNS da rede.
+        setupFiles: ["./src/shared/test/offline-dns.ts"],
+
         maxWorkers: 1, // Força testes a rodarem em série para evitar conflitos no banco de dados compartilhado. O cleanDatabase() apaga tudo antes de cada teste, mas se rodarem em paralelo, podem interferir um no outro.
 
         // O default do Vitest 4.x só exclui node_modules/.git — sem isto,

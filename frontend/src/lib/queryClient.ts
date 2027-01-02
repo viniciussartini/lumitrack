@@ -103,8 +103,8 @@ export const queryKeys = {
         all: ["consumption"] as const,
         // Consulta de janela (tabela/gráfico de consumo, from/to/order) —
         // `window` sempre um valor real aqui; a consulta "últimos N buckets"
-        // (sem janela) tem chave própria, `latest` abaixo, desde que colidiu
-        // de verdade com esta (Fase 4).
+        // (sem janela) tem chave própria, `latest` abaixo, para as duas não
+        // colidirem no cache.
         list: (
             targetType: string,
             targetId: string,

@@ -5,12 +5,11 @@ import { useNavigate } from "react-router"
 import { Download, Mail, Pencil, ShieldCheck, ShieldOff, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/contexts/AuthContext"
-import { useUpdateUser, useDeleteUser } from "@/hooks/queries/useUserMutations"
+import { useUpdateUser } from "@/hooks/queries/useUserMutations"
 import { useProperties } from "@/hooks/queries/useProperties"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { Tag } from "@/components/ui/Tag"
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { FormDialog } from "@/components/ui/FormDialog"
 import { extractErrorMessage } from "@/services/api"
 import { getDisplayInfo } from "@/lib/userDisplay"
@@ -18,6 +17,7 @@ import { maskCpf, maskCnpj } from "@/lib/masks"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/cn"
 import { PRIVACY_CONTACT_EMAIL } from "@/config/privacy"
+import { DeleteAccountDialog } from "@/pages/profile/DeleteAccountDialog"
 import {
     makeIndividualProfileSchema,
     makeCompanyProfileSchema,
@@ -160,7 +160,7 @@ export const ProfilePage = () => {
             </FormDialog>
 
             <AccountSummaryCard user={user} />
-            <PrivacyDataCard userId={user.id} />
+            <PrivacyDataCard userId={user.id} mfaEnabled={user.mfaEnabled} />
         </div>
     )
 }
@@ -184,7 +184,7 @@ const AccountSummaryCard = ({ user }: { user: User }) => {
 
             <div className="divide-divider grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 <div className="py-18px px-5">
-                    <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                    <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                         Membro desde
                     </div>
                     <div className="text-14-5 mt-2" style={{ fontFeatureSettings: "'tnum' 1" }}>
@@ -192,17 +192,17 @@ const AccountSummaryCard = ({ user }: { user: User }) => {
                     </div>
                 </div>
                 <div className="py-18px px-5">
-                    <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                    <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                         Propriedades
                     </div>
                     <div className="text-14-5 mt-2" style={{ fontFeatureSettings: "'tnum' 1" }}>
                         {propertiesCount !== undefined
                             ? `${propertiesCount} vinculada${propertiesCount === 1 ? "" : "s"}`
-                            : "—"}
+                            : "-"}
                     </div>
                 </div>
                 <div className="py-18px px-5">
-                    <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                    <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                         2FA
                     </div>
                     <div
@@ -238,11 +238,11 @@ interface DataSubjectRight {
 // aceite (nenhum direito pode ficar sem canal de exercício).
 const DATA_SUBJECT_RIGHTS: DataSubjectRight[] = [
     { label: "Confirmação da existência de tratamento", selfService: false },
-    { label: "Acesso aos dados", selfService: true, note: "nesta página e via exportação" },
+    { label: "Acesso aos dados", selfService: true, note: "nesta página e por exportação" },
     {
         label: "Correção de dados incompletos, inexatos ou desatualizados",
         selfService: true,
-        note: "nome, sobrenome, razão social e e-mail — CPF/CNPJ só pelo canal",
+        note: "nome, sobrenome, razão social e e-mail (CPF/CNPJ só pelo canal)",
     },
     { label: "Anonimização, bloqueio ou eliminação de dados desnecessários", selfService: false },
     {
@@ -253,7 +253,7 @@ const DATA_SUBJECT_RIGHTS: DataSubjectRight[] = [
     {
         label: "Eliminação dos dados tratados com base no consentimento",
         selfService: true,
-        note: "excluir conta, abaixo",
+        note: "em Excluir conta, abaixo",
     },
     { label: "Informação sobre com quem os dados são compartilhados", selfService: false },
     { label: "Revogação do consentimento", selfService: false },
@@ -263,22 +263,14 @@ const DATA_SUBJECT_RIGHTS: DataSubjectRight[] = [
     },
 ]
 
-const PrivacyDataCard = ({ userId }: { userId: string }) => {
+const PrivacyDataCard = ({ userId, mfaEnabled }: { userId: string; mfaEnabled: boolean }) => {
     const navigate = useNavigate()
     const { logout } = useAuth()
-    const deleteUser = useDeleteUser()
     const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
-    const handleDelete = async (): Promise<void> => {
-        try {
-            await deleteUser.mutateAsync(userId)
-            await logout()
-            void navigate("/login", { replace: true })
-        } catch (error) {
-            toast.error("Não foi possível excluir a conta", {
-                description: extractErrorMessage(error),
-            })
-        }
+    const handleDeleted = async (): Promise<void> => {
+        await logout()
+        void navigate("/login", { replace: true })
     }
 
     return (
@@ -297,9 +289,9 @@ const PrivacyDataCard = ({ userId }: { userId: string }) => {
             <div className="border-divider border-b px-5 pt-3.5 pb-4">
                 <div className="text-sm font-semibold">Exercer meus direitos</div>
                 <p className="text-muted text-12-5 mt-0.5">
-                    Direitos do Art. 18 da LGPD. Os já autoatendidos estão marcados abaixo; os
-                    demais são atendidos pelo canal de privacidade em até 30 dias (prazo em dobro do
-                    regime de agente de pequeno porte).
+                    Direitos do Art. 18 da LGPD. Os marcados como autoatendidos você exerce nesta
+                    página. Os demais são atendidos pelo canal de privacidade em até 30 dias (prazo
+                    em dobro do regime de agente de pequeno porte).
                 </p>
                 <a
                     href={`mailto:${PRIVACY_CONTACT_EMAIL}`}
@@ -313,7 +305,7 @@ const PrivacyDataCard = ({ userId }: { userId: string }) => {
                         <li key={right.label} className="flex items-start justify-between gap-3">
                             <span className="text-text/80 text-12-5 leading-[1.4]">
                                 {right.label}
-                                {right.note && <span className="text-muted"> — {right.note}</span>}
+                                {right.note && <span className="text-muted">: {right.note}</span>}
                             </span>
                             <Tag
                                 variant={right.selfService ? "accent" : "neutral"}
@@ -363,15 +355,12 @@ const PrivacyDataCard = ({ userId }: { userId: string }) => {
                 </div>
             </div>
 
-            <ConfirmDialog
+            <DeleteAccountDialog
                 open={isConfirmOpen}
                 onOpenChange={setIsConfirmOpen}
-                title="Excluir sua conta?"
-                description="Esta ação é permanente e remove sua conta e todos os dados associados (propriedades, medidores, alertas). Não é possível desfazer."
-                confirmLabel="Excluir conta"
-                variant="danger"
-                isLoading={deleteUser.isPending}
-                onConfirm={() => void handleDelete()}
+                userId={userId}
+                mfaEnabled={mfaEnabled}
+                onDeleted={handleDeleted}
             />
         </div>
     )
@@ -384,21 +373,21 @@ const ProfileReadView = ({ user }: { user: User }) => {
         <div className="pb-18px grid grid-cols-1 gap-x-6 gap-y-4 px-5 pt-1.5 sm:grid-cols-2">
             {isIndividual ? (
                 <>
-                    <ProfileField label="Nome" value={user.firstName ?? "—"} />
-                    <ProfileField label="Sobrenome" value={user.lastName ?? "—"} />
+                    <ProfileField label="Nome" value={user.firstName ?? "-"} />
+                    <ProfileField label="Sobrenome" value={user.lastName ?? "-"} />
                     <ProfileField
                         label="CPF"
-                        value={user.cpf ? maskCpf(user.cpf) : "—"}
+                        value={user.cpf ? maskCpf(user.cpf) : "-"}
                         tabularNums
                     />
                 </>
             ) : (
                 <>
-                    <ProfileField label="Razão social" value={user.companyName ?? "—"} />
-                    <ProfileField label="Nome fantasia" value={user.tradeName ?? "—"} />
+                    <ProfileField label="Razão social" value={user.companyName ?? "-"} />
+                    <ProfileField label="Nome fantasia" value={user.tradeName ?? "-"} />
                     <ProfileField
                         label="CNPJ"
-                        value={user.cnpj ? maskCnpj(user.cnpj) : "—"}
+                        value={user.cnpj ? maskCnpj(user.cnpj) : "-"}
                         tabularNums
                     />
                 </>
@@ -420,7 +409,7 @@ interface ProfileFieldProps {
 
 const ProfileField = ({ label, value, tabularNums = false }: ProfileFieldProps) => (
     <div>
-        <dt className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+        <dt className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
             {label}
         </dt>
         <dd

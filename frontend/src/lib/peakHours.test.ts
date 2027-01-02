@@ -16,16 +16,12 @@ const breakdown = (energyByPost: GroupABreakdown["energyByPost"]): GroupABreakdo
 })
 
 describe("describePeakWindow", () => {
-    it("diz a janela da distribuidora e os dias que ficam de fora", () => {
-        expect(describePeakWindow(18, 21)).toBe(
-            "Seg a sex, 18h–21h · excluídos sábados, domingos e feriados",
-        )
+    it("diz a janela da distribuidora e os dias em que vale", () => {
+        expect(describePeakWindow(18, 21)).toBe("Segunda a sexta, das 18h às 21h, exceto feriados")
     })
 
     it("usa as horas que a distribuidora configurou, sem horário fixo", () => {
-        expect(describePeakWindow(17, 20)).toBe(
-            "Seg a sex, 17h–20h · excluídos sábados, domingos e feriados",
-        )
+        expect(describePeakWindow(17, 20)).toBe("Segunda a sexta, das 17h às 20h, exceto feriados")
     })
 
     it("sem janela configurada não há texto", () => {

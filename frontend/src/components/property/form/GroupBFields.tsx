@@ -29,7 +29,7 @@ const GroupBModalitySelect = ({
         label="Modalidade"
         helperText={
             isWhiteEligible
-                ? "Tarifa Branca cobra por posto (Ponta/Intermediário/Fora de Ponta)."
+                ? "Na Tarifa Branca, o preço muda conforme o posto: ponta, intermediário ou fora de ponta."
                 : "Tarifa Branca só está disponível para as classes B1 e B3."
         }
         disabled={!isWhiteEligible}
@@ -103,7 +103,7 @@ export const GroupBFields = ({
         {isWhite && (
             <p className="text-muted text-xs">
                 A conta será decomposta por posto tarifário (Ponta/Intermediário/Fora de Ponta) em
-                vez da tarifa plana — veja a decomposição na página da propriedade.
+                vez da tarifa plana. Veja a decomposição na página da propriedade.
             </p>
         )}
     </div>

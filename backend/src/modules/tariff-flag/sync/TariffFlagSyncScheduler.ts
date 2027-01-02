@@ -16,8 +16,12 @@ const log = logger.child({ module: "TariffFlagSyncScheduler" })
 export class TariffFlagSyncScheduler {
     private timer: ReturnType<typeof setInterval> | null = null
 
+    /**
+     * @param syncService - Executa a sincronização.
+     */
     constructor(private readonly syncService: TariffFlagSyncService) {}
 
+    /** Sincroniza na hora e passa a repetir a cada 24 horas. */
     start(): void {
         void this.runOnce()
 
@@ -28,6 +32,7 @@ export class TariffFlagSyncScheduler {
         log.info("Iniciado. Sincronização da bandeira tarifária roda agora e a cada 24h.")
     }
 
+    /** Cancela as próximas execuções, no desligamento do processo. */
     stop(): void {
         if (this.timer) {
             clearInterval(this.timer)
@@ -36,11 +41,12 @@ export class TariffFlagSyncScheduler {
         log.info("Parado.")
     }
 
-    // Falha na sincronização não deve derrubar o processo — é um job de
-    // manutenção em background, não algo que serve requisições. O próprio
-    // TariffFlagSyncService já trata falhas da fonte (falha fechada); este
-    // try/catch é a última rede de segurança contra qualquer erro
-    // inesperado não previsto pelo service.
+    /**
+     * Falha na sincronização não deve derrubar o processo — é um job de manutenção em
+     * background, não algo que serve requisições. O próprio TariffFlagSyncService já
+     * trata falhas da fonte (falha fechada); este try/catch é a última rede de segurança
+     * contra qualquer erro inesperado não previsto pelo service.
+     */
     async runOnce(): Promise<void> {
         try {
             await this.syncService.syncOnce()

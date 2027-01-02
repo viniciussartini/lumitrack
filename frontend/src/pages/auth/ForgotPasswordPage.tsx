@@ -59,7 +59,7 @@ export const ForgotPasswordPage = () => {
                 <div className="w-full max-w-[400px]">
                     {step === "request" ? (
                         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
-                            <span className="text-accent-700 font-heading text-13 block font-semibold tracking-[.09em] uppercase">
+                            <span className="text-accent-700 font-heading text-13 tracking-09em block font-semibold uppercase">
                                 Recuperação de senha
                             </span>
                             <h2 className="font-heading mt-3 text-[clamp(26px,2.8vw,36px)] leading-[1.03] font-semibold uppercase">
@@ -111,10 +111,10 @@ export const ForgotPasswordPage = () => {
                                 strokeWidth={1.5}
                                 className="mx-auto"
                             />
-                            <h2 className="font-heading text-26 mt-5 leading-[1.05] font-semibold uppercase">
+                            <h2 className="font-heading text-26 leading-1-05 mt-5 font-semibold uppercase">
                                 Link enviado
                             </h2>
-                            <p className="text-muted text-14-5 mt-3 leading-[1.55]">
+                            <p className="text-muted text-14-5 leading-1-55 mt-3">
                                 Se houver uma conta associada a{" "}
                                 <strong className="text-text">
                                     {sentTo || getValues("email") || "seu e-mail"}

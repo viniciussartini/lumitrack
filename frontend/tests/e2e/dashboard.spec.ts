@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { fulfillError, fulfillJson, fulfillPaginated } from "./support/api"
 import { mockAppShellBackground, setupAuth } from "./support/appShell"
 import { hideDevTools } from "./support/devtools"
-import { mockSseStream, sseEvent } from "./support/sse"
+import { mockHeldSseReading, mockSseStream, sseEvent } from "./support/sse"
 import { AREA_1, DIST_CEMIG, METER_1, PROP_1 } from "./support/fixtures"
 import { mockPropertyTree } from "./support/propertyTree"
 
@@ -78,7 +78,7 @@ const setupDashboard = async (page: Page) => {
     )
 }
 
-test.describe("Painel — visão em tempo real (#116)", () => {
+test.describe("Painel — visão em tempo real", () => {
     test.beforeEach(async ({ context }) => {
         await context.clearCookies()
     })
@@ -120,22 +120,19 @@ test.describe("Painel — visão em tempo real (#116)", () => {
             })
         })
 
-        const streamBody =
-            sseEvent("connected", { meterCount: 1 }) +
-            sseEvent("reading", {
-                meterId: PROPERTY_METER.id,
-                voltage: 220,
-                current: 5,
-                powerW: 950,
-                powerFactor: 0.95,
-                receivedAt: CLOCK_TIME,
-            })
-        await mockSseStream(page, streamBody)
+        const deliverReading = await mockHeldSseReading(page, {
+            meterId: PROPERTY_METER.id,
+            voltage: 220,
+            current: 5,
+            powerW: 950,
+            powerFactor: 0.95,
+        })
 
         await page.goto("/dashboard")
         await hideDevTools(page)
 
         await expect(page.getByTestId("property-selector")).toBeVisible()
+        deliverReading()
         // Card único "Potência agora" + custo estimado (corrige a divisão
         // anterior em 2 cards — handoff é 1 card com 2 linhas).
         // "Potência agora" vem do SSE (ao vivo); o gráfico vem do banco —
@@ -144,7 +141,7 @@ test.describe("Painel — visão em tempo real (#116)", () => {
         await expect(page.getByTestId("realtime-power-chart")).toBeVisible()
     })
 
-    test("mostra Consumo hoje/Custo projetado do mês e a bandeira vigente destacada (#117)", async ({
+    test("mostra Consumo hoje/Custo projetado do mês e a bandeira vigente destacada", async ({
         page,
     }) => {
         // Relógio da PÁGINA congelado (mesmo padrão do teste "Potência
@@ -227,7 +224,7 @@ test.describe("Painel — visão em tempo real (#116)", () => {
         )
     })
 
-    test("gráfico de tempo real não tem mais opção de janela (issue #240)", async ({ page }) => {
+    test("gráfico de tempo real não tem mais opção de janela", async ({ page }) => {
         await setupDashboard(page)
         await page.route(/\/api\/meters\/by-target(\?.*)?$/, (route) =>
             fulfillJson(route, PROPERTY_METER),
@@ -244,14 +241,12 @@ test.describe("Painel — visão em tempo real (#116)", () => {
     })
 })
 
-test.describe("Painel — histórico e comparação entre propriedades (#119)", () => {
+test.describe("Painel — histórico e comparação entre propriedades", () => {
     test.beforeEach(async ({ context }) => {
         await context.clearCookies()
     })
 
-    test("histórico de consumo abre em Mensal e alterna entre 6 e 12 meses (issue #239)", async ({
-        page,
-    }) => {
+    test("histórico de consumo abre em Mensal e alterna entre 6 e 12 meses", async ({ page }) => {
         await setupDashboard(page)
         await page.route(/\/api\/meters\/by-target(\?.*)?$/, (route) =>
             fulfillJson(route, PROPERTY_METER),
@@ -883,10 +878,8 @@ test.describe("Painel — faixa de horário de ponta", () => {
         await hideDevTools(page)
 
         const band = page.getByTestId("goal-section").getByTestId("peak-hours-band")
-        await expect(band).toContainText(
-            "Seg a sex, 18h–21h · excluídos sábados, domingos e feriados",
-        )
-        await expect(band).toContainText("Consumo na ponta responde por 31% do acumulado do mês")
+        await expect(band).toContainText("Segunda a sexta, das 18h às 21h, exceto feriados")
+        await expect(band).toContainText("O consumo na ponta é 31% do acumulado do mês")
     })
 
     test("sem consumo no mês a participação é '-', nunca 0%", async ({ page }) => {

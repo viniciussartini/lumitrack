@@ -1,7 +1,8 @@
 import { Activity, AlertCircle, Gauge, Plug, Waves, Zap, type LucideIcon } from "lucide-react"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { ElectricalQuantityCardView } from "@/components/electrical/ElectricalQuantityCardView"
-import { useRealtimeReadings } from "@/contexts/RealtimeContext"
+import { useReadingDetail, useRealtimeReadings } from "@/contexts/RealtimeContext"
+import { isDetailedReading } from "@/lib/sse/appStream"
 import {
     buildElectricalQuantityCards,
     type ElectricalQuantityKey,
@@ -34,7 +35,7 @@ interface ElectricalQuantitiesGridProps {
  *     sem isso, `meterId` undefined por erro parecia "sem medidor", uma
  *     afirmação falsa;
  *   - sem medidor vinculado: `EmptyState`;
- *   - medidor sem nenhuma leitura SSE ainda: mesmo bloco "Aguardando
+ *   - medidor sem nenhuma leitura detalhada ainda: mesmo bloco "Aguardando
  *     leituras..." de `RealtimePowerChart` — nunca mostra os cards com 0;
  *   - leitura presente: os 5 cards de `buildElectricalQuantityCards`, cada
  *     grandeza ausente dentro deles vira "-", não a grade inteira.
@@ -45,6 +46,7 @@ export const ElectricalQuantitiesGrid = ({
     isMeterError,
 }: ElectricalQuantitiesGridProps) => {
     const { readingsByMeterId } = useRealtimeReadings()
+    useReadingDetail(meterId)
 
     if (isMeterLoading) {
         return (
@@ -60,9 +62,7 @@ export const ElectricalQuantitiesGrid = ({
         return (
             <div role="alert" className="border-status-danger/40 flex items-start gap-3 border p-4">
                 <AlertCircle className="text-status-danger h-5 w-5 shrink-0" aria-hidden="true" />
-                <p className="text-status-danger/85 text-sm">
-                    Não foi possível carregar o medidor.
-                </p>
+                <p className="text-status-danger text-sm">Não foi possível carregar o medidor.</p>
             </div>
         )
     }
@@ -79,7 +79,7 @@ export const ElectricalQuantitiesGrid = ({
 
     const reading = readingsByMeterId[meterId]
 
-    if (!reading) {
+    if (!reading || !isDetailedReading(reading)) {
         return (
             <div
                 data-testid="electrical-quantities-empty"
@@ -94,7 +94,7 @@ export const ElectricalQuantitiesGrid = ({
     const cards = buildElectricalQuantityCards(reading)
 
     return (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(258px,1fr))] gap-[clamp(14px,1.6vw,20px)]">
+        <div className="gap-fluid-20px grid grid-cols-[repeat(auto-fit,minmax(258px,1fr))]">
             {cards.map((card) => (
                 <ElectricalQuantityCardView
                     key={card.key}

@@ -11,18 +11,37 @@ import { generateSecret, generateURI, verify } from "otplib"
 
 const ISSUER = "LumiTrack"
 
+/**
+ * Sorteia o segredo compartilhado de um novo cadastro de MFA.
+ *
+ * @returns O segredo em base32.
+ */
 export function generateTotpSecret(): string {
     return generateSecret()
 }
 
-// otpauth://totp/LumiTrack:user@example.com?secret=...&issuer=LumiTrack
-// — formato padrão que qualquer app autenticador (Google Authenticator,
-// Authy, etc.) reconhece ao escanear o QR code.
+/**
+ * otpauth://totp/LumiTrack:user@example.com?secret=...&issuer=LumiTrack — formato padrão
+ * que qualquer app autenticador (Google Authenticator, Authy, etc.) reconhece ao
+ * escanear o QR code.
+ *
+ * @param email - Identifica a conta dentro do aplicativo autenticador.
+ * @param secret - Segredo TOTP.
+ * @returns A URI que vai no QR code.
+ */
 export function generateTotpUri(email: string, secret: string): string {
     return generateURI({ issuer: ISSUER, label: email, secret })
 }
 
-export async function verifyTotpCode(secret: string, code: string): Promise<boolean> {
+/**
+ * Confere um código TOTP.
+ *
+ * @param secret - Segredo da conta.
+ * @param code - Código digitado.
+ * @returns O passo de tempo a que o código pertence, para que não seja aceito
+ *     de novo, ou `null` se o código não vale.
+ */
+export async function matchTotpStep(secret: string, code: string): Promise<number | null> {
     try {
         // epochTolerance por padrão é 0 no otplib v13 — exigiria que o
         // código fosse validado dentro do mesmíssimo passo de 30s em que
@@ -31,10 +50,10 @@ export async function verifyTotpCode(secret: string, code: string): Promise<bool
         // prática padrão de TOTP (RFC 6238) para absorver latência normal e
         // pequeno desvio de relógio do autenticador do usuário.
         const result = await verify({ secret, token: code, epochTolerance: 1 })
-        return result.valid
+        return result.valid && "timeStep" in result ? result.timeStep : null
     } catch {
         // otplib lança se o código não tiver o formato esperado (ex.: não
         // numérico) — trata como inválido em vez de propagar a exceção.
-        return false
+        return null
     }
 }

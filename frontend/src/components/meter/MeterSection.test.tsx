@@ -236,7 +236,7 @@ describe("MeterSection — excluir medidor", () => {
         await screen.findByText(mockMqttMeter.name)
 
         await user.click(screen.getByRole("button", { name: "Remover medidor" }))
-        await screen.findByText("Isso remove o medidor e todas as leituras associadas.", {
+        await screen.findByText("O medidor e todas as leituras dele serão removidos.", {
             exact: false,
         })
         await user.click(screen.getByRole("button", { name: /^remover$/i }))

@@ -41,11 +41,18 @@ const START_OFFSET_MS = 5_000
 // olha — rede de segurança contra um flush atrasado além da folga acima.
 const LOOKBACK_MINUTES = 3
 
+/** Apura a demanda de 15 minutos dos medidores de unidades do Grupo A. */
 export class DemandRollupScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
     private running = false
 
+    /**
+     * @param meterReadingRepository - Leituras por minuto.
+     * @param meterRepository - Medidores.
+     * @param distributorRepository - Janela de ponta de cada distribuidora.
+     * @param demandRollupRepository - Onde a demanda apurada é gravada.
+     */
     constructor(
         private readonly meterReadingRepository: MeterReadingRepository,
         private readonly meterRepository: MeterRepository,

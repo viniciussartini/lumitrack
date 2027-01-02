@@ -1,4 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client.js"
+import { lockUserSessions } from "@/shared/database/lockUserSessions.js"
 import type { ExportedSession } from "@/modules/session/session.types.js"
 import {
     groupSessionsForExport,
@@ -27,8 +28,18 @@ const LIVE_ACCESS_TOKEN = (now: Date) => ({
 
 /** Acesso aos tokens vigentes de um usuário, base da lista de sessões ativas. */
 export class SessionRepository {
-    /** @param prisma - Cliente Prisma usado para todas as queries do módulo. */
-    constructor(private readonly prisma: PrismaClient) {}
+    /**
+     * @param prisma - Cliente Prisma usado para todas as queries do módulo.
+     * @param onSessionsRevoked - Aviso, já com a revogação gravada, de que o
+     * usuário perdeu uma ou mais sessões.
+     */
+    constructor(
+        private readonly prisma: PrismaClient,
+        private readonly onSessionsRevoked: (
+            userId: string,
+            sessionIds: string[],
+        ) => void = () => {},
+    ) {}
 
     /**
      * Refresh tokens vigentes (não revogados e não expirados) do usuário — uma
@@ -167,7 +178,8 @@ export class SessionRepository {
         if (sessionIds.length === 0) return 0
         const owned = { userId, sessionId: { in: sessionIds }, revokedAt: null }
         const data = { revokedAt: new Date() }
-        const [refresh, access] = await this.prisma.$transaction([
+        const [, refresh, access] = await this.prisma.$transaction([
+            lockUserSessions(this.prisma, userId),
             this.prisma.refreshToken.updateMany({
                 where: { ...owned, expiresAt: { gt: now } },
                 data,
@@ -177,6 +189,7 @@ export class SessionRepository {
                 data,
             }),
         ])
+        this.onSessionsRevoked(userId, sessionIds)
         return refresh.count + access.count
     }
 }

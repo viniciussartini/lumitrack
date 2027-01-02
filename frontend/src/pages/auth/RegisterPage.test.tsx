@@ -41,8 +41,8 @@ const fillIndividualForm = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(screen.getByLabelText(/^nome$/i), "João")
     await user.type(screen.getByLabelText(/sobrenome/i), "Silva")
     await user.type(screen.getByLabelText(/cpf/i), "52998224725")
-    await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
-    await user.type(screen.getByLabelText(/confirmar senha/i), "Senha@123")
+    await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
+    await user.type(screen.getByLabelText(/confirmar senha/i), "SenhaForte@12345")
     await user.click(screen.getByLabelText(/li e concordo/i))
 }
 
@@ -141,7 +141,7 @@ describe("RegisterPage — validação client-side", () => {
         const user = userEvent.setup()
         renderWithProviders(<RegisterPage />)
 
-        await user.type(await screen.findByLabelText(/^senha$/i), "Senha@123")
+        await user.type(await screen.findByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.type(screen.getByLabelText(/confirmar senha/i), "Outra@456")
         await user.click(screen.getByRole("button", { name: /criar conta/i }))
 
@@ -156,8 +156,8 @@ describe("RegisterPage — validação client-side", () => {
         await user.type(screen.getByLabelText(/^nome$/i), "X")
         await user.type(screen.getByLabelText(/sobrenome/i), "Y")
         await user.type(screen.getByLabelText(/cpf/i), "11111111111")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
-        await user.type(screen.getByLabelText(/confirmar senha/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
+        await user.type(screen.getByLabelText(/confirmar senha/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /criar conta/i }))
 
         expect(await screen.findByText(/cpf inválido/i)).toBeInTheDocument()
@@ -182,8 +182,8 @@ describe("RegisterPage — validação client-side", () => {
         await user.type(screen.getByLabelText(/^nome$/i), "João")
         await user.type(screen.getByLabelText(/sobrenome/i), "Silva")
         await user.type(screen.getByLabelText(/cpf/i), "52998224725")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
-        await user.type(screen.getByLabelText(/confirmar senha/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
+        await user.type(screen.getByLabelText(/confirmar senha/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /criar conta/i }))
 
         expect(
@@ -213,7 +213,7 @@ describe("RegisterPage — submit", () => {
             expect(authService.register).toHaveBeenCalledWith({
                 userType: "INDIVIDUAL",
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 firstName: "João",
                 lastName: "Silva",
                 cpf: "529.982.247-25",
@@ -225,7 +225,7 @@ describe("RegisterPage — submit", () => {
         await waitFor(() => {
             expect(authService.login).toHaveBeenCalledWith({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
             })
         })
     })

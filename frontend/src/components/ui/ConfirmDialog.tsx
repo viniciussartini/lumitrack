@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog"
 import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/cn"
+import type { ReactNode } from "react"
 
 interface ConfirmDialogProps {
     /** Controle externo da abertura */
@@ -19,7 +20,47 @@ interface ConfirmDialogProps {
     /** Estado de loading no botão de confirmar */
     isLoading?: boolean
     onConfirm: () => void
+    /** Campos pedidos para confirmar, entre o texto e os botões. Enter neles confirma. */
+    children?: ReactNode
 }
+
+type ConfirmFormProps = Required<
+    Pick<ConfirmDialogProps, "confirmLabel" | "cancelLabel" | "variant" | "isLoading" | "onConfirm">
+> &
+    Pick<ConfirmDialogProps, "children">
+
+/** Campos e botões do diálogo, num formulário para Enter confirmar. */
+const ConfirmForm = ({
+    confirmLabel,
+    cancelLabel,
+    variant,
+    isLoading,
+    onConfirm,
+    children,
+}: ConfirmFormProps) => (
+    <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+            event.preventDefault()
+            // O evento sobe pela árvore do React mesmo com o Portal.
+            event.stopPropagation()
+            onConfirm()
+        }}
+    >
+        {children}
+        <div className="dialog-actions">
+            <Dialog.Close asChild>
+                <Button type="button" variant="secondary" disabled={isLoading}>
+                    {cancelLabel}
+                </Button>
+            </Dialog.Close>
+            <Button type="submit" variant={variant} isLoading={isLoading}>
+                {confirmLabel}
+            </Button>
+        </div>
+    </form>
+)
 
 /**
  * Diálogo de confirmação para ações destrutivas ou importantes.
@@ -32,7 +73,7 @@ interface ConfirmDialogProps {
  *   - Focus trap (não dá pra Tab pra fora)
  *   - Escape fecha
  *   - Click fora fecha
- *   - Foco volta pro trigger ao fechar
+ *   - Foco vai pro primeiro campo, se houver, e volta pro trigger ao fechar
  *   - aria-modal, role="dialog", aria-labelledby/describedby corretos
  */
 export const ConfirmDialog = ({
@@ -45,6 +86,7 @@ export const ConfirmDialog = ({
     variant = "danger",
     isLoading = false,
     onConfirm,
+    children,
 }: ConfirmDialogProps) => (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
         <Dialog.Portal>
@@ -59,7 +101,7 @@ export const ConfirmDialog = ({
                 className={cn(
                     "dialog fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
                     "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-                    "focus:outline-none",
+                    "max-h-[calc(100dvh-2rem)] overflow-y-auto focus:outline-none",
                 )}
             >
                 <div className="flex items-start gap-3">
@@ -80,16 +122,15 @@ export const ConfirmDialog = ({
                     </div>
                 </div>
 
-                <div className="dialog-actions">
-                    <Dialog.Close asChild>
-                        <Button variant="secondary" disabled={isLoading}>
-                            {cancelLabel}
-                        </Button>
-                    </Dialog.Close>
-                    <Button variant={variant} onClick={onConfirm} isLoading={isLoading}>
-                        {confirmLabel}
-                    </Button>
-                </div>
+                <ConfirmForm
+                    confirmLabel={confirmLabel}
+                    cancelLabel={cancelLabel}
+                    variant={variant}
+                    isLoading={isLoading}
+                    onConfirm={onConfirm}
+                >
+                    {children}
+                </ConfirmForm>
             </Dialog.Content>
         </Dialog.Portal>
     </Dialog.Root>

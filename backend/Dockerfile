@@ -2,7 +2,7 @@
 
 # Build isolado do runtime — node-snap7 e serialport são módulos nativos
 # (node-gyp) e exigem toolchain de compilação que não deve existir na
-# imagem final (deploy/DEPLOY.md, Fase 13.5 Bloco A). node:24-slim (não
+# imagem final (deploy/DEPLOY.md). node:24-slim (não
 # -alpine) em ambos os estágios: musl (Alpine) e glibc (Debian) não são
 # binário-compatíveis — compilar num e rodar no outro quebra os módulos
 # nativos silenciosamente em runtime.

@@ -6,6 +6,7 @@ import {
     useState,
     type ReactNode,
     useRef,
+    type RefObject,
 } from "react"
 import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router"
@@ -42,6 +43,9 @@ const RealtimeReadingsContext = createContext<RealtimeReadingsContextValue>({
     readingsByMeterId: {},
 })
 
+// Contexto à parte, com valor estável: quem pede detalhe não re-renderiza por isso.
+const ReadingDetailContext = createContext<(meterId: string | undefined) => void>(() => {})
+
 interface RealtimeProviderProps {
     children: ReactNode
 }
@@ -50,6 +54,8 @@ interface StreamHandlerDeps {
     queryClient: QueryClient
     openPath: (path: string) => void
     setIsConnected: (value: boolean) => void
+    /** Sobrevive à troca de detalhe: a reabertura também precisa buscar o que perdeu. */
+    hasOpenedRef: RefObject<boolean>
     setReadingsByMeterId: (
         updater: (prev: Record<string, ReadingPayload>) => Record<string, ReadingPayload>,
     ) => void
@@ -64,63 +70,80 @@ const buildStreamHandlers = ({
     queryClient,
     openPath,
     setIsConnected,
+    hasOpenedRef,
     setReadingsByMeterId,
-}: StreamHandlerDeps): AppStreamOptions => ({
-    onOpen: () => setIsConnected(true),
-
-    onReading: (reading) => {
-        setReadingsByMeterId((prev) => ({ ...prev, [reading.meterId]: reading }))
-    },
-
-    onAlertFiring: () => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.firing() })
+}: StreamHandlerDeps): AppStreamOptions => {
+    // `alerts.all` é prefixo da chave dos disparos: uma invalidação cobre as duas.
+    const refreshAlerts = (): void => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all })
-    },
+    }
 
-    onNotification: (notification: Notification) => {
-        const listKey = queryKeys.notifications.list()
-
-        // Uma busca da lista em andamento começou antes deste evento e traz a
-        // lista sem ele: se terminasse depois da escrita abaixo, sobrescreveria
-        // o cache e a notificação sumiria do sino enquanto o toast ainda está
-        // na tela. Cancelar a busca antes de escrever evita isso.
-        const hadFetchInFlight = queryClient.isFetching({ queryKey: listKey }) > 0
-
-        void queryClient.cancelQueries({ queryKey: listKey }).then(() => {
-            queryClient.setQueryData<Notification[]>(listKey, (old = []) => [notification, ...old])
-
-            // Cancelar devolve a query ao estado anterior à busca — numa
-            // hidratação inicial, sem dado algum —, então a escrita acima deixa
-            // só a notificação nova e as antigas sumiriam do sino pela sessão
-            // inteira (a lista não é refeita ao focar a janela nem o sino
-            // remonta). O servidor guarda a notificação antes de emitir o
-            // evento, então uma busca iniciada agora já devolve a lista
-            // completa. Sem busca em andamento a escrita direta basta e não
-            // gasta uma requisição.
-            if (hadFetchInFlight) {
-                void queryClient.invalidateQueries({ queryKey: listKey })
+    return {
+        onOpen: () => {
+            setIsConnected(true)
+            // O stream não reenvia o que aconteceu enquanto esteve fora: a
+            // reabertura busca de novo. Na primeira, as telas acabaram de buscar.
+            if (hasOpenedRef.current) {
+                void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list() })
+                refreshAlerts()
             }
-        })
+            hasOpenedRef.current = true
+        },
 
-        toast.warning(notification.message, {
-            duration: 10_000,
-            action: {
-                label: "Ver",
-                onClick: () => openPath(notification.targetPath),
-            },
-        })
-    },
+        onReading: (reading) => {
+            setReadingsByMeterId((prev) => ({ ...prev, [reading.meterId]: reading }))
+        },
 
-    onError: (error) => {
-        // Erros de SSE são esperados (rede instável, backend reinicia) — a
-        // lib reconecta sozinha. Não vale a pena um toast ruidoso; só
-        // logamos em dev.
-        setIsConnected(false)
-        if (import.meta.env.DEV) {
-            console.warn("[RealtimeContext] SSE error:", error)
-        }
-    },
-})
+        onAlertFiring: refreshAlerts,
+
+        onNotification: (notification: Notification) => {
+            const listKey = queryKeys.notifications.list()
+
+            // Uma busca da lista em andamento começou antes deste evento e traz a
+            // lista sem ele: se terminasse depois da escrita abaixo, sobrescreveria
+            // o cache e a notificação sumiria do sino enquanto o toast ainda está
+            // na tela. Cancelar a busca antes de escrever evita isso.
+            const hadFetchInFlight = queryClient.isFetching({ queryKey: listKey }) > 0
+
+            void queryClient.cancelQueries({ queryKey: listKey }).then(() => {
+                queryClient.setQueryData<Notification[]>(listKey, (old = []) => [
+                    notification,
+                    ...old,
+                ])
+
+                // Cancelar devolve a query ao estado anterior à busca — numa
+                // hidratação inicial, sem dado algum —, então a escrita acima deixa
+                // só a notificação nova e as antigas sumiriam do sino pela sessão
+                // inteira (a lista não é refeita ao focar a janela nem o sino
+                // remonta). O servidor guarda a notificação antes de emitir o
+                // evento, então uma busca iniciada agora já devolve a lista
+                // completa. Sem busca em andamento a escrita direta basta e não
+                // gasta uma requisição.
+                if (hadFetchInFlight) {
+                    void queryClient.invalidateQueries({ queryKey: listKey })
+                }
+            })
+
+            toast.warning(notification.message, {
+                duration: 10_000,
+                action: {
+                    label: "Ver",
+                    onClick: () => openPath(notification.targetPath),
+                },
+            })
+        },
+
+        onError: (error) => {
+            // Erros de SSE são esperados (rede instável, backend reinicia) — a
+            // lib reconecta sozinha. Não vale a pena um toast ruidoso; só
+            // logamos em dev.
+            setIsConnected(false)
+            if (import.meta.env.DEV) {
+                console.warn("[RealtimeContext] SSE error:", error)
+            }
+        },
+    }
+}
 
 /**
  * Mantém a conexão SSE única do app (`/api/iot/stream`) enquanto o usuário
@@ -129,7 +152,7 @@ const buildStreamHandlers = ({
  *   - `reading`      → guardado em estado local por `meterId` (alta
  *     frequência, ~1/s por medidor — não faz sentido como React Query;
  *     `MeterSection`/`PropertyDetailsPage` leem daqui via `useRealtimeReadings()`).
- *   - `alert-firing` → invalida `alerts.firing`/`alerts.all` (o REST já
+ *   - `alert-firing` → invalida `alerts.all`, que inclui os disparos (o REST já
  *     resolve status/target; SSE só avisa "algo mudou, refaça a query").
  *   - `notification` → escreve direto no cache de `notifications.list`
  *     (evita esperar um refetch) e dispara toast com ação de navegação. Se
@@ -156,6 +179,8 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
     // A conexão depende de quem está logado, não do objeto `user`: atualizar o
     // perfil não pode derrubar e reabrir o stream.
     const userId = user?.id
+    const [detailMeterId, setDetailMeterId] = useState<string | undefined>(undefined)
+    const hasOpenedRef = useRef(false)
     // O `navigate` muda a cada troca de página, e o stream só precisa do atual
     // quando alguém clica num aviso.
     const navigateRef = useRef(navigate)
@@ -163,27 +188,31 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
         navigateRef.current = navigate
     }, [navigate])
 
+    // O que foi recebido pertence à sessão, não à conexão: reabrir o stream para
+    // trocar o detalhe mantém as leituras e o indicador de conexão.
+    useEffect(
+        () => () => {
+            hasOpenedRef.current = false
+            setReadingsByMeterId({})
+            setIsConnected(false)
+        },
+        [userId, isAuthenticated],
+    )
+
     useEffect(() => {
-        // Nada a fazer sem sessão — `isConnected` já começa `false`
-        // (useState inicial) e, se veio de uma sessão conectada, o cleanup
-        // do efeito anterior (abaixo) já zerou antes deste corpo rodar.
         if (!isAuthenticated || !userId) return
 
-        const cleanup = createAppStream(
-            buildStreamHandlers({
+        return createAppStream({
+            ...buildStreamHandlers({
                 queryClient,
                 openPath: (path) => void navigateRef.current(path),
                 setIsConnected,
+                hasOpenedRef,
                 setReadingsByMeterId,
             }),
-        )
-
-        return () => {
-            cleanup()
-            setReadingsByMeterId({})
-            setIsConnected(false)
-        }
-    }, [userId, isAuthenticated, queryClient])
+            detailMeterId,
+        })
+    }, [userId, isAuthenticated, queryClient, detailMeterId])
 
     // Memoização explícita, não deixada por conta do React Compiler: os dois
     // objetos de `value` são recriados a cada render de `RealtimeProvider`
@@ -196,7 +225,9 @@ export const RealtimeProvider = ({ children }: RealtimeProviderProps) => {
     return (
         <RealtimeConnectionContext.Provider value={connectionValue}>
             <RealtimeReadingsContext.Provider value={readingsValue}>
-                {children}
+                <ReadingDetailContext.Provider value={setDetailMeterId}>
+                    {children}
+                </ReadingDetailContext.Provider>
             </RealtimeReadingsContext.Provider>
         </RealtimeConnectionContext.Provider>
     )
@@ -207,3 +238,19 @@ export const useRealtimeConnection = (): RealtimeConnectionContextValue =>
 
 export const useRealtimeReadings = (): RealtimeReadingsContextValue =>
     useContext(RealtimeReadingsContext)
+
+/**
+ * Pede que o stream traga todas as grandezas de um medidor enquanto o
+ * componente estiver montado. Um medidor por vez.
+ *
+ * @param meterId - Medidor exibido; `undefined` enquanto não se sabe qual é.
+ */
+export const useReadingDetail = (meterId: string | undefined): void => {
+    const setDetailMeterId = useContext(ReadingDetailContext)
+
+    useEffect(() => {
+        if (!meterId) return
+        setDetailMeterId(meterId)
+        return () => setDetailMeterId(undefined)
+    }, [meterId, setDetailMeterId])
+}

@@ -6,6 +6,7 @@ import { AuthService } from "@/modules/auth/auth.service.js"
 import { AuthRepository } from "@/modules/auth/auth.repository.js"
 import { UserService } from "@/modules/user/user.service.js"
 import { UserRepository } from "@/modules/user/user.repository.js"
+import { csrfForRefresh } from "@/shared/test/refresh-csrf.js"
 import { prismaTest } from "@/shared/test/prisma-test.js"
 import { cleanDatabase } from "@/shared/test/clean-database.js"
 import {
@@ -51,7 +52,7 @@ async function loginAsSession(input: unknown) {
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -86,7 +87,7 @@ describe("AuthService", () => {
             // Act
             const result = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -104,7 +105,7 @@ describe("AuthService", () => {
 
             const result = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -135,7 +136,7 @@ describe("AuthService", () => {
             const beforeLogin = Date.now()
             const result = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "MOBILE",
             })
 
@@ -154,7 +155,7 @@ describe("AuthService", () => {
             await expect(
                 authService.login({
                     email: "naoexiste@example.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     channel: "WEB",
                 }),
             ).rejects.toThrow(UnauthorizedError)
@@ -189,7 +190,7 @@ describe("AuthService", () => {
             try {
                 await authService.login({
                     email: "naoexiste@example.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     channel: "WEB",
                 })
             } catch (e) {
@@ -309,7 +310,7 @@ describe("AuthService", () => {
 
             const { token } = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -337,7 +338,7 @@ describe("AuthService", () => {
 
             const { token } = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -458,7 +459,7 @@ describe("AuthService", () => {
 
             await authService.resetPassword({
                 token: resetToken,
-                newPassword: "NovaSenha@456",
+                newPassword: "NovaSenhaForte@456",
             })
 
             // O registro de reset deve estar marcado como usado — buscado
@@ -471,7 +472,7 @@ describe("AuthService", () => {
             // E o usuário deve conseguir fazer login com a nova senha
             const loginResult = await loginAsSession({
                 email: "joao@example.com",
-                password: "NovaSenha@456",
+                password: "NovaSenhaForte@456",
                 channel: "WEB",
             })
             expect(loginResult.token).toBeDefined()
@@ -481,7 +482,7 @@ describe("AuthService", () => {
             await expect(
                 authService.resetPassword({
                     token: "token-que-nao-existe",
-                    newPassword: "NovaSenha@456",
+                    newPassword: "NovaSenhaForte@456",
                 }),
             ).rejects.toThrow(BadRequestError)
         })
@@ -492,14 +493,14 @@ describe("AuthService", () => {
             // Primeiro uso — ok
             await authService.resetPassword({
                 token: resetToken,
-                newPassword: "NovaSenha@456",
+                newPassword: "NovaSenhaForte@456",
             })
 
             // Segundo uso — deve falhar
             await expect(
                 authService.resetPassword({
                     token: resetToken,
-                    newPassword: "OutraSenha@789",
+                    newPassword: "OutraSenhaForte@789",
                 }),
             ).rejects.toThrow(BadRequestError)
         })
@@ -529,7 +530,7 @@ describe("AuthService", () => {
             await expect(
                 authService.resetPassword({
                     token: expiredToken,
-                    newPassword: "NovaSenha@456",
+                    newPassword: "NovaSenhaForte@456",
                 }),
             ).rejects.toThrow(BadRequestError)
         })
@@ -583,6 +584,9 @@ describe("AuthService", () => {
             const { secret } = await authService.setupMfa(validUser.email)
             const code = await generate({ secret })
             const { backupCodes } = await authService.verifyMfaSetup(userId, { secret, code })
+            // O código que ativou o MFA não vale de novo, e os testes entram no
+            // mesmo passo de 30 s: libera o passo como se ele já tivesse passado.
+            await prismaTest.user.updateMany({ data: { mfaLastUsedStep: null } })
             return { secret, backupCodes }
         }
 
@@ -900,20 +904,20 @@ describe("AuthService", () => {
                 expect(user?.mfaEnabled).toBe(true)
             })
 
-            it("lança UnauthorizedError para senha incorreta, sem desabilitar o MFA", async () => {
+            it("lança ForbiddenError para senha incorreta, sem desabilitar o MFA", async () => {
                 const userId = await createUserAndGetId()
                 const { secret } = await enableMfaForUser(userId)
                 const code = await generate({ secret })
 
                 await expect(
                     authService.disableMfa(userId, { password: "SenhaErrada@123", code }),
-                ).rejects.toThrow(UnauthorizedError)
+                ).rejects.toThrow(ForbiddenError)
 
                 const user = await prismaTest.user.findUnique({ where: { id: userId } })
                 expect(user?.mfaEnabled).toBe(true)
             })
 
-            it("lança UnauthorizedError para código incorreto", async () => {
+            it("lança ForbiddenError para código incorreto", async () => {
                 const userId = await createUserAndGetId()
                 await enableMfaForUser(userId)
 
@@ -922,7 +926,7 @@ describe("AuthService", () => {
                         password: validUser.password,
                         code: "000000",
                     }),
-                ).rejects.toThrow(UnauthorizedError)
+                ).rejects.toThrow(ForbiddenError)
             })
 
             it("lança BadRequestError quando o MFA não está habilitado", async () => {
@@ -956,7 +960,10 @@ describe("AuthService", () => {
         it("emite novo JWT e novo refresh token, revogando o antigo", async () => {
             const { rawRefreshToken } = await createUserAndLogin()
 
-            const renewed = await authService.refresh(rawRefreshToken)
+            const renewed = await authService.refresh(
+                rawRefreshToken,
+                await csrfForRefresh(rawRefreshToken),
+            )
 
             expect(renewed.token).toBeDefined()
             expect(renewed.refreshToken).toBeDefined()
@@ -974,7 +981,7 @@ describe("AuthService", () => {
             const { rawRefreshToken } = await createUserAndLogin()
 
             // Primeira renovação (válida)
-            await authService.refresh(rawRefreshToken)
+            await authService.refresh(rawRefreshToken, await csrfForRefresh(rawRefreshToken))
 
             // Força revokedAt para muito antes para sair da janela de graça
             await prismaTest.refreshToken.updateMany({
@@ -984,9 +991,13 @@ describe("AuthService", () => {
 
             // Reuso real: deve revogar tudo e lançar erro
             const auditSpy = vi.fn()
-            await expect(authService.refresh(rawRefreshToken, auditSpy)).rejects.toThrow(
-                UnauthorizedError,
-            )
+            await expect(
+                authService.refresh(
+                    rawRefreshToken,
+                    await csrfForRefresh(rawRefreshToken),
+                    auditSpy,
+                ),
+            ).rejects.toThrow(UnauthorizedError)
             // Todas as sessões revogadas
             const all = await prismaTest.refreshToken.findMany()
             expect(all.every((t) => t.revokedAt !== null)).toBe(true)
@@ -994,15 +1005,65 @@ describe("AuthService", () => {
             expect(auditSpy).toHaveBeenCalledOnce()
         })
 
+        it.each([
+            ["ligado", true, 1],
+            ["desligado", false, 0],
+        ])(
+            "reuso na conta demo com o login de demonstração %s deixa %d outra(s) sessão(ões) de pé",
+            async (_estado, demoLoginEnabled, sessoesDePe) => {
+                const service = new AuthService(
+                    authRepository,
+                    mockSendResetEmail,
+                    demoLoginEnabled,
+                )
+                const { UserService } = await import("@/modules/user/user.service.js")
+                await new UserService(userRepository).createUser({
+                    ...validUser,
+                    email: DEMO_RESIDENTIAL_EMAIL,
+                })
+                const credentials = {
+                    email: DEMO_RESIDENTIAL_EMAIL,
+                    password: validUser.password,
+                    channel: "WEB",
+                }
+                const stolen = await service.login(credentials)
+                await service.login(credentials)
+                if (stolen.mfaRequired || !stolen.refreshToken) throw new Error("sessão esperada")
+                await service.refresh(
+                    stolen.refreshToken,
+                    await csrfForRefresh(stolen.refreshToken),
+                )
+                await prismaTest.refreshToken.update({
+                    where: { token: hashToken(stolen.refreshToken) },
+                    data: { revokedAt: new Date(Date.now() - 60_000) },
+                })
+
+                await expect(
+                    service.refresh(stolen.refreshToken, await csrfForRefresh(stolen.refreshToken)),
+                ).rejects.toThrow(UnauthorizedError)
+
+                expect(await prismaTest.refreshToken.count({ where: { revokedAt: null } })).toBe(
+                    sessoesDePe,
+                )
+                expect(await prismaTest.authToken.count({ where: { revokedAt: null } })).toBe(
+                    sessoesDePe,
+                )
+            },
+        )
+
         it("dentro da janela de graça (multi-aba), aceita token recentemente rotacionado sem segunda rotação", async () => {
             const { rawRefreshToken } = await createUserAndLogin()
 
             // Primeira renovação (normal)
-            await authService.refresh(rawRefreshToken)
+            await authService.refresh(rawRefreshToken, await csrfForRefresh(rawRefreshToken))
 
             // Não move o revokedAt — permanece dentro da janela de graça
             const auditSpy = vi.fn()
-            const renewed2 = await authService.refresh(rawRefreshToken, auditSpy)
+            const renewed2 = await authService.refresh(
+                rawRefreshToken,
+                await csrfForRefresh(rawRefreshToken),
+                auditSpy,
+            )
 
             expect(renewed2.token).toBeDefined()
             // Auditoria de reuso NÃO deve ter sido chamada
@@ -1022,9 +1083,13 @@ describe("AuthService", () => {
             })
 
             const auditSpy = vi.fn()
-            await expect(authService.refresh(rawRefreshToken, auditSpy)).rejects.toThrow(
-                UnauthorizedError,
-            )
+            await expect(
+                authService.refresh(
+                    rawRefreshToken,
+                    await csrfForRefresh(rawRefreshToken),
+                    auditSpy,
+                ),
+            ).rejects.toThrow(UnauthorizedError)
 
             expect(auditSpy).toHaveBeenCalledOnce()
             expect(auditSpy).toHaveBeenCalledWith(expect.any(String), "REVOKED")
@@ -1036,13 +1101,20 @@ describe("AuthService", () => {
 
         it("depois do logout, o token rotacionado há instantes não reabre a sessão (janela de graça)", async () => {
             const { rawRefreshToken } = await createUserAndLogin()
-            const renewed = await authService.refresh(rawRefreshToken)
+            const renewed = await authService.refresh(
+                rawRefreshToken,
+                await csrfForRefresh(rawRefreshToken),
+            )
             await authService.logout(renewed.token, renewed.refreshToken!)
 
             const auditSpy = vi.fn()
-            await expect(authService.refresh(rawRefreshToken, auditSpy)).rejects.toThrow(
-                UnauthorizedError,
-            )
+            await expect(
+                authService.refresh(
+                    rawRefreshToken,
+                    await csrfForRefresh(rawRefreshToken),
+                    auditSpy,
+                ),
+            ).rejects.toThrow(UnauthorizedError)
 
             expect(
                 await prismaTest.refreshToken.count({
@@ -1054,7 +1126,9 @@ describe("AuthService", () => {
         })
 
         it("lança UnauthorizedError para token inexistente", async () => {
-            await expect(authService.refresh("token-invalido")).rejects.toThrow(UnauthorizedError)
+            await expect(
+                authService.refresh("token-invalido", await csrfForRefresh("token-invalido")),
+            ).rejects.toThrow(UnauthorizedError)
         })
 
         it("lança UnauthorizedError para token expirado (sem revogação em cascata)", async () => {
@@ -1067,9 +1141,13 @@ describe("AuthService", () => {
             })
 
             const auditSpy = vi.fn()
-            await expect(authService.refresh(rawRefreshToken, auditSpy)).rejects.toThrow(
-                UnauthorizedError,
-            )
+            await expect(
+                authService.refresh(
+                    rawRefreshToken,
+                    await csrfForRefresh(rawRefreshToken),
+                    auditSpy,
+                ),
+            ).rejects.toThrow(UnauthorizedError)
             // Expiração natural não dispara revogação em cascata
             expect(auditSpy).not.toHaveBeenCalled()
         })
@@ -1199,7 +1277,12 @@ describe("AuthService", () => {
             const login = await authService.login(credentials("WEB"), contextA)
             if (login.mfaRequired || !login.refreshToken) throw new Error("sessão esperada")
 
-            const renewed = await authService.refresh(login.refreshToken, undefined, contextB)
+            const renewed = await authService.refresh(
+                login.refreshToken,
+                await csrfForRefresh(login.refreshToken),
+                undefined,
+                contextB,
+            )
             if (!renewed.refreshToken) throw new Error("refreshToken ausente")
 
             const before = await prismaTest.refreshToken.findUniqueOrThrow({
@@ -1223,8 +1306,11 @@ describe("AuthService", () => {
             const login = await authService.login(credentials("WEB"), contextA)
             if (login.mfaRequired || !login.refreshToken) throw new Error("sessão esperada")
 
-            await authService.refresh(login.refreshToken)
-            const graced = await authService.refresh(login.refreshToken)
+            await authService.refresh(login.refreshToken, await csrfForRefresh(login.refreshToken))
+            const graced = await authService.refresh(
+                login.refreshToken,
+                await csrfForRefresh(login.refreshToken),
+            )
             if (!graced.refreshToken) throw new Error("refreshToken ausente")
 
             const original = await prismaTest.refreshToken.findUniqueOrThrow({
@@ -1242,7 +1328,12 @@ describe("AuthService", () => {
             const login = await authService.login(credentials("WEB"), contextA)
             if (login.mfaRequired || !login.refreshToken) throw new Error("sessão esperada")
 
-            await authService.refresh(login.refreshToken, undefined, contextB)
+            await authService.refresh(
+                login.refreshToken,
+                await csrfForRefresh(login.refreshToken),
+                undefined,
+                contextB,
+            )
 
             const replaced = await prismaTest.refreshToken.findUniqueOrThrow({
                 where: { token: hashToken(login.refreshToken) },
@@ -1260,9 +1351,12 @@ describe("AuthService", () => {
             await createUser()
             const login = await authService.login(credentials("WEB"), contextA)
             if (login.mfaRequired || !login.refreshToken) throw new Error("sessão esperada")
-            const first = await authService.refresh(login.refreshToken)
+            const first = await authService.refresh(
+                login.refreshToken,
+                await csrfForRefresh(login.refreshToken),
+            )
             // Segunda renovação com o mesmo token, dentro da graça: cria um refresh paralelo.
-            await authService.refresh(login.refreshToken)
+            await authService.refresh(login.refreshToken, await csrfForRefresh(login.refreshToken))
             if (!first.refreshToken) throw new Error("refreshToken ausente")
 
             await authService.logout(first.token, first.refreshToken)

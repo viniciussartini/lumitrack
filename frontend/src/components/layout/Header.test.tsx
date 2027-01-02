@@ -94,7 +94,7 @@ describe("Header — renderização", () => {
         expect(screen.getByRole("button", { name: /abrir menu/i })).toBeInTheDocument()
     })
 
-    it("não renderiza ThemeToggle nem UserMenu — passaram para a Sidebar (#135)", async () => {
+    it("não renderiza ThemeToggle nem UserMenu — passaram para a Sidebar", async () => {
         renderHeader()
         await screen.findByRole("heading", { level: 1 })
 

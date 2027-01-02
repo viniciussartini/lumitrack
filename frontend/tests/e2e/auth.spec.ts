@@ -42,7 +42,7 @@ test.describe("Fluxo de autenticação", () => {
                 contentType: "application/json",
                 body: JSON.stringify({
                     status: "error",
-                    message: "Credenciais inválidas",
+                    message: "E-mail ou senha inválidos",
                 }),
             }),
         )
@@ -52,7 +52,9 @@ test.describe("Fluxo de autenticação", () => {
         await page.getByLabel(/^senha$/i).fill("errada")
         await page.getByRole("button", { name: /entrar/i }).click()
 
-        await expect(page.getByText(/credenciais inválidas/i)).toBeVisible()
+        await expect(page.getByText("E-mail ou senha inválidos")).toBeVisible()
+        await expect(page.getByRole("region", { name: /^Notificações/ })).toBeAttached()
+        await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
         await expect(page).toHaveURL(/\/login/)
     })
 
@@ -89,7 +91,7 @@ test.describe("Fluxo de autenticação", () => {
 
         await page.goto("/login")
         await page.getByLabel(/e-mail/i).fill("test@example.com")
-        await page.getByLabel(/^senha$/i).fill("Senha@123")
+        await page.getByLabel(/^senha$/i).fill("SenhaForte@12345")
         await page.getByRole("button", { name: /entrar/i }).click()
 
         await expect(page).toHaveURL(/\/dashboard/)

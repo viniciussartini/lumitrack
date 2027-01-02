@@ -84,9 +84,9 @@ const bucket = (bucketStart: string, kwhConsumed: number, costBrl: number): Cons
 const mockTariffFlag: TariffFlagConfig = {
     currentFlag: "YELLOW",
     greenPer100Kwh: 0,
-    yellowPer100Kwh: 1.88,
+    yellowPer100Kwh: 1.885,
     redP1Per100Kwh: 4.46,
-    redP2Per100Kwh: 7.87,
+    redP2Per100Kwh: 7.877,
     updatedAt: now.toISOString(),
 }
 
@@ -148,10 +148,10 @@ beforeEach(() => {
 })
 
 describe("DashboardKpiRow — Potência agora / custo estimado", () => {
-    it("mostra '—' sem leitura ao vivo", async () => {
+    it("mostra '-' sem leitura ao vivo", async () => {
         renderRow()
         await screen.findByText("Potência agora")
-        expect(screen.getAllByText("—").length).toBeGreaterThan(0)
+        expect(screen.getAllByText("-").length).toBeGreaterThan(0)
     })
 
     it("mostra a potência e o custo estimado com leitura + bucket de hora", async () => {
@@ -240,7 +240,7 @@ describe("DashboardKpiRow — Custo projetado do mês", () => {
         ).toBeInTheDocument()
     })
 
-    it("acha o bucket do mês mesmo com a codificação real de dia 1 meia-noite SP (issue #234)", async () => {
+    it("acha o bucket do mês mesmo com a codificação real de dia 1 meia-noite SP", async () => {
         // Fixture de meio-dia local (teste acima) nunca cruza fronteira de
         // mês em fuso nenhum — mascarava a mesma classe de bug já
         // confirmada no teste do bucket de dia, acima. Dia 1 meia-noite SP
@@ -271,7 +271,7 @@ describe("DashboardKpiRow — Bandeira vigente", () => {
         renderRow()
 
         expect(await screen.findByText("Amarela")).toBeInTheDocument()
-        expect(await screen.findByText(/\+ R\$\s?1,88 \/ 100 kWh/)).toBeInTheDocument()
+        expect(await screen.findByText(/\+ R\$\s?1,885 \/ 100 kWh/)).toBeInTheDocument()
     })
 
     it("mostra 'sem acréscimo' quando o valor da bandeira é zero", async () => {

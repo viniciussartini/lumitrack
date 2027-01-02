@@ -37,6 +37,7 @@ type S7ReadClient = {
     ) => void
 }
 
+/** Adaptador PROFINET: lê os data blocks de um CLP S7 por polling. */
 export class ProfinetConnection implements IConnection {
     readonly meterId: string
 
@@ -47,11 +48,21 @@ export class ProfinetConnection implements IConnection {
     private readonly config: ProfinetConnectionConfig
     private intentionallyDisconnected = false
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: ProfinetConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
     }
 
+    /**
+     * Conecta ao CLP e começa a leitura periódica. Perda de comunicação depois disso
+     * reconecta sozinha.
+     *
+     * @throws {Error} Quando a biblioteca não está instalada ou a primeira conexão
+     *   falha.
+     */
     async connect(): Promise<void> {
         if (this.connected) {
             return
@@ -131,7 +142,7 @@ export class ProfinetConnection implements IConnection {
     // dispositivo real definir o layout verdadeiro do DB.
     //
     // Mesma limitação de escala do Modbus — ver comentário em
-    // ModbusTcpConnection._readSample(). Rastreado em #315.
+    // ModbusTcpConnection._readSample().
     private async _readSample(): Promise<Record<string, unknown>> {
         const client = this.client as S7ReadClient
         const readOne = async (address: string): Promise<number> => {
@@ -156,6 +167,10 @@ export class ProfinetConnection implements IConnection {
         return { voltage, current, powerW, powerFactor, deviceTimestamp: new Date().toISOString() }
     }
 
+    /**
+     * Encerra a conexão a pedido de quem a usa e cancela a reconexão automática que
+     * viria depois.
+     */
     async disconnect(): Promise<void> {
         this.intentionallyDisconnected = true
         await this._cleanup()
@@ -175,10 +190,16 @@ export class ProfinetConnection implements IConnection {
         this.client = null
     }
 
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
 
+    /**
+     * @inheritdoc
+     */
     onData(handler: (data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }

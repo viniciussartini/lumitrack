@@ -88,7 +88,11 @@ test.describe("Catálogo de distribuidoras", () => {
         let shouldFail = true
         await page.route(/\/api\/distributors(\?.*)?$/, (route) => {
             if (shouldFail) {
-                return fulfillError(route, "Erro interno do servidor", 500)
+                return fulfillError(
+                    route,
+                    "Ocorreu um erro no servidor. Tente novamente em instantes.",
+                    500,
+                )
             }
             return fulfillPaginated(route, [DIST_CEMIG])
         })

@@ -28,6 +28,11 @@ function sameValues(
  * valor conhecido, nunca zera nem adivinha).
  */
 export class TariffFlagSyncService {
+    /**
+     * @param source - Fonte oficial da bandeira.
+     * @param tariffFlagRepository - Bandeira vigente.
+     * @param tariffFlagHistoryRepository - Histórico das trocas.
+     */
     constructor(
         private readonly source: ITariffFlagSource,
         private readonly tariffFlagRepository: TariffFlagRepository,
@@ -53,6 +58,10 @@ export class TariffFlagSyncService {
         return current
     }
 
+    /**
+     * Traz a bandeira da fonte para o banco. Se a fonte falhar, mantém o último valor
+     * conhecido.
+     */
     async syncOnce(): Promise<void> {
         const current = await this.readCurrentConfig()
         if (!current) return

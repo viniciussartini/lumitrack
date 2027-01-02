@@ -285,7 +285,7 @@ describe("ProfilePage — troca de e-mail", () => {
         const emailInput = screen.getByLabelText("E-mail")
         await user.clear(emailInput)
         await user.type(emailInput, "novo@example.com")
-        await user.type(await screen.findByLabelText(/senha atual/i), "Senha@123")
+        await user.type(await screen.findByLabelText(/senha atual/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /salvar alterações/i }))
 
         await waitFor(() => {
@@ -293,7 +293,7 @@ describe("ProfilePage — troca de e-mail", () => {
                 firstName: "João",
                 lastName: "Silva",
                 email: "novo@example.com",
-                currentPassword: "Senha@123",
+                currentPassword: "SenhaForte@12345",
             })
         })
 
@@ -325,7 +325,7 @@ describe("ProfilePage — Conta", () => {
     })
 })
 
-describe("ProfilePage — Exercer meus direitos (Art. 18, issue #155)", () => {
+describe("ProfilePage — Exercer meus direitos (Art. 18)", () => {
     it("publica o canal de privacidade", async () => {
         renderPage(mockUserPF)
 
@@ -369,20 +369,38 @@ describe("ProfilePage — Privacidade & dados", () => {
         expect(screen.getByText(/excluir sua conta\?/i)).toBeInTheDocument()
     })
 
-    it("confirma a exclusão: chama userService.remove, desloga e navega pra /login", async () => {
+    const openDeleteDialog = async (profile: User = mockUserPF) => {
+        const user = userEvent.setup()
+        renderPage(profile)
+        await screen.findByRole("heading", { name: "João Silva" })
+        await user.click(screen.getByRole("button", { name: /excluir conta/i }))
+        const dialog = within(await screen.findByRole("dialog"))
+        const confirm = () => user.click(dialog.getByRole("button", { name: /excluir conta/i }))
+        return { user, dialog, confirm }
+    }
+
+    it("não exclui sem a senha e aponta o campo", async () => {
+        const { dialog, confirm } = await openDeleteDialog()
+
+        await confirm()
+
+        expect(await dialog.findByText("Informe sua senha atual")).toBeInTheDocument()
+        expect(dialog.getByLabelText("Senha atual")).toHaveAttribute("aria-invalid", "true")
+        expect(userService.remove).not.toHaveBeenCalled()
+    })
+
+    it("com a senha, exclui, desloga e navega pra /login", async () => {
         vi.mocked(userService.remove).mockResolvedValue(undefined)
         vi.mocked(authService.logout).mockResolvedValue(undefined)
+        const { user, dialog } = await openDeleteDialog()
 
-        const user = userEvent.setup()
-        renderPage(mockUserPF)
-        await screen.findByRole("heading", { name: "João Silva" })
-
-        await user.click(screen.getByRole("button", { name: /excluir conta/i }))
-        const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: /excluir conta/i }))
+        expect(dialog.queryByLabelText("Código de autenticação")).not.toBeInTheDocument()
+        await user.type(dialog.getByLabelText("Senha atual"), "SenhaForte@12345{Enter}")
 
         await waitFor(() => {
-            expect(userService.remove).toHaveBeenCalledWith("user-123")
+            expect(userService.remove).toHaveBeenCalledWith("user-123", {
+                password: "SenhaForte@12345",
+            })
         })
         await waitFor(() => {
             expect(authService.logout).toHaveBeenCalled()
@@ -390,21 +408,54 @@ describe("ProfilePage — Privacidade & dados", () => {
         expect(mockNavigate).toHaveBeenCalledWith("/login", { replace: true })
     })
 
-    it("mostra toast de erro e mantém o dialog aberto quando a exclusão falha", async () => {
-        vi.mocked(userService.remove).mockRejectedValue(new Error("Falha de rede"))
+    it("com MFA ativo, pede e envia também o código", async () => {
+        vi.mocked(userService.remove).mockResolvedValue(undefined)
+        vi.mocked(authService.logout).mockResolvedValue(undefined)
+        const { user, dialog, confirm } = await openDeleteDialog({
+            ...mockUserPF,
+            mfaEnabled: true,
+        })
 
-        const user = userEvent.setup()
-        renderPage(mockUserPF)
-        await screen.findByRole("heading", { name: "João Silva" })
+        await user.type(dialog.getByLabelText("Senha atual"), "SenhaForte@12345")
+        await confirm()
+        expect(await dialog.findByText("Informe o código de autenticação")).toBeInTheDocument()
+        expect(userService.remove).not.toHaveBeenCalled()
 
-        await user.click(screen.getByRole("button", { name: /excluir conta/i }))
-        const dialog = await screen.findByRole("dialog")
-        await user.click(within(dialog).getByRole("button", { name: /excluir conta/i }))
+        await user.type(dialog.getByLabelText("Código de autenticação"), "123456")
+        await confirm()
 
         await waitFor(() => {
-            expect(toast.error).toHaveBeenCalled()
+            expect(userService.remove).toHaveBeenCalledWith("user-123", {
+                password: "SenhaForte@12345",
+                code: "123456",
+            })
         })
+    })
+
+    it("mostra o erro dentro do diálogo, que continua aberto", async () => {
+        vi.mocked(userService.remove).mockRejectedValue(new Error("Senha atual incorreta"))
+        const { user, dialog, confirm } = await openDeleteDialog()
+
+        await user.type(dialog.getByLabelText("Senha atual"), "errada")
+        await confirm()
+
+        expect(await dialog.findByRole("alert")).toHaveTextContent("Senha atual incorreta")
         expect(screen.getByRole("dialog")).toBeInTheDocument()
         expect(mockNavigate).not.toHaveBeenCalled()
+    })
+
+    it("ao reabrir, a senha digitada e o erro não ficam", async () => {
+        vi.mocked(userService.remove).mockRejectedValue(new Error("Senha atual incorreta"))
+        const { user, dialog, confirm } = await openDeleteDialog()
+        await user.type(dialog.getByLabelText("Senha atual"), "errada")
+        await confirm()
+        await dialog.findByRole("alert")
+
+        await user.click(dialog.getByRole("button", { name: "Cancelar" }))
+        await user.click(screen.getByRole("button", { name: /excluir conta/i }))
+
+        const reopened = within(await screen.findByRole("dialog"))
+        expect(reopened.getByLabelText("Senha atual")).toHaveValue("")
+        expect(reopened.queryByRole("alert")).not.toBeInTheDocument()
     })
 })
