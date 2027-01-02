@@ -1,16 +1,12 @@
-import { REPORT_COLORS } from "@/shared/pdf/brand.js"
-import { FONTS } from "@/modules/report/generators/fonts.js"
-import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/frame.js"
-import type { ReportCell, ReportDocument, ReportTable } from "@/modules/report/report.types.js"
 import {
     contentWidth,
     drawTable,
     emptyNote,
-    openPdf,
     sectionTitle,
     type Column,
 } from "@/modules/report/generators/pdfLayout.js"
 import { formatNumber } from "@/modules/report/generators/format.js"
+import type { ReportCell, ReportTable } from "@/modules/report/report.types.js"
 
 /**
  * Texto de uma célula no PDF: número com as casas pedidas e ausência como "-".
@@ -18,7 +14,7 @@ import { formatNumber } from "@/modules/report/generators/format.js"
  * @param cell - Célula do documento.
  * @returns O texto impresso.
  */
-export function formatCell(cell: ReportCell): string {
+function formatCell(cell: ReportCell): string {
     if (cell === null) return "-"
     if (typeof cell === "string") return cell
     if (typeof cell === "number") return formatNumber(cell, 0)
@@ -37,16 +33,6 @@ function tableColumns(doc: PDFKit.PDFDocument, table: ReportTable): Column[] {
         align: column.align,
         width: (contentWidth(doc) * (weights[i] ?? 1)) / total,
     }))
-}
-
-function drawSummary(doc: PDFKit.PDFDocument, data: ReportDocument): void {
-    doc.fontSize(9)
-    for (const line of data.summary) {
-        doc.font(FONTS.bold)
-            .fillColor(REPORT_COLORS.faint)
-            .text(`${line.label}: `, { continued: true })
-        doc.font(FONTS.regular).fillColor(REPORT_COLORS.text).text(formatCell(line.value))
-    }
 }
 
 /**
@@ -69,31 +55,4 @@ export function drawTables(doc: PDFKit.PDFDocument, tables: ReportTable[]): void
             table.rows.map((row) => row.map(formatCell)),
         )
     }
-}
-
-function drawNotes(doc: PDFKit.PDFDocument, notes: string[]): void {
-    if (notes.length === 0) return
-    doc.moveDown(1)
-    for (const note of notes) emptyNote(doc, note)
-}
-
-/**
- * PDF A4 dos relatórios de resumo e tabelas (alertas, qualidade de energia e
- * demanda), com a mesma capa, cabeçalho e rodapé dos demais e tabelas paginadas.
- *
- * @param data - Relatório já montado.
- * @returns O arquivo em bytes.
- */
-export function generateDocumentPdf(data: ReportDocument): Promise<Buffer> {
-    const { doc, done } = openPdf()
-
-    drawCover(doc, data)
-    doc.addPage()
-    drawSummary(doc, data)
-    drawTables(doc, data.tables)
-    drawNotes(doc, data.notes)
-    drawFrameOnContentPages(doc, data)
-
-    doc.end()
-    return done
 }

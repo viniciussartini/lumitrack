@@ -19,11 +19,23 @@ export interface AlertEpisode {
     maxPowerW: number
 }
 
-// Com o alerta só acima, a margem vale apenas para cima.
-function formatRange({ referencePowerKw, tolerancePercent, onlyAbove }: AlertEpisode): string {
+/**
+ * A faixa de referência do alerta, já com o lado vigiado: com o alerta só
+ * acima, a margem vale apenas para cima.
+ *
+ * @param episode - Disparo.
+ * @returns O texto da faixa.
+ */
+export function formatRange(episode: AlertEpisode): string {
+    const { referencePowerKw, tolerancePercent, onlyAbove } = episode
     const reference = `${formatNumber(referencePowerKw, 2)} kW`
     const tolerance = `${formatNumber(tolerancePercent, 1)}%`
     return onlyAbove ? `${reference} + ${tolerance} (só acima)` : `${reference} ± ${tolerance}`
+}
+
+/** O documento de alertas leva também os disparos crus, que o PDF desenha. */
+export interface AlertsDocument extends ReportDocument {
+    episodes: AlertEpisode[]
 }
 
 /**
@@ -33,7 +45,7 @@ function formatRange({ referencePowerKw, tolerancePercent, onlyAbove }: AlertEpi
  * @param episodes - Episódios iniciados no período, do mais antigo ao mais recente.
  * @returns O documento, ainda independente do formato de saída.
  */
-export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]): ReportDocument {
+export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]): AlertsDocument {
     const totalSeconds = episodes.reduce((sum, episode) => sum + episode.durationSeconds, 0)
     const peakW = episodes.reduce<number | null>(
         (best, episode) => (best === null || episode.maxPowerW > best ? episode.maxPowerW : best),
@@ -42,6 +54,7 @@ export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]):
 
     return {
         ...base,
+        episodes,
         summary: [
             { label: "Episódios de disparo", value: episodes.length },
             {

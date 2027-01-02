@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import PDFDocument from "pdfkit"
+import { buildAlertsDocument } from "@/modules/report/documents/alertsDocument.js"
 import { generateReportPdf } from "@/modules/report/generators/reportPdf.js"
 import { coverPeriodLabel } from "@/modules/report/generators/frame.js"
 import type { ReportBase, ReportContent } from "@/modules/report/report.types.js"
@@ -24,19 +25,23 @@ const consumption: ReportContent = {
     monthly: null,
 }
 
-const tables = (rows: number): ReportContent => ({
-    ...base,
-    summary: [],
-    tables: [
-        {
-            title: "Episódios",
-            columns: [{ header: "Alerta", align: "left" }],
-            rows: Array.from({ length: rows }, (_, i) => [`linha ${i}`]),
-            emptyNote: "Sem episódios.",
-        },
-    ],
-    notes: [],
-})
+// O relatório de alertas serve de documento com uma tabela do tamanho que se quiser.
+const tables = (rows: number): ReportContent =>
+    buildAlertsDocument(
+        base,
+        Array.from({ length: rows }, (_, i) => ({
+            alertName: `linha ${i}`,
+            referencePowerKw: 5,
+            tolerancePercent: 10,
+            onlyAbove: false,
+            startedAt: base.period.from,
+            endedAt: base.period.from,
+            durationSeconds: 60,
+            minPowerW: 1,
+            avgPowerW: 1,
+            maxPowerW: 1,
+        })),
+    )
 
 // O texto sai em código de glifo no arquivo; o que se confere é o que foi pedido ao documento.
 async function render(content: ReportContent): Promise<{ texts: string[]; pages: number }> {

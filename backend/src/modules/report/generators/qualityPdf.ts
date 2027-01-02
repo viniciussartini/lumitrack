@@ -11,7 +11,7 @@ import {
 import { SECTION_GAP, drawCards, heading, type Card } from "@/modules/report/generators/blocks.js"
 import { axisStep, drawLegend, type LegendItem } from "@/modules/report/generators/charts.js"
 import { dayLabel, periodDays } from "@/modules/report/generators/consumptionBody.js"
-import { drawTables } from "@/modules/report/generators/documentPdf.js"
+import { drawTables } from "@/modules/report/generators/documentTables.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
 import { formatNumber } from "@/modules/report/generators/format.js"
 import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/frame.js"

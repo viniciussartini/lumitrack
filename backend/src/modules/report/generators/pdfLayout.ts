@@ -12,6 +12,8 @@ export interface Column {
     header: string
     width: number
     align: "left" | "right"
+    /** O texto desta coluna quebra em várias linhas, em vez de terminar em reticências. */
+    wrap?: boolean
 }
 
 /**
@@ -53,6 +55,15 @@ function headerHeight(doc: PDFKit.PDFDocument, columns: Column[]): number {
         ...columns.map((column) => doc.heightOfString(column.header, { width: column.width - 8 })),
     )
     return Math.max(ROW_HEIGHT, Math.ceil(tallest) + 8)
+}
+
+// A linha cresce para caber a célula mais alta das colunas que quebram.
+function rowHeightOf(doc: PDFKit.PDFDocument, columns: Column[], cells: string[]): number {
+    doc.fontSize(9).font(FONTS.regular)
+    const heights = columns.map((column, i) =>
+        column.wrap ? doc.heightOfString(cells[i] ?? "", { width: column.width - 8 }) + 7 : 0,
+    )
+    return Math.max(ROW_HEIGHT, Math.ceil(Math.max(...heights)))
 }
 
 function drawTableRow(
@@ -110,8 +121,8 @@ export function drawTable(
         y += headHeight
     }
 
-    const startPageIfNeeded = (): void => {
-        if (y + ROW_HEIGHT > pageBottom) {
+    const startPageIfNeeded = (height = ROW_HEIGHT): void => {
+        if (y + height > pageBottom) {
             doc.addPage()
             y = doc.page.margins.top
             drawHeader()
@@ -121,9 +132,10 @@ export function drawTable(
     startPageIfNeeded()
     drawHeader()
     for (const row of rows) {
-        startPageIfNeeded()
-        drawTableRow(doc, columns, row, y, false)
-        y += ROW_HEIGHT
+        const height = rowHeightOf(doc, columns, row)
+        startPageIfNeeded(height)
+        drawTableRow(doc, columns, row, y, false, undefined, height)
+        y += height
     }
     if (total) {
         startPageIfNeeded()

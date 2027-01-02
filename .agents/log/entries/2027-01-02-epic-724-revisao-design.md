@@ -141,3 +141,12 @@
 - **Arquivos principais:** `backend/src/modules/report/generators/` (`qualityPdf.ts`, `lineChart.ts`, `voltageRangeChart.ts`, `pdfLayout.ts`, `documentPdf.ts`), `documents/powerQualityDocument.ts`.
 - **Decisões/ADRs:** título de coluna que não cabe numa linha agora quebra, em vez de terminar em reticências; vale para todas as tabelas dos relatórios.
 - **Pendências:** nenhuma nova.
+
+## [2027-01-02] feat: relatório de alertas no modelo novo
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** o relatório de alertas ganha três indicadores, a lista de disparos com o lado vigiado e o aviso sobre o disparo ainda em curso. O CSV não mudou. Com os três tipos de documento desenhando o próprio PDF, o gerador genérico de resumo e tabelas saiu.
+- **Arquivos principais:** `backend/src/modules/report/generators/` (`alertsPdf.ts`, `documentTables.ts`, `pdfLayout.ts`, `reportPdf.ts`), `documents/alertsDocument.ts`.
+- **Decisões/ADRs:** colunas de texto podem quebrar em várias linhas; a data fica numa linha e a hora na outra.
+- **Pendências:** nenhuma nova.
