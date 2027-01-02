@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express"
 import type { MeterService } from "@/modules/meter/meter.service.js"
 import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
 import { logger } from "@/shared/logger/logger.js"
+import { scheduleReconnect } from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
 import type { MeterConnectionConfig } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 
 /** Quem abre e mantém a conexão de um medidor com o equipamento. */
@@ -16,6 +17,8 @@ export interface MeterConnections {
  * conexão IoT real, sem bloquear a resposta.
  */
 export class MeterController {
+    private readonly latestRefresh = new Map<string, symbol>()
+
     /**
      * @param meterService - Serviço de medidores, composto manualmente nas rotas do módulo.
      * @param onMeterCreated - Aviso de medidor criado, com o dono dele.
@@ -28,19 +31,24 @@ export class MeterController {
     ) {}
 
     // Fora do ciclo da resposta: falha de conexão não pode impedir o cadastro.
+    // A atualização mais nova de um medidor abandona as tentativas da anterior.
     private refreshConnection(meterId: string, action: keyof MeterConnections): void {
         const { connections } = this
         if (!connections) return
 
-        void this.meterService
-            .getConnectionConfig(meterId)
-            .then(async (config) => {
-                if (config) await connections[action](config)
-            })
-            // Sem captura, a rejeição encerraria o processo.
-            .catch((err: unknown) => {
-                logger.error({ meterId, err }, "Falha ao atualizar a conexão do medidor")
-            })
+        const generation = Symbol()
+        this.latestRefresh.set(meterId, generation)
+        const isStopped = () => this.latestRefresh.get(meterId) !== generation
+        const connect = async () => {
+            const config = await this.meterService.getConnectionConfig(meterId)
+            if (config && !isStopped()) await connections[action](config)
+        }
+
+        // Sem captura, a rejeição encerraria o processo.
+        connect().catch((err: unknown) => {
+            logger.error({ meterId, err }, "Falha ao atualizar a conexão do medidor")
+            scheduleReconnect({ meterId, moduleTag: "meter", reconnect: connect, isStopped })
+        })
     }
 
     /**

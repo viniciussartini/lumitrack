@@ -90,14 +90,15 @@ describe("conexão do medidor depois de criar e atualizar", () => {
             const failure = new Error("indisponível")
             const logged = vi.spyOn(logger, "error")
             if (step === "busca da configuração") {
-                vi.spyOn(MeterService.prototype, "getConnectionConfig").mockRejectedValue(failure)
+                vi.spyOn(MeterService.prototype, "getConnectionConfig").mockRejectedValueOnce(
+                    failure,
+                )
             }
             const connections = {
-                start: vi.fn(async () => {
-                    throw failure
-                }),
+                start: vi.fn(async () => {}),
                 restart: vi.fn(async () => {}),
             }
+            if (step === "início da conexão") connections.start.mockRejectedValueOnce(failure)
             const app = createApp({ prismaClient: prismaHttpTest, meterConnections: connections })
             const { token, propertyId } = await seed(app)
 
@@ -108,6 +109,39 @@ describe("conexão do medidor depois de criar e atualizar", () => {
             expect(entry).toEqual({ meterId: created.body.data.id, err: failure })
         },
     )
+
+    it("tenta de novo depois de uma falha, até entregar a configuração", async () => {
+        vi.spyOn(MeterService.prototype, "getConnectionConfig").mockRejectedValueOnce(
+            new Error("indisponível"),
+        )
+        const connections = { start: vi.fn(async () => {}), restart: vi.fn(async () => {}) }
+        const app = createApp({ prismaClient: prismaHttpTest, meterConnections: connections })
+        const { token, propertyId } = await seed(app)
+
+        await createMeter(app, token, propertyId)
+
+        await waitFor(async () => connections.start.mock.calls[0] ?? null, { timeoutMs: 3000 })
+    })
+
+    it("abandona a tentativa antiga quando o medidor é editado", async () => {
+        vi.spyOn(MeterService.prototype, "getConnectionConfig").mockRejectedValueOnce(
+            new Error("indisponível"),
+        )
+        const connections = { start: vi.fn(async () => {}), restart: vi.fn(async () => {}) }
+        const app = createApp({ prismaClient: prismaHttpTest, meterConnections: connections })
+        const { token, propertyId } = await seed(app)
+
+        const created = await createMeter(app, token, propertyId)
+        await request(app)
+            .put(`/api/meters/${created.body.data.id as string}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({ ...meterBody, topic: "lumitrack/outro", propertyId })
+
+        // A primeira nova tentativa viria em 1 s.
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        expect(connections.start).not.toHaveBeenCalled()
+        expect(connections.restart).toHaveBeenCalledTimes(1)
+    })
 
     it("não abre conexão quando ninguém foi encarregado dela", async () => {
         const start = vi.spyOn(IoTConnectionManager.getInstance(), "start").mockResolvedValue()
