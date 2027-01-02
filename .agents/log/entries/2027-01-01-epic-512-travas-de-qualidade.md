@@ -66,3 +66,13 @@
 - **Arquivos principais:** `backend/src/shared/errors/AppError.ts`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-01] fix: exceção do ESLint só como aviso passa a reprovar
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** fix
+- **O quê:** a verificação aceitava complexidade ou linhas como `warn`, que não reprova o lint e equivale a desligar a regra. Fora dos testes, só `error` passa.
+- **Arquivos principais:** `scripts/verificar-excecoes-eslint.mjs`, `.agents/context/06-code-quality-standards.md`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.
+- **Notas:** os cards de meta e de demanda do Painel ficam mais baixos com a correção do `cn()`; entrou na conferência de staging do roadmap.

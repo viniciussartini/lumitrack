@@ -4483,6 +4483,6 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - **#531:** uma regra local substituiu o seletor, que contava um erro por string e deixaria passar um valor novo numa string já catalogada. Sete valores viraram token. Restam 111 ocorrências, contadas nas supressões.
 - **#530:** a verificação entra no `npm run lint` de cada pacote, sem mudança no workflow do CI. Na revisão, o arredondamento para a dezena se mostrou grosso para complexidade, que passou a ser arredondada de 5 em 5; as linhas por função continuam na dezena.
 
-**Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos e os vãos entre blocos.
+**Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos, os vãos entre blocos e os cards de meta e de demanda do Painel, que ficam mais baixos porque o `cn()` deixou de descartar a entrelinha dos valores.
 
 **Próximo:** #710 e #711 (Fase 37) e os épicos C e B da Fase 31.

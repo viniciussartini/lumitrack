@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Reprova exceção de complexidade ou de linhas por função que aponta para
 // arquivo inexistente ou que está folgada, e também o que afrouxa sem teto:
-// regra desligada fora dos testes e bloco que vale para o pacote inteiro. O teto
+// regra que não faz o lint falhar fora dos testes (desligada ou só como aviso) e
+// bloco que vale para o pacote inteiro. O teto
 // certo é o valor medido arredondado para cima, de 5 em 5 na complexidade e de
 // 10 em 10 nas linhas; quando o medido cabe na regra global, a exceção não deve
 // existir. Roda com o diretório atual num pacote, usando o
@@ -21,9 +22,10 @@ const STEPS = { complexity: 5, "max-lines-per-function": 10 }
 
 const TEST_GLOB = /\.(?:test|spec)\.|(?:^|\/)tests?\//
 
-const isOff = (setting) => {
+// O lint roda sem `--max-warnings`: só erro reprova.
+const isError = (setting) => {
     const severity = Array.isArray(setting) ? setting[0] : setting
-    return severity === "off" || severity === 0
+    return severity === "error" || severity === 2
 }
 
 const ceilingOf = (setting) => {
@@ -33,8 +35,8 @@ const ceilingOf = (setting) => {
 
 function forbiddenIn({ files }, rule, setting) {
     if (!files) return `bloco sem files muda ${rule} no pacote inteiro`
-    if (!isOff(setting) || files.every((file) => TEST_GLOB.test(file))) return undefined
-    return `${files.join(", ")}: ${rule} está desligada fora dos testes; declare um teto`
+    if (isError(setting) || files.every((file) => TEST_GLOB.test(file))) return undefined
+    return `${files.join(", ")}: ${rule} não reprova o lint fora dos testes; declare um teto como "error"`
 }
 
 /**
@@ -56,6 +58,7 @@ export function readCeilings(config) {
             // O primeiro bloco que liga a regra é o que vale para o pacote.
             if (global[rule] === undefined && ceiling !== undefined) {
                 global[rule] = ceiling
+                if (!isError(setting)) forbidden.push(`teto global de ${rule} não reprova o lint`)
                 continue
             }
             const problem = forbiddenIn(block, rule, setting)

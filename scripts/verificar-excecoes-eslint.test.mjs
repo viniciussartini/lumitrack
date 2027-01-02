@@ -65,6 +65,28 @@ test("reprova regra desligada fora dos testes", () => {
     assert.match(forbidden[1], /src\/b\.ts.*max-lines-per-function/)
 })
 
+test("reprova severidade que não faz o lint falhar", () => {
+    const config = [
+        globalBlock,
+        { files: ["src/a.ts"], rules: { complexity: "warn" } },
+        { files: ["src/b.ts"], rules: { complexity: ["warn", 15] } },
+        { files: ["src/c.ts"], rules: { complexity: [1, 15] } },
+        { files: ["src/d.ts"], rules: { complexity: [2, 15] } },
+    ]
+
+    const { forbidden, exceptions } = readCeilings(config)
+
+    assert.equal(forbidden.length, 3)
+    assert.match(forbidden[1], /src\/b\.ts.*complexity/)
+    assert.deepEqual(exceptions, [{ file: "src/d.ts", rule: "complexity", ceiling: 15 }])
+})
+
+test("reprova teto global declarado só como aviso", () => {
+    const { forbidden } = readCeilings([{ files: ["**/*.ts"], rules: { complexity: ["warn", 12] } }])
+
+    assert.equal(forbidden.length, 1)
+})
+
 test("reprova bloco sem files que muda o teto do pacote inteiro", () => {
     for (const setting of [["error", 40], "off"]) {
         const { forbidden } = readCeilings([globalBlock, { rules: { complexity: setting } }])
