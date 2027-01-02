@@ -42,7 +42,7 @@ function buildFakeEvaluator(firingAlertIds: Set<string> = new Set()) {
 async function setupUserAndMeter(email = "joao@example.com") {
     const user = await userService.createUser({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -127,7 +127,7 @@ describe("AlertService", () => {
         it("lança NotFoundError para meterId inexistente", async () => {
             const user = await userService.createUser({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "João",
@@ -148,7 +148,7 @@ describe("AlertService", () => {
             const { meter } = await setupUserAndMeter("joao@example.com")
             const userB = await userService.createUser({
                 email: "maria@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "Maria",
@@ -364,7 +364,7 @@ describe("AlertService", () => {
         it("delega para o evaluator.getFiringByUser", async () => {
             const user = await userService.createUser({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "João",
@@ -383,7 +383,7 @@ describe("AlertService", () => {
         it("retorna lista vazia quando não há evaluator configurado", async () => {
             const user = await userService.createUser({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "João",

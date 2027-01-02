@@ -48,6 +48,20 @@ describe("DEMO_PASSWORD (seed de demonstração)", () => {
     })
 })
 
+describe("assertSeedPassword (seed de demonstração)", () => {
+    it("recusa a senha definida que não passa na regra, dizendo qual variável trocar", async () => {
+        const { assertSeedPassword } = await import("./constants.js")
+        expect(() => assertSeedPassword("Senha@123")).toThrow(
+            "DEMO_SEED_PASSWORD recusada: A senha deve ter ao menos 15 caracteres",
+        )
+    })
+
+    it("aceita a senha que passa na regra", async () => {
+        const { assertSeedPassword } = await import("./constants.js")
+        expect(() => assertSeedPassword("Senha@Escolhida123")).not.toThrow()
+    })
+})
+
 describe("resolveDemoBroker (seed de demonstração)", () => {
     const defaults = { host: "localhost", username: "sim-demo-user", password: "sim-demo-pass" }
 

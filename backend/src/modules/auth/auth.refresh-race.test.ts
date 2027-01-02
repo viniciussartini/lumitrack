@@ -14,7 +14,7 @@ import { generate } from "otplib"
 
 const repository = new AuthRepository(prismaTest)
 const authService = new AuthService(repository, vi.fn())
-const credentials = { email: "joao@example.com", password: "Senha@123", channel: "WEB" }
+const credentials = { email: "joao@example.com", password: "SenhaForte@12345", channel: "WEB" }
 
 async function loginWeb(email = credentials.email) {
     const result = await authService.login({ ...credentials, email })

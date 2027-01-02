@@ -89,7 +89,7 @@ test.describe("Fluxo de autenticação", () => {
 
         await page.goto("/login")
         await page.getByLabel(/e-mail/i).fill("test@example.com")
-        await page.getByLabel(/^senha$/i).fill("Senha@123")
+        await page.getByLabel(/^senha$/i).fill("SenhaForte@12345")
         await page.getByRole("button", { name: /entrar/i }).click()
 
         await expect(page).toHaveURL(/\/dashboard/)

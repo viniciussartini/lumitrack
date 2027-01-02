@@ -37,7 +37,7 @@ async function insertReading(
 async function setupMeter(): Promise<string> {
     const user = await userService.createUser({
         email: "joao@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",

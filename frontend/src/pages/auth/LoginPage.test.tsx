@@ -159,13 +159,13 @@ describe("LoginPage — submit", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await waitFor(() => {
             expect(authService.login).toHaveBeenCalledWith({
                 email: "test@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
             })
         })
     })
@@ -248,7 +248,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         expect(
@@ -268,7 +268,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await user.type(await screen.findByLabelText(/código de verificação/i), "123456")
@@ -293,7 +293,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await user.type(await screen.findByLabelText(/código de verificação/i), "000000")
@@ -312,7 +312,7 @@ describe("LoginPage — MFA (segundo passo)", () => {
         renderWithProviders(<LoginPage />)
 
         await user.type(await screen.findByLabelText(/e-mail/i), "test@example.com")
-        await user.type(screen.getByLabelText(/^senha$/i), "Senha@123")
+        await user.type(screen.getByLabelText(/^senha$/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /entrar/i }))
 
         await screen.findByRole("heading", { name: /verificação em duas etapas/i })

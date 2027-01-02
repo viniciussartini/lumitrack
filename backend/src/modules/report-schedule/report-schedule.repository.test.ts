@@ -11,7 +11,7 @@ const repository = new ReportScheduleRepository(prismaHttpTest)
 async function createUser(email: string, cpf: string): Promise<string> {
     await request(app).post("/api/users").send({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "Teste",

@@ -55,7 +55,7 @@ const CPF_BY_EMAIL: Record<string, string> = {
 async function setupUserAndProperty(email = "joao@example.com") {
     const user = await userService.createUser({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",

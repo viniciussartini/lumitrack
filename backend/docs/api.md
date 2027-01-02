@@ -39,7 +39,9 @@ Nas tabelas abaixo, toda rota exige sessão, salvo as marcadas como públicas. C
 
 A exclusão da conta, a troca de e-mail e a desativação do MFA pedem a senha de novo. Senha ou código errado responde `403`, e a sessão continua valendo. As três rotas dividem uma cota de 10 requisições por 15 minutos para cada usuário; acima disso, `429`.
 
-O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. Nessas rotas há um limite por IP e e-mail e outro só por IP. O restante usa o limite geral. A API recebe apenas JSON, e a senha tem no máximo 72 bytes.
+O limite estrito vale para login (inclusive segundo fator e demonstração), recuperação e redefinição de senha, confirmação de e-mail e cadastro. Nessas rotas há um limite por IP e e-mail e outro só por IP. O restante usa o limite geral. A API recebe apenas JSON.
+
+A senha definida no cadastro e na redefinição tem ao menos 15 caracteres, com maiúscula, minúscula, número e símbolo, sem espaços, e no máximo 72 bytes. São recusadas, sem diferenciar maiúsculas, a senha que consta na lista de vazadas e a que é só uma palavra comum, ou o nome do serviço, cercada de números e símbolos. O login não aplica essas regras. A decisão está na [ADR-0041](../../.agents/docs/adr/0041-politica-de-senha.md).
 
 ## Autenticação: `/api/auth`
 

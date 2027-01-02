@@ -6,7 +6,7 @@ import { createPasswordCheckRateLimiter } from "@/shared/middlewares/rateLimiter
 import { prismaHttpTest } from "@/shared/test/prisma-http-test.js"
 import { cleanHttpDatabase } from "@/shared/test/clean-http-database.js"
 
-const PASSWORD = "Senha@123"
+const PASSWORD = "SenhaForte@12345"
 const WRONG_PASSWORD = "SenhaErrada@123"
 
 function buildApp(limit?: number) {

@@ -23,7 +23,7 @@ const userService = new UserService(new UserRepository(prismaTest))
 
 const userA = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -33,7 +33,7 @@ const userA = {
 
 const userB = {
     email: "maria@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "Maria",

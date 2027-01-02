@@ -30,7 +30,7 @@ const repos = { meterRepository }
 async function setupHierarchy() {
     const user = await userService.createUser({
         email: "joao@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",

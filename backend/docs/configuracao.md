@@ -108,6 +108,6 @@ Com `NODE_ENV=test`, as duas são obrigatórias e precisam ser diferentes de `DA
 | --- | --- |
 | `DEMO_METER_HOST` | Endereço do broker gravado nos medidores. Padrão: `localhost` |
 | `SIMULATOR_BROKER_USERNAME`, `SIMULATOR_BROKER_PASSWORD` | Credenciais do broker do simulador. Padrão: as do arquivo de exemplo dele |
-| `DEMO_SEED_PASSWORD` | Senha das contas de demonstração. Vazia, é gerada ao acaso e não é exibida |
+| `DEMO_SEED_PASSWORD` | Senha das contas de demonstração. Precisa atender à regra de senha do cadastro, senão o seed para antes de apagar as contas. Vazia, é gerada ao acaso e não é exibida |
 
 Uma variável em branco vale o mesmo que uma ausente.

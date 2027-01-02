@@ -1,42 +1,55 @@
 import type { Request, Response, NextFunction } from "express"
 import type { MeterService } from "@/modules/meter/meter.service.js"
 import type { AuthenticatedRequest } from "@/shared/middlewares/authenticate.js"
+import { logger } from "@/shared/logger/logger.js"
+import { scheduleReconnect } from "@/modules/iot/iot-worker/protocols/reconnectBackoff.js"
 import type { MeterConnectionConfig } from "@/modules/iot/iot-worker/IoTConnectionManager.js"
 
-// Dispara ações no IoTConnectionManager fora do ciclo request/response —
-// uma falha de conexão IoT não deve impedir a resposta HTTP. Import
-// dinâmico para não acoplar o módulo de negócio ao worker no nível de
-// módulo (mesmo padrão usado pelo antigo iot.controller.ts). O callback
-// pode ser async (buscar a config de conexão decifrada é uma chamada a
-// mais ao banco) sem que este helper precise aguardá-lo: o `.then(fn)`
-// externo já não é esperado por ninguém, preservando o fire-and-forget.
-function withConnectionManager(
-    fn: (manager: {
-        start: (config: MeterConnectionConfig) => Promise<void>
-        restart: (config: MeterConnectionConfig) => Promise<void>
-    }) => void | Promise<void>,
-): void {
-    void import("@/modules/iot/iot-worker/IoTConnectionManager.js").then(
-        ({ IoTConnectionManager }) => {
-            void fn(IoTConnectionManager.getInstance())
-        },
-    )
+/** Quem abre e mantém a conexão de um medidor com o equipamento. */
+export interface MeterConnections {
+    start: (config: MeterConnectionConfig) => Promise<void>
+    restart: (config: MeterConnectionConfig) => Promise<void>
 }
 
 /**
  * Camada HTTP de medidores — delega toda a regra a {@link MeterService} e,
  * após criar/atualizar, dispara em segundo plano a atualização da
- * conexão IoT real (ver `withConnectionManager`), sem bloquear a resposta.
+ * conexão IoT real, sem bloquear a resposta.
  */
 export class MeterController {
+    private readonly latestRefresh = new Map<string, symbol>()
+
     /**
      * @param meterService - Serviço de medidores, composto manualmente nas rotas do módulo.
      * @param onMeterCreated - Aviso de medidor criado, com o dono dele.
+     * @param connections - Sem ele (testes), nenhuma conexão é aberta.
      */
     constructor(
         private readonly meterService: MeterService,
         private readonly onMeterCreated: (userId: string) => void = () => {},
+        private readonly connections?: MeterConnections,
     ) {}
+
+    // Fora do ciclo da resposta: falha de conexão não pode impedir o cadastro.
+    // A atualização mais nova de um medidor abandona as tentativas da anterior.
+    private refreshConnection(meterId: string, action: keyof MeterConnections): void {
+        const { connections } = this
+        if (!connections) return
+
+        const generation = Symbol()
+        this.latestRefresh.set(meterId, generation)
+        const isStopped = () => this.latestRefresh.get(meterId) !== generation
+        const connect = async () => {
+            const config = await this.meterService.getConnectionConfig(meterId)
+            if (config && !isStopped()) await connections[action](config)
+        }
+
+        // Sem captura, a rejeição encerraria o processo.
+        connect().catch((err: unknown) => {
+            logger.error({ meterId, err }, "Falha ao atualizar a conexão do medidor")
+            scheduleReconnect({ meterId, moduleTag: "meter", reconnect: connect, isStopped })
+        })
+    }
 
     /**
      * `POST /api/meters` — cria o medidor e, em segundo plano, inicia a
@@ -52,10 +65,7 @@ export class MeterController {
             const meter = await this.meterService.create(userId, req.body, isDemo)
             this.onMeterCreated(userId)
 
-            withConnectionManager(async (manager) => {
-                const config = await this.meterService.getConnectionConfig(meter.id)
-                if (config) await manager.start(config)
-            })
+            this.refreshConnection(meter.id, "start")
 
             res.status(201).json({ status: "success", data: meter })
         } catch (error) {
@@ -134,10 +144,7 @@ export class MeterController {
             // Reinicia a conexão com os dados atualizados — se o protocolo ou
             // os parâmetros mudaram, a conexão antiga precisa cair e uma nova
             // subir com a config nova.
-            withConnectionManager(async (manager) => {
-                const config = await this.meterService.getConnectionConfig(meter.id)
-                if (config) await manager.restart(config)
-            })
+            this.refreshConnection(meter.id, "restart")
 
             res.status(200).json({ status: "success", data: meter })
         } catch (error) {

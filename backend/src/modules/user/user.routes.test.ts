@@ -28,7 +28,7 @@ const app = createApp({
 
 const validIndividualBody = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Joao",
@@ -38,7 +38,7 @@ const validIndividualBody = {
 
 const validCompanyBody = {
     email: "contato@empresa.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "COMPANY",
     acceptedTerms: true,
     companyName: "Empresa Ltda",

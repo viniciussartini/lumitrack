@@ -38,7 +38,7 @@ const meterReadingService = new MeterReadingService(
 async function setupPropertyMeter() {
     const user = await userService.createUser({
         email: "joao@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -104,7 +104,7 @@ describe("MeterReadingService.list", () => {
     it("lança NotFoundError quando o alvo não tem medidor vinculado", async () => {
         const user = await userService.createUser({
             email: "semmedidor@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Sem",
@@ -133,7 +133,7 @@ describe("MeterReadingService.list", () => {
         const { property } = await setupPropertyMeter()
         const userB = await userService.createUser({
             email: "outro@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Outro",
@@ -295,7 +295,7 @@ describe("MeterReadingService.comparePeriods", () => {
     it("lança NotFoundError quando o alvo não tem medidor vinculado", async () => {
         const user = await userService.createUser({
             email: "semmedidor2@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Sem",
@@ -326,7 +326,7 @@ describe("MeterReadingService.comparePeriods", () => {
         const { property } = await setupPropertyMeter()
         const userB = await userService.createUser({
             email: "outro2@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Outro",

@@ -19,8 +19,8 @@ const userService = new UserService(userRepository, true, (params) =>
     emailChangeService.requestChange(params),
 )
 
-const password = "Senha@123"
-const newPassword = "OutraSenha@456"
+const password = "SenhaForte@12345"
+const newPassword = "OutraSenhaForte@456"
 
 async function createUser(email: string, cpf: string): Promise<string> {
     const user = await userService.createUser({

@@ -1,4 +1,4 @@
-<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2026-12-31 hash=310a7a1ae12a -->
+<!-- doc: fontes=backend/src/config/env.ts,backend/src/app.ts,backend/src/server.ts,backend/package.json verificado=2027-01-02 hash=ee4056eb4370 -->
 
 # LumiTrack: backend
 
@@ -81,7 +81,7 @@ A lista completa está em [Configuração](docs/configuracao.md). Se uma variáv
 | `npm run dev` | Sobe o servidor e reinicia a cada alteração |
 | `npm run build` e `npm start` | Compila e roda a versão compilada |
 | `npm test`, `npm run test:coverage` | Testes, com ou sem cobertura |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint e conferência das exceções dele |
 | `npm run depcruise` | Regras de dependência entre módulos |
 | `npm run format:check` | Prettier |
 | `npm run db:migrate` | Cria e aplica uma migração em desenvolvimento |
@@ -102,6 +102,8 @@ Os testes que usam banco escolhem qual pelo auxiliar que importam de `src/shared
 | --- | --- | --- |
 | `prisma-test` | `DATABASE_TEST_URL` | A maior parte das regras de negócio e do acesso a dados |
 | `prisma-http-test` | `DATABASE_HTTP_TEST_URL` | Rotas completas via HTTP (`*.routes.test.ts` e os testes da aplicação montada) |
+
+Os testes não consultam o DNS da rede: o `dns.lookup`, que é o que as conexões de rede usam, resolve só `localhost` e endereço IP, e qualquer outro nome falha na hora.
 
 Os testes de ponta a ponta, com navegador, ficam no [frontend](../frontend/README.md#testes). Os mesmos comandos rodam no [CI](../.github/workflows/ci.yml).
 

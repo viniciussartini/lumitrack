@@ -32,7 +32,7 @@ const NOW = new Date(TARGET_MINUTE.getTime() + MINUTE_MS + 5_000)
 async function setupGroupAMeter(): Promise<string> {
     const user = await userService.createUser({
         email: "industria@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "COMPANY",
         acceptedTerms: true,
         companyName: "Metalúrgica Ltda",
@@ -177,7 +177,7 @@ describe("DemandRollupScheduler (integração)", () => {
     it("não grava nada para uma propriedade do Grupo B", async () => {
         const user = await userService.createUser({
             email: "casa@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Maria",

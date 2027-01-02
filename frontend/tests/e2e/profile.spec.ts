@@ -132,7 +132,7 @@ test.describe("Perfil — Conta e Privacidade & dados", () => {
         const backgroundColor = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)
         expect(backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
 
-        await dialog.getByLabel("Senha atual").fill("Senha@123")
+        await dialog.getByLabel("Senha atual").fill("SenhaForte@12345")
         await dialog.getByRole("button", { name: /excluir conta/i }).click()
 
         await expect(page).toHaveURL(/\/login/)

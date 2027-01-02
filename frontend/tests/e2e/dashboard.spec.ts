@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { fulfillError, fulfillJson, fulfillPaginated } from "./support/api"
 import { mockAppShellBackground, setupAuth } from "./support/appShell"
 import { hideDevTools } from "./support/devtools"
-import { mockSseStream, sseEvent } from "./support/sse"
+import { mockHeldSseReading, mockSseStream, sseEvent } from "./support/sse"
 import { AREA_1, DIST_CEMIG, METER_1, PROP_1 } from "./support/fixtures"
 import { mockPropertyTree } from "./support/propertyTree"
 
@@ -120,22 +120,19 @@ test.describe("Painel — visão em tempo real", () => {
             })
         })
 
-        const streamBody =
-            sseEvent("connected", { meterCount: 1 }) +
-            sseEvent("reading", {
-                meterId: PROPERTY_METER.id,
-                voltage: 220,
-                current: 5,
-                powerW: 950,
-                powerFactor: 0.95,
-                receivedAt: CLOCK_TIME,
-            })
-        await mockSseStream(page, streamBody)
+        const deliverReading = await mockHeldSseReading(page, {
+            meterId: PROPERTY_METER.id,
+            voltage: 220,
+            current: 5,
+            powerW: 950,
+            powerFactor: 0.95,
+        })
 
         await page.goto("/dashboard")
         await hideDevTools(page)
 
         await expect(page.getByTestId("property-selector")).toBeVisible()
+        deliverReading()
         // Card único "Potência agora" + custo estimado (corrige a divisão
         // anterior em 2 cards — handoff é 1 card com 2 linhas).
         // "Potência agora" vem do SSE (ao vivo); o gráfico vem do banco —

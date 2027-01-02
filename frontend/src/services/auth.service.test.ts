@@ -42,12 +42,12 @@ describe("authService.login", () => {
 
         await authService.login({
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
         })
 
         expect(api.post).toHaveBeenCalledWith("/auth/login", {
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             channel: "WEB",
         })
     })
@@ -62,7 +62,7 @@ describe("authService.login", () => {
 
         const result = await authService.login({
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
         })
 
         expect(api.get).toHaveBeenCalledWith("/auth/me")
@@ -92,7 +92,7 @@ describe("authService.login", () => {
 
         const result = await authService.login({
             email: "test@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
         })
 
         expect(result).toEqual({ mfaRequired: true, mfaToken: "mfa-token-123" })
@@ -227,10 +227,10 @@ describe("authService.mfaDisable", () => {
     it("envia senha + code para POST /auth/mfa/disable", async () => {
         vi.mocked(api.post).mockResolvedValueOnce({ data: { status: "success" } })
 
-        await authService.mfaDisable({ password: "Senha@123", code: "123456" })
+        await authService.mfaDisable({ password: "SenhaForte@12345", code: "123456" })
 
         expect(api.post).toHaveBeenCalledWith("/auth/mfa/disable", {
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             code: "123456",
         })
     })
@@ -325,7 +325,7 @@ describe("authService.getCurrentUser", () => {
 const validIndividualInput: IndividualRegisterInput = {
     userType: "INDIVIDUAL",
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     firstName: "João",
     lastName: "Silva",
     cpf: "529.982.247-25",

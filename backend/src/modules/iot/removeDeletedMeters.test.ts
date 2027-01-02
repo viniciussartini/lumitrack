@@ -22,6 +22,7 @@ const forgottenAlerts: string[] = []
 
 const app = createApp({
     prismaClient: prismaHttpTest,
+    meterConnections: manager,
     onRecordDeleted: () => {
         void removeDeletedMeters({
             manager,
@@ -64,7 +65,7 @@ afterAll(async () => {
 async function seedMonitoredMeter() {
     const created = await request(app).post("/api/users").send({
         email: "joao@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -74,7 +75,7 @@ async function seedMonitoredMeter() {
     const userId = created.body.data.id as string
     const login = await request(app)
         .post("/api/auth/login")
-        .send({ email: "joao@example.com", password: "Senha@123", channel: "MOBILE" })
+        .send({ email: "joao@example.com", password: "SenhaForte@12345", channel: "MOBILE" })
     const auth = { Authorization: `Bearer ${login.body.data.token as string}` }
 
     const distributor = await createTestDistributor(prismaHttpTest)
@@ -148,7 +149,7 @@ describe("medidor removido pela exclusão", () => {
             const deletion = request(app).delete(paths[target]).set(auth)
             // Excluir a conta exige a senha.
             const response = await (target === "conta"
-                ? deletion.send({ password: "Senha@123" })
+                ? deletion.send({ password: "SenhaForte@12345" })
                 : deletion)
 
             expect(response.status).toBe(204)

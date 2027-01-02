@@ -37,7 +37,7 @@ async function setupGroupAMeter(contractedDemandKw = 200): Promise<{
 }> {
     const user = await userService.createUser({
         email: "industria@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "COMPANY",
         acceptedTerms: true,
         companyName: "Metalúrgica Ltda",

@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
-import { MeterController } from "@/modules/meter/meter.controller.js"
+import { MeterController, type MeterConnections } from "@/modules/meter/meter.controller.js"
 import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { MeterService } from "@/modules/meter/meter.service.js"
 import { PropertyRepository } from "@/modules/property/property.repository.js"
@@ -15,6 +15,7 @@ export function meterRoutes(
     authenticate: RequestHandler,
     prismaClient: PrismaClient,
     onMeterCreated?: (userId: string) => void,
+    connections?: MeterConnections,
 ): Router {
     const router = Router()
 
@@ -28,7 +29,7 @@ export function meterRoutes(
         areaRepository,
         deviceRepository,
     )
-    const controller = new MeterController(meterService, onMeterCreated)
+    const controller = new MeterController(meterService, onMeterCreated, connections)
 
     router.post("/", authenticate, blockDemoWrite, (req, res, next) =>
         controller.create(req, res, next),

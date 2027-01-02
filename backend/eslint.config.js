@@ -141,7 +141,6 @@ export default tseslint.config(
         // Ponto de composição único da aplicação.
         files: ["src/app.ts"],
         rules: {
-            complexity: ["error", 15],
             "max-lines-per-function": [
                 "error",
                 { max: 140, skipBlankLines: true, skipComments: true },

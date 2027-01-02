@@ -33,7 +33,7 @@ const authenticate = createAuthenticateMiddleware(prismaTest)
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
