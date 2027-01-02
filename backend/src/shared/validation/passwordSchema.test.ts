@@ -34,6 +34,19 @@ describe("passwordSchema — força", () => {
         expect(messages(value)).toEqual([message])
     })
 
+    it.each(["Password123456!", "Qwerty123456789!", "Lumitrack@12345", "#Senha2027#2027"])(
+        "recusa %s, uma palavra comum com números e símbolos",
+        (value) => {
+            expect(messages(value)).toEqual([
+                "Senha previsível: não use só uma palavra comum com números e símbolos",
+            ])
+        },
+    )
+
+    it("aceita uma palavra comum acompanhada de outras", () => {
+        expect(messages("SenhaDaMinhaCasa#2027")).toEqual([])
+    })
+
     it.each(["1Qaz2wsx!qaz@wsx", "1qAZ2wsx!QAZ@WSX"])(
         "recusa %s, que consta em vazamentos, em qualquer caixa",
         (value) => {

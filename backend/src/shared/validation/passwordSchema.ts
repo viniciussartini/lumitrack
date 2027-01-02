@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { z } from "zod"
 import breachedPasswords from "@/shared/validation/breached-passwords.json" with { type: "json" }
 
@@ -5,10 +6,28 @@ import breachedPasswords from "@/shared/validation/breached-passwords.json" with
 // mesmo começo seriam a mesma senha.
 const BCRYPT_MAX_BYTES = 72
 
-// Em minúsculas, e só com as que passariam pelas outras regras: a comparação
-// ignora a caixa, porque trocar uma letra para maiúscula é a primeira variação
-// que um ataque tenta.
+// SHA-256 de cada senha em minúsculas: a lista tem nomes e números de pessoas,
+// que não precisam ficar legíveis no repositório. Ignorar a caixa cobre a
+// primeira variação que um ataque tenta, trocar uma letra para maiúscula.
 const BREACHED = new Set<string>(breachedPasswords)
+
+const isBreached = (password: string): boolean =>
+    BREACHED.has(createHash("sha256").update(password.toLowerCase()).digest("hex"))
+
+// Bases que a lista de vazamentos não cobre em todas as combinações de número e
+// símbolo, mais o nome do serviço.
+const COMMON_WORDS = new Set(
+    [
+        ["senha", "minhasenha", "senhasenha", "senhasegura", "mudar", "trocar", "acesso"],
+        ["password", "passw", "welcome", "letmein", "admin", "administrador", "root"],
+        ["qwerty", "qwertyuiop", "asdfgh", "asdfghjkl", "abc", "abcd", "abcdef", "abcdefgh"],
+        ["brasil", "bemvindo", "lumitrack", "lumitracksenha", "senhalumitrack"],
+    ].flat(),
+)
+
+// Só as letras: números e símbolos em volta de uma palavra não a tornam forte.
+const isCommonWord = (password: string): boolean =>
+    COMMON_WORDS.has(password.toLowerCase().replace(/[^a-z]/g, ""))
 
 // Regra de força compartilhada entre o cadastro e a redefinição de senha.
 export const passwordSchema = z
@@ -19,8 +38,11 @@ export const passwordSchema = z
     .regex(/[0-9]/, { message: "A senha deve conter ao menos um número" })
     .regex(/[^A-Za-z0-9]/, { message: "A senha deve conter ao menos um caractere especial" })
     .regex(/^\S*$/, { message: "A senha não pode conter espaços" })
-    .refine((password) => !BREACHED.has(password.toLowerCase()), {
+    .refine((password) => !isBreached(password), {
         message: "Esta senha aparece em vazamentos conhecidos. Escolha outra",
+    })
+    .refine((password) => !isCommonWord(password), {
+        message: "Senha previsível: não use só uma palavra comum com números e símbolos",
     })
     .refine((password) => Buffer.byteLength(password, "utf8") <= BCRYPT_MAX_BYTES, {
         message: "Senha longa demais: use até 72 caracteres (letras acentuadas contam em dobro)",

@@ -10,7 +10,7 @@ A senha exigia 8 caracteres com maiúscula, minúscula, número e símbolo, sem 
 
 ## Decisão
 
-No cadastro e na redefinição, a senha tem ao menos 15 caracteres, com maiúscula, minúscula, número e símbolo, sem espaços, e não pode constar na lista de senhas vazadas, comparada sem diferenciar maiúsculas. A lista é um arquivo do backend. O login não muda: a regra vale para a conta existente na próxima redefinição.
+No cadastro e na redefinição, a senha tem ao menos 15 caracteres, com maiúscula, minúscula, número e símbolo, sem espaços, e não pode constar na lista de senhas vazadas nem ser só uma palavra comum (ou o nome do serviço) cercada de números e símbolos, tudo comparado sem diferenciar maiúsculas. A lista é um arquivo do backend com o SHA-256 de cada entrada, porque a original traz nomes e números que parecem dados de pessoas. O login não muda: a regra vale para a conta existente na próxima redefinição.
 
 ## Alternativas consideradas
 
@@ -23,5 +23,6 @@ No cadastro e na redefinição, a senha tem ao menos 15 caracteres, com maiúscu
 - Positivas: senhas curtas e as variações mais comuns de padrões de teclado passam a ser recusadas, sem chamada externa.
 - Negativas: diverge do padrão em dois pontos. As regras de composição e a recusa de espaços dificultam o uso de frases como senha.
 - O bcrypt descarta o que passa de 72 bytes, então o limite continua. Os 64 caracteres que o padrão pede cabem sem acentos; um texto longo e muito acentuado é recusado. Mudar isso exige trocar o algoritmo de hash.
-- A lista tem cerca de 5,5 mil entradas, tiradas de `Pwdb_top-10000000` do SecLists (licença MIT, em `breached-passwords.LICENSE.txt`): só as que passariam pelas outras regras, sem as que têm formato de e-mail. Ela não se atualiza sozinha.
+- A lista tem cerca de 5,5 mil entradas, tiradas de `Pwdb_top-10000000` do SecLists (licença MIT, em `breached-passwords.LICENSE.txt`): só as que passariam pelas outras regras, sem as que têm formato de e-mail ou entidades HTML. Ela não se atualiza sozinha.
+- O hash da lista evita publicar os textos; não os protege de quem tem a lista de origem, que é pública. A senha da conta continua guardada com bcrypt.
 - As telas de cadastro e redefinição conferem tamanho, composição e espaços. A lista é conferida só no servidor, que devolve a mensagem.
