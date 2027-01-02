@@ -27,12 +27,10 @@ import {
     emptyNote,
     ensureSpace,
 } from "@/modules/report/generators/pdfLayout.js"
+import { SECTION_GAP, drawCards, heading, type Card } from "@/modules/report/generators/blocks.js"
 import { toSaoPauloLocal } from "@/shared/time/localTime.js"
 import { DAY_MS } from "@/shared/time/durations.js"
 
-const SECTION_GAP = 14
-const CARD_GAP = 8.5
-const CARD_PADDING = 8
 const SHARE_ROW_HEIGHT = 16.5
 const MONTHS = [
     "Janeiro",
@@ -49,12 +47,6 @@ const MONTHS = [
     "Dezembro",
 ]
 const shortMonth = (month: number) => MONTHS[month - 1]!.slice(0, 3).toLowerCase()
-
-interface Card {
-    label: string
-    value: string
-    note: string | null
-}
 
 // Sem leituras não há total nem média a mostrar: zero seria um valor inventado.
 const kwhValue = (data: ReportData, value: number): string =>
@@ -108,52 +100,6 @@ function monthlyCards(data: ReportData, monthly: ReportMonthlyExtras): Card[] {
             : null,
     }
     return [total, ...costCard(data, monthly.costBrl), average, ...goalCard(monthly.goal)]
-}
-
-function drawCards(doc: PDFKit.PDFDocument, list: Card[]): void {
-    const width = (contentWidth(doc) - CARD_GAP * (list.length - 1)) / list.length
-    const inner = width - CARD_PADDING * 2
-    const height = Math.max(
-        ...list.map((card) => {
-            doc.font(FONTS.regular).fontSize(9)
-            const note = card.note ? doc.heightOfString(card.note, { width: inner }) : 0
-            return CARD_PADDING * 2 + 31 + note
-        }),
-    )
-    const top = doc.y
-    list.forEach((card, i) => {
-        const x = MARGIN + i * (width + CARD_GAP)
-        doc.rect(x, top, width, height).lineWidth(0.75).stroke(REPORT_COLORS.cardBorder)
-        doc.font(FONTS.bold).fontSize(9.5).fillColor(REPORT_COLORS.accent)
-        doc.text(card.label, x + CARD_PADDING, top + CARD_PADDING, { width: inner })
-        doc.fontSize(14.5).fillColor(REPORT_COLORS.ink)
-        doc.text(card.value, x + CARD_PADDING, top + CARD_PADDING + 12, { width: inner })
-        if (card.note) {
-            doc.font(FONTS.regular).fontSize(9).fillColor(REPORT_COLORS.muted)
-            doc.text(card.note, x + CARD_PADDING, top + CARD_PADDING + 31, { width: inner })
-        }
-    })
-    doc.x = MARGIN
-    doc.y = top + height + SECTION_GAP
-}
-
-// Título e frase de uma seção. `bodyHeight` é o que precisa caber junto, para o título não
-// ficar sozinho no pé da página.
-function heading(
-    doc: PDFKit.PDFDocument,
-    title: string,
-    summary: string | null,
-    bodyHeight: number,
-): void {
-    ensureSpace(doc, 40 + bodyHeight)
-    const width = contentWidth(doc)
-    doc.font(FONTS.title).fontSize(16).fillColor(REPORT_COLORS.ink)
-    doc.text(title, MARGIN, doc.y, { width })
-    if (summary) {
-        doc.font(FONTS.regular).fontSize(10).fillColor(REPORT_COLORS.muted)
-        doc.text(summary, MARGIN, doc.y + 1, { width })
-    }
-    doc.y += 4
 }
 
 // Todos os dias do período, com ou sem leitura, na convenção de dia local nos getters UTC.

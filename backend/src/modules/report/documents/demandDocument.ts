@@ -16,6 +16,11 @@ const round = (value: number, digits: number): number => {
     return Math.round(value * factor) / factor
 }
 
+/** O documento de demanda leva também as linhas cruas, que o PDF desenha. */
+export interface DemandDocument extends ReportDocument {
+    demand: DemandRow[]
+}
+
 /**
  * Relatório de demanda do mês: por posto, a demanda medida contra a
  * contratada, o percentual usado e se houve ultrapassagem.
@@ -29,13 +34,15 @@ export function buildDemandDocument(
     base: ReportBase,
     modalityLabel: string,
     rows: DemandRow[],
-): ReportDocument {
+): DemandDocument {
     const exceeded = rows.filter(
         (row) => row.measuredKw !== null && row.measuredKw > row.contractedKw,
     )
 
     return {
         ...base,
+        coverDetails: [["Modalidade tarifária", modalityLabel]],
+        demand: rows,
         summary: [
             {
                 label: "Mês de referência",

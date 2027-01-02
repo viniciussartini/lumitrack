@@ -37,4 +37,8 @@ export const REPORT_COLORS = {
     bar: "#3f79b3",
     barSoft: "#8fb0d6",
     other: "#8a8a8d",
+    track: "#e7edf4",
+    warning: "#c2700a",
+    warningText: "#8a4b00",
+    warningFill: "#fdf5ea",
 } as const

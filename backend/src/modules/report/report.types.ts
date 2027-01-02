@@ -48,6 +48,8 @@ export interface ReportBase {
     target: { kind: "Propriedade" | "Área" | "Dispositivo"; name: string }
     property: { name: string; distributorName: string | null; tariffLabel: string }
     period: { from: Date; to: Date }
+    /** Dados a mais na capa, próprios do tipo de relatório. */
+    coverDetails?: [label: string, value: string][]
 }
 
 /**

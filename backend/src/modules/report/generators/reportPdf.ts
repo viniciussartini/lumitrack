@@ -4,6 +4,8 @@ import {
     type ReportData,
 } from "@/modules/report/report.types.js"
 import { openPdf } from "@/modules/report/generators/pdfLayout.js"
+import type { DemandDocument } from "@/modules/report/documents/demandDocument.js"
+import { generateDemandPdf } from "@/modules/report/generators/demandPdf.js"
 import { generateDocumentPdf } from "@/modules/report/generators/documentPdf.js"
 import { drawConsumptionBody } from "@/modules/report/generators/consumptionBody.js"
 import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/frame.js"
@@ -17,6 +19,7 @@ import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/
  * @returns O arquivo em bytes.
  */
 export function generateReportPdf(data: ReportContent): Promise<Buffer> {
+    if ("demand" in data) return generateDemandPdf(data as DemandDocument)
     if (isReportDocument(data)) return generateDocumentPdf(data)
     return generateConsumptionPdf(data)
 }

@@ -83,6 +83,7 @@ function coverFields(data: ReportBase): [label: string, value: string][] {
         ...target,
         ["Distribuidora", data.property.distributorName ?? "-"],
         ["Enquadramento tarifário", data.property.tariffLabel],
+        ...(data.coverDetails ?? []),
         ["Emitido em", emissionLabel(data)],
     ]
 }

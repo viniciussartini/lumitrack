@@ -96,3 +96,12 @@
 - **Arquivos principais:** `backend/src/modules/report/groupASummaries.ts`, `.agents/context/02-requisitos.md`.
 - **Decisões/ADRs:** a tolerância de demanda vem da mesma constante do cálculo da conta.
 - **Pendências:** ligar as frases ao PDF; a RN55 segue `[planejado]` até lá.
+
+## [2027-01-02] feat: relatório de demanda no modelo novo
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** o relatório de demanda passa a abrir com três cartões (postos acima da contratada, excesso e folga até o limite de tolerância), traz o aviso de ultrapassagem, uma barra de medida e contratada por posto, a tabela por posto e as notas de leitura. A capa mostra a modalidade tarifária. O CSV não mudou.
+- **Arquivos principais:** `backend/src/modules/report/generators/` (`demandPdf.ts`, `demandBar.ts`, `demandNotice.ts`, `blocks.ts`), `documents/demandDocument.ts`.
+- **Decisões/ADRs:** quando o excesso passa da tolerância, o terceiro cartão vira "Acima do limite de tolerância", para não mostrar folga negativa. Os cartões e o título de seção saíram do corpo de consumo para `blocks.ts`, usado pelos dois.
+- **Pendências:** a citação da REN ANEEL 1.000/2021, art. 301, na nota de rodapé veio do desenho e não foi conferida na norma.
