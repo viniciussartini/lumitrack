@@ -90,71 +90,21 @@ export default tseslint.config(
             "max-lines-per-function": "off",
         },
     },
-    // Débito pré-existente descoberto ao ligar a trava — não havia
-    // catalogação prévia de complexidade de componente React (só backend).
-    // O levantamento original catalogava 48 arquivos; 6 já passam nos dois
-    // limites hoje e saíram da lista — RealtimeSection.tsx, PropertyCard.tsx,
-    // ConfirmDialog.tsx, RealtimeContext.tsx, ThemeContext.tsx e
-    // AboutPage.tsx. Cada bloco abaixo é 1 arquivo com o teto medido
-    // individualmente — acima do valor real, abaixo do que equivaleria a
-    // desligar a regra.
+    // Componentes acima do teto global, em geral pelo JSX de orquestração. Cada
+    // teto é o valor medido do arquivo arredondado para a dezena acima, e o
+    // `npm run lint` reprova a exceção folgada ou de arquivo que não existe
+    // (scripts/verificar-excecoes-eslint.mjs). Fatiar só pelo número não compensa.
     {
-        // Complexidade 18, 101 linhas.
-        files: ["src/components/consumption/ConsumptionSection.tsx"],
+        files: [
+            "src/components/area/AreaForm.tsx",
+            "src/components/auth/BrandPanel.tsx",
+            "src/components/auth/MfaCodeForm.tsx",
+            "src/components/device/DeviceFormDialog.tsx",
+            "src/components/layout/Sidebar.tsx",
+            "src/components/property/PropertyFormDialog.tsx",
+            "src/pages/device/DeviceDetailsPage.tsx",
+        ],
         rules: {
-            complexity: ["error", 20],
-            "max-lines-per-function": [
-                "error",
-                { max: 110, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // Complexidade 16, 104 linhas.
-        files: ["src/components/meter/MeterForm.tsx"],
-        rules: {
-            complexity: ["error", 20],
-            "max-lines-per-function": [
-                "error",
-                { max: 110, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // Complexidade 16, 102 linhas.
-        files: ["src/pages/report/ReportsPage.tsx"],
-        rules: {
-            complexity: ["error", 20],
-            "max-lines-per-function": [
-                "error",
-                { max: 110, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/dashboard/ConsumptionHistorySection.tsx"],
-        rules: {
-            complexity: ["error", 25],
-            "max-lines-per-function": [
-                "error",
-                { max: 80, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/dashboard/DashboardKpiRow.tsx"],
-        rules: {
-            complexity: ["error", 30],
-            "max-lines-per-function": [
-                "error",
-                { max: 90, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/meter/MeterFormDialog.tsx"],
-        rules: {
-            complexity: ["error", 15],
             "max-lines-per-function": [
                 "error",
                 { max: 70, skipBlankLines: true, skipComments: true },
@@ -162,9 +112,93 @@ export default tseslint.config(
         },
     },
     {
-        files: ["src/components/meter/MeterSection.tsx"],
+        files: [
+            "src/components/distributor/DistributorCard.tsx",
+            "src/pages/alert/AlertsPage.tsx",
+        ],
         rules: {
-            complexity: ["error", 25],
+            "max-lines-per-function": [
+                "error",
+                { max: 80, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/components/device/DeviceForm.tsx",
+            "src/pages/landing/LandingPage.tsx",
+            "src/pages/report/ReportsPage.tsx",
+        ],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 90, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/contexts/AuthContext.tsx",
+        ],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 100, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/pages/profile/ProfilePage.tsx",
+        ],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 110, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/components/alert/AlertForm.tsx",
+            "src/components/layout/UserMenu.tsx",
+            "src/pages/auth/ForgotPasswordPage.tsx",
+            "src/pages/property/PropertyDetailsPage.tsx",
+        ],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 120, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/components/layout/NotificationDropdown.tsx",
+        ],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 140, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/pages/auth/ResetPasswordPage.tsx",
+        ],
+        rules: {
+            "max-lines-per-function": [
+                "error",
+                { max: 150, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/pages/auth/RegisterPage.tsx",
+        ],
+        rules: {
             "max-lines-per-function": [
                 "error",
                 { max: 180, skipBlankLines: true, skipComments: true },
@@ -172,9 +206,45 @@ export default tseslint.config(
         },
     },
     {
-        files: ["src/components/property/PropertyFormDialog.tsx"],
+        files: [
+            "src/components/alert/AlertRowMenu.tsx",
+        ],
         rules: {
-            complexity: ["error", 15],
+            "max-lines-per-function": [
+                "error",
+                { max: 190, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/lib/userDisplay.ts",
+            "src/pages/dashboard/DashboardPage.tsx",
+        ],
+        rules: {
+            complexity: ["error", 20],
+        },
+    },
+    {
+        files: [
+            "src/components/ui/Input.tsx",
+            "src/pages/distributor/DistributorsPage.tsx",
+        ],
+        rules: {
+            complexity: ["error", 20],
+            "max-lines-per-function": [
+                "error",
+                { max: 90, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
+    {
+        files: [
+            "src/components/consumption/ConsumptionSection.tsx",
+            "src/components/meter/MeterForm.tsx",
+        ],
+        rules: {
+            complexity: ["error", 20],
             "max-lines-per-function": [
                 "error",
                 { max: 110, skipBlankLines: true, skipComments: true },
@@ -182,55 +252,35 @@ export default tseslint.config(
         },
     },
     {
-        // Complexidade 17, 83 linhas.
-        files: ["src/components/ui/Input.tsx"],
+        files: [
+            "src/pages/settings/SecurityPage.tsx",
+        ],
         rules: {
             complexity: ["error", 20],
             "max-lines-per-function": [
                 "error",
-                { max: 90, skipBlankLines: true, skipComments: true },
+                { max: 160, skipBlankLines: true, skipComments: true },
             ],
         },
     },
     {
-        // Complexidade 19, 79 linhas.
-        files: ["src/pages/property/PropertiesPage.tsx"],
+        files: [
+            "src/components/meter/MeterSection.tsx",
+        ],
         rules: {
             complexity: ["error", 20],
             "max-lines-per-function": [
                 "error",
-                { max: 90, skipBlankLines: true, skipComments: true },
+                { max: 180, skipBlankLines: true, skipComments: true },
             ],
         },
     },
     {
-        // Extraído em CreatedAlertsSection/AlertHistorySection — a
-        // complexidade de todo o arquivo já caiu dentro do teto global (o
-        // maior dos três é 11), só `max-lines-per-function` segue acima por
-        // causa do JSX de orquestração (cabeçalho + KPIs + as duas seções +
-        // o dialog). Teto acima do valor medido; revisitar se crescer.
-        files: ["src/pages/alert/AlertsPage.tsx"],
+        files: [
+            "src/pages/auth/LoginPage.tsx",
+        ],
         rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 80, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/area/AreaDetailsPage.tsx"],
-        rules: {
-            complexity: ["error", 15],
-            "max-lines-per-function": [
-                "error",
-                { max: 140, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/auth/LoginPage.tsx"],
-        rules: {
-            complexity: ["error", 15],
+            complexity: ["error", 20],
             "max-lines-per-function": [
                 "error",
                 { max: 230, skipBlankLines: true, skipComments: true },
@@ -238,160 +288,11 @@ export default tseslint.config(
         },
     },
     {
-        // Componente principal (183 linhas) — extraído em subcomponentes
-        // (AccountTypeToggle/IndividualFields/CompanyFields/
-        // AcceptedTermsField); a complexidade já caiu dentro do teto global
-        // (9), só `max-lines-per-function` segue acima por causa do JSX de
-        // orquestração (form + os 3 campos comuns + o botão de submit) que
-        // não fazia sentido fatiar mais fino sem perder legibilidade. Teto
-        // acima do valor medido; revisitar se crescer.
-        files: ["src/pages/auth/RegisterPage.tsx"],
+        files: [
+            "src/components/dashboard/ConsumptionHistorySection.tsx",
+        ],
         rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 183, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/distributor/DistributorsPage.tsx"],
-        rules: {
-            complexity: ["error", 25],
-            "max-lines-per-function": [
-                "error",
-                { max: 100, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/property/PropertyDetailsPage.tsx"],
-        rules: {
-            complexity: ["error", 15],
-            "max-lines-per-function": [
-                "error",
-                { max: 150, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/settings/SecurityPage.tsx"],
-        rules: {
-            complexity: ["error", 15],
-            "max-lines-per-function": [
-                "error",
-                { max: 160, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    // Só complexidade acima do teto — linhas por função já dentro do limite.
-    {
-        // Complexidade 15.
-        files: ["src/lib/userDisplay.ts"],
-        rules: {
-            complexity: ["error", 20],
-        },
-    },
-    {
-        // Complexidade 16.
-        files: ["src/pages/dashboard/DashboardPage.tsx"],
-        rules: {
-            complexity: ["error", 20],
-        },
-    },
-    // Só linhas por função acima do teto — complexidade já dentro do limite.
-    {
-        // 80 linhas.
-        files: ["src/components/area/AreaForm.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 90, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 84 linhas.
-        files: ["src/components/device/DeviceForm.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 90, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 78 linhas.
-        files: ["src/components/distributor/DistributorCard.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 90, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 115 linhas.
-        files: ["src/components/alert/AlertForm.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 120, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 110 linhas.
-        files: ["src/components/area/AreaMenu.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 120, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 110 linhas.
-        files: ["src/components/property/PropertyMenu.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 120, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 114 linhas.
-        files: ["src/pages/auth/ForgotPasswordPage.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 120, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 106 linhas.
-        files: ["src/pages/profile/ProfilePage.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 120, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/alert/AlertRowMenu.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 210, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 66 linhas.
-        files: ["src/components/auth/BrandPanel.tsx"],
-        rules: {
+            complexity: ["error", 30],
             "max-lines-per-function": [
                 "error",
                 { max: 80, skipBlankLines: true, skipComments: true },
@@ -399,117 +300,14 @@ export default tseslint.config(
         },
     },
     {
-        // 69 linhas.
-        files: ["src/components/auth/MfaCodeForm.tsx"],
+        files: [
+            "src/components/dashboard/DashboardKpiRow.tsx",
+        ],
         rules: {
+            complexity: ["error", 30],
             "max-lines-per-function": [
                 "error",
-                { max: 80, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 73 linhas.
-        files: ["src/components/consumption/ConsumptionChart.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 80, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 61 linhas.
-        files: ["src/components/dashboard/PropertyComparisonSection.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 70, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 63 linhas.
-        files: ["src/components/device/DeviceFormDialog.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 70, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 64 linhas.
-        files: ["src/components/layout/Sidebar.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 70, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/device/DeviceMenu.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 130, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/layout/NotificationDropdown.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 140, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/components/layout/UserMenu.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 150, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 100 linhas.
-        files: ["src/contexts/AuthContext.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 110, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        // 104 linhas.
-        files: ["src/pages/device/DeviceDetailsPage.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 110, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/auth/ResetPasswordPage.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 160, skipBlankLines: true, skipComments: true },
-            ],
-        },
-    },
-    {
-        files: ["src/pages/landing/LandingPage.tsx"],
-        rules: {
-            "max-lines-per-function": [
-                "error",
-                { max: 100, skipBlankLines: true, skipComments: true },
+                { max: 90, skipBlankLines: true, skipComments: true },
             ],
         },
     },

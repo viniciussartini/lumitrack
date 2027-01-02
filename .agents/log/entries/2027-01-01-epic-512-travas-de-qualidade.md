@@ -28,3 +28,13 @@
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
 - **Notas:** sem mudança visual, conferida no CSS compilado. `/design-sync` fora, como previsto.
+
+## [2027-01-01] refactor: exceção de complexidade ou de linhas não sobrevive ao motivo dela
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** refactor
+- **O quê:** um script na raiz, parte do `npm run lint` dos quatro pacotes, reprova exceção folgada ou de arquivo inexistente. O catálogo foi refeito com os tetos medidos e agrupado no frontend.
+- **Arquivos principais:** `scripts/verificar-excecoes-eslint.mjs`, `backend/eslint.config.js`, `frontend/eslint.config.js`, `package.json` dos quatro pacotes, `.agents/context/06-code-quality-standards.md`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.
+- **Notas:** arredondar para a dezena afrouxa em até 9 alguns tetos de complexidade que estavam justos (`app.ts`, `LoginPage.tsx`, `SecurityPage.tsx`). Nenhum componente foi refatorado.

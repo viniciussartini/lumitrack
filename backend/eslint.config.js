@@ -115,11 +115,11 @@ export default tseslint.config(
             "no-restricted-properties": "off",
         },
     },
+    // Exceções aos limites. Cada teto é o valor medido do arquivo arredondado
+    // para a dezena acima, e o `npm run lint` reprova a exceção folgada ou de
+    // arquivo que não existe (scripts/verificar-excecoes-eslint.mjs).
     {
-        // `createConnection` — mesmo depois do schema Zod por protocolo o
-        // switch por protocolo ainda passa do teto global. Teto acima do
-        // valor medido (complexidade 19, 99 linhas), abaixo do que
-        // equivaleria a desligar a regra.
+        // `createConnection`: o switch por protocolo passa dos dois tetos.
         files: ["src/modules/iot/iot-worker/IoTConnectionManager.ts"],
         rules: {
             complexity: ["error", 20],
@@ -130,25 +130,18 @@ export default tseslint.config(
         },
     },
     {
-        // Código de autenticação — teto (não extração) por cautela: mudar a
-        // estrutura deste arquivo exige o cuidado dedicado de uma mudança
-        // própria, não um efeito colateral de configuração. Teto acima do
-        // valor medido (complexidade 17, 66 linhas).
+        // Código de autenticação: teto em vez de extração, porque mudar a
+        // estrutura daqui pede o cuidado de uma mudança própria.
         files: ["src/shared/middlewares/authenticate.ts"],
         rules: {
             complexity: ["error", 20],
-            "max-lines-per-function": [
-                "error",
-                { max: 70, skipBlankLines: true, skipComments: true },
-            ],
         },
     },
     {
-        // Ponto de composição único do app — teto acima do valor medido
-        // (complexidade 14, 129 linhas).
+        // Ponto de composição único da aplicação.
         files: ["src/app.ts"],
         rules: {
-            complexity: ["error", 15],
+            complexity: ["error", 20],
             "max-lines-per-function": [
                 "error",
                 { max: 140, skipBlankLines: true, skipComments: true },
@@ -156,8 +149,6 @@ export default tseslint.config(
         },
     },
     {
-        // Teto acima do valor medido (61 linhas, 1 acima do teto global);
-        // complexidade já está dentro do limite.
         files: ["prisma/seed-demo/topology.ts"],
         rules: {
             "max-lines-per-function": [
@@ -167,11 +158,9 @@ export default tseslint.config(
         },
     },
     {
-        // `main` — teto acima do valor medido (complexidade 14); linhas por
-        // função já estão dentro do limite global.
         files: ["scripts/backfill-address-encryption.ts"],
         rules: {
-            complexity: ["error", 15],
+            complexity: ["error", 20],
         },
     },
     {
