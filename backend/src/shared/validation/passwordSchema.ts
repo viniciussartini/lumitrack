@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { scryptSync } from "node:crypto"
 import { z } from "zod"
 import breachedPasswords from "@/shared/validation/breached-passwords.json" with { type: "json" }
 
@@ -6,13 +6,18 @@ import breachedPasswords from "@/shared/validation/breached-passwords.json" with
 // mesmo começo seriam a mesma senha.
 const BCRYPT_MAX_BYTES = 72
 
-// SHA-256 de cada senha em minúsculas: a lista tem nomes e números de pessoas,
-// que não precisam ficar legíveis no repositório. Ignorar a caixa cobre a
-// primeira variação que um ataque tenta, trocar uma letra para maiúscula.
+// scrypt de cada senha em minúsculas: a lista tem nomes e números de pessoas,
+// que não precisam ficar legíveis no repositório. O sal é fixo para a comparação
+// por conjunto funcionar, e o custo, baixo o bastante para um cálculo por
+// cadastro. Ignorar a caixa cobre a primeira variação que um ataque tenta,
+// trocar uma letra para maiúscula.
 const BREACHED = new Set<string>(breachedPasswords)
 
+const LIST_SALT = "lumitrack:breached-passwords"
+const LIST_COST = { N: 4096, r: 8, p: 1 }
+
 const isBreached = (password: string): boolean =>
-    BREACHED.has(createHash("sha256").update(password.toLowerCase()).digest("hex"))
+    BREACHED.has(scryptSync(password.toLowerCase(), LIST_SALT, 32, LIST_COST).toString("hex"))
 
 // Bases que a lista de vazamentos não cobre em todas as combinações de número e
 // símbolo, mais o nome do serviço.
