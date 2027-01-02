@@ -24,7 +24,7 @@ const app = createApp({ prismaClient: prismaHttpTest })
 
 const user = {
     email: "producao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "Producao",

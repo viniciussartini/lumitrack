@@ -12,20 +12,22 @@ interface Requirement {
 
 /**
  * Os critérios espelham o backend (shared/validation/passwordSchema.ts):
- *   - mín 8 caracteres
+ *   - mín 15 caracteres
  *   - 1 maiúscula
  *   - 1 minúscula
  *   - 1 número
  *   - 1 caractere especial
+ *   - sem espaços
  *
  * Mantenha sincronizado se o backend mudar.
  */
 const REQUIREMENTS: readonly Requirement[] = [
-    { label: "Pelo menos 8 caracteres", test: (p) => p.length >= 8 },
+    { label: "Pelo menos 15 caracteres", test: (p) => p.length >= 15 },
     { label: "Uma letra maiúscula", test: (p) => /[A-Z]/.test(p) },
     { label: "Uma letra minúscula", test: (p) => /[a-z]/.test(p) },
     { label: "Um número", test: (p) => /[0-9]/.test(p) },
     { label: "Um caractere especial", test: (p) => /[^A-Za-z0-9]/.test(p) },
+    { label: "Sem espaços", test: (p) => p.length > 0 && !/\s/.test(p) },
 ] as const
 
 /**

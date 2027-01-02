@@ -14,15 +14,15 @@ function randomSeedPassword(): string {
     // randomInt (não randomBytes % length) — sem o viés de módulo que
     // sub-representa os últimos caracteres de cada charset.
     const pick = (charset: string) => charset[randomInt(charset.length)]!
-    const filler = Array.from({ length: 8 }, () => pick(upper + lower + digits + special)).join("")
-    // Satisfaz passwordSchema (mín. 8, maiúscula, minúscula, número, especial).
+    const filler = Array.from({ length: 12 }, () => pick(upper + lower + digits + special)).join("")
+    // Satisfaz passwordSchema (mín. 15, maiúscula, minúscula, número, especial, sem espaços).
     return `${pick(upper)}${pick(lower)}${pick(digits)}${pick(special)}${filler}`
 }
 
 // `||`, não `??`: um .env com a linha `DEMO_SEED_PASSWORD=` (sem valor,
 // caso comum do .env.example copiado sem edição) define a variável como
 // string vazia, não undefined — `??` deixaria essa string vazia passar
-// direto pro passwordSchema e falhar a validação de 8 caracteres.
+// direto pro passwordSchema e falhar a validação de tamanho.
 export const DEMO_PASSWORD = process.env["DEMO_SEED_PASSWORD"] || randomSeedPassword()
 
 /**

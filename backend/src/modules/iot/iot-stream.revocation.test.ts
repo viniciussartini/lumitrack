@@ -48,7 +48,7 @@ beforeEach(cleanHttpDatabase)
 
 const user = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -233,7 +233,7 @@ describe("stream e sessão encerrada", () => {
 
         await request(app)
             .post("/api/auth/reset-password")
-            .send({ token: resetToken, newPassword: "Outra@12345" })
+            .send({ token: resetToken, newPassword: "OutraForte@12345" })
             .expect(200)
 
         expect(await stream.closedWithin(PROMPT_MS)).toBe(true)

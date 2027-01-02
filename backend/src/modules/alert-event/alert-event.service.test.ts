@@ -25,7 +25,7 @@ const userService = new UserService(userRepository)
 async function setupAlertWithEvents(eventCount = 0) {
     const user = await userService.createUser({
         email: "joao@example.com",
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -115,7 +115,7 @@ describe("AlertEventService.list", () => {
     it("lança NotFoundError para alertId inexistente", async () => {
         const user = await userService.createUser({
             email: "joao@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "João",
@@ -132,7 +132,7 @@ describe("AlertEventService.list", () => {
         const { alert } = await setupAlertWithEvents(1)
         const userB = await userService.createUser({
             email: "maria@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Maria",

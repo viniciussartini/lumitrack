@@ -52,7 +52,7 @@ async function loginAsSession(input: unknown) {
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -87,7 +87,7 @@ describe("AuthService", () => {
             // Act
             const result = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -105,7 +105,7 @@ describe("AuthService", () => {
 
             const result = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -136,7 +136,7 @@ describe("AuthService", () => {
             const beforeLogin = Date.now()
             const result = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "MOBILE",
             })
 
@@ -155,7 +155,7 @@ describe("AuthService", () => {
             await expect(
                 authService.login({
                     email: "naoexiste@example.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     channel: "WEB",
                 }),
             ).rejects.toThrow(UnauthorizedError)
@@ -190,7 +190,7 @@ describe("AuthService", () => {
             try {
                 await authService.login({
                     email: "naoexiste@example.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     channel: "WEB",
                 })
             } catch (e) {
@@ -310,7 +310,7 @@ describe("AuthService", () => {
 
             const { token } = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -338,7 +338,7 @@ describe("AuthService", () => {
 
             const { token } = await loginAsSession({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
 
@@ -459,7 +459,7 @@ describe("AuthService", () => {
 
             await authService.resetPassword({
                 token: resetToken,
-                newPassword: "NovaSenha@456",
+                newPassword: "NovaSenhaForte@456",
             })
 
             // O registro de reset deve estar marcado como usado — buscado
@@ -472,7 +472,7 @@ describe("AuthService", () => {
             // E o usuário deve conseguir fazer login com a nova senha
             const loginResult = await loginAsSession({
                 email: "joao@example.com",
-                password: "NovaSenha@456",
+                password: "NovaSenhaForte@456",
                 channel: "WEB",
             })
             expect(loginResult.token).toBeDefined()
@@ -482,7 +482,7 @@ describe("AuthService", () => {
             await expect(
                 authService.resetPassword({
                     token: "token-que-nao-existe",
-                    newPassword: "NovaSenha@456",
+                    newPassword: "NovaSenhaForte@456",
                 }),
             ).rejects.toThrow(BadRequestError)
         })
@@ -493,14 +493,14 @@ describe("AuthService", () => {
             // Primeiro uso — ok
             await authService.resetPassword({
                 token: resetToken,
-                newPassword: "NovaSenha@456",
+                newPassword: "NovaSenhaForte@456",
             })
 
             // Segundo uso — deve falhar
             await expect(
                 authService.resetPassword({
                     token: resetToken,
-                    newPassword: "OutraSenha@789",
+                    newPassword: "OutraSenhaForte@789",
                 }),
             ).rejects.toThrow(BadRequestError)
         })
@@ -530,7 +530,7 @@ describe("AuthService", () => {
             await expect(
                 authService.resetPassword({
                     token: expiredToken,
-                    newPassword: "NovaSenha@456",
+                    newPassword: "NovaSenhaForte@456",
                 }),
             ).rejects.toThrow(BadRequestError)
         })

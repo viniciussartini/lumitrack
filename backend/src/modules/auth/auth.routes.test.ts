@@ -28,7 +28,7 @@ const app = createApp({
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",
@@ -169,7 +169,7 @@ describe("POST /api/auth/login", () => {
     it("deve retornar 401 para e-mail inexistente", async () => {
         const response = await request(app).post("/api/auth/login").send({
             email: "naoexiste@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             channel: "WEB",
         })
 
@@ -575,14 +575,14 @@ describe("POST /api/auth/reset-password", () => {
 
         const resetResponse = await request(app).post("/api/auth/reset-password").send({
             token: resetToken,
-            newPassword: "NovaSenha@456",
+            newPassword: "NovaSenhaForte@456",
         })
 
         expect(resetResponse.status).toBe(200)
 
         const loginResponse = await request(app).post("/api/auth/login").send({
             email: validUser.email,
-            password: "NovaSenha@456",
+            password: "NovaSenhaForte@456",
             channel: "MOBILE",
         })
 
@@ -593,7 +593,7 @@ describe("POST /api/auth/reset-password", () => {
     it("deve retornar 400 para token inexistente", async () => {
         const response = await request(app).post("/api/auth/reset-password").send({
             token: "token-que-nao-existe",
-            newPassword: "NovaSenha@456",
+            newPassword: "NovaSenhaForte@456",
         })
 
         expect(response.status).toBe(400)
@@ -604,12 +604,12 @@ describe("POST /api/auth/reset-password", () => {
 
         await request(app).post("/api/auth/reset-password").send({
             token: resetToken,
-            newPassword: "NovaSenha@456",
+            newPassword: "NovaSenhaForte@456",
         })
 
         const response = await request(app).post("/api/auth/reset-password").send({
             token: resetToken,
-            newPassword: "OutraSenha@789",
+            newPassword: "OutraSenhaForte@789",
         })
 
         expect(response.status).toBe(400)
@@ -652,7 +652,7 @@ describe("POST /api/auth/reset-password", () => {
             const resetToken = await requestResetToken(validUser.email)
             await request(app).post("/api/auth/reset-password").send({
                 token: resetToken,
-                newPassword: "NovaSenha@456",
+                newPassword: "NovaSenhaForte@456",
             })
 
             const response = await request(app)
@@ -676,7 +676,7 @@ describe("POST /api/auth/reset-password", () => {
             const resetToken = await requestResetToken(validUser.email)
             await request(app).post("/api/auth/reset-password").send({
                 token: resetToken,
-                newPassword: "NovaSenha@456",
+                newPassword: "NovaSenhaForte@456",
             })
 
             // Sessão antiga (cookie ainda no agent) não funciona mais.
@@ -1228,7 +1228,7 @@ describe("corpo de formulário", () => {
         const app = createApp({ prismaClient: prismaHttpTest })
         const user = {
             email: "form@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Form",

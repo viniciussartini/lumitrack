@@ -285,7 +285,7 @@ describe("ProfilePage — troca de e-mail", () => {
         const emailInput = screen.getByLabelText("E-mail")
         await user.clear(emailInput)
         await user.type(emailInput, "novo@example.com")
-        await user.type(await screen.findByLabelText(/senha atual/i), "Senha@123")
+        await user.type(await screen.findByLabelText(/senha atual/i), "SenhaForte@12345")
         await user.click(screen.getByRole("button", { name: /salvar alterações/i }))
 
         await waitFor(() => {
@@ -293,7 +293,7 @@ describe("ProfilePage — troca de e-mail", () => {
                 firstName: "João",
                 lastName: "Silva",
                 email: "novo@example.com",
-                currentPassword: "Senha@123",
+                currentPassword: "SenhaForte@12345",
             })
         })
 
@@ -395,10 +395,12 @@ describe("ProfilePage — Privacidade & dados", () => {
         const { user, dialog } = await openDeleteDialog()
 
         expect(dialog.queryByLabelText("Código de autenticação")).not.toBeInTheDocument()
-        await user.type(dialog.getByLabelText("Senha atual"), "Senha@123{Enter}")
+        await user.type(dialog.getByLabelText("Senha atual"), "SenhaForte@12345{Enter}")
 
         await waitFor(() => {
-            expect(userService.remove).toHaveBeenCalledWith("user-123", { password: "Senha@123" })
+            expect(userService.remove).toHaveBeenCalledWith("user-123", {
+                password: "SenhaForte@12345",
+            })
         })
         await waitFor(() => {
             expect(authService.logout).toHaveBeenCalled()
@@ -414,7 +416,7 @@ describe("ProfilePage — Privacidade & dados", () => {
             mfaEnabled: true,
         })
 
-        await user.type(dialog.getByLabelText("Senha atual"), "Senha@123")
+        await user.type(dialog.getByLabelText("Senha atual"), "SenhaForte@12345")
         await confirm()
         expect(await dialog.findByText("Informe o código de autenticação")).toBeInTheDocument()
         expect(userService.remove).not.toHaveBeenCalled()
@@ -424,7 +426,7 @@ describe("ProfilePage — Privacidade & dados", () => {
 
         await waitFor(() => {
             expect(userService.remove).toHaveBeenCalledWith("user-123", {
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 code: "123456",
             })
         })

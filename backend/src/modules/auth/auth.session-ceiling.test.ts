@@ -14,7 +14,7 @@ const LOGIN_AT = new Date("2027-03-01T12:00:00.000Z")
 const CEILING = new Date(LOGIN_AT.getTime() + 30 * DAY_MS)
 
 const authService = new AuthService(new AuthRepository(prismaTest), vi.fn())
-const credentials = { email: "joao@example.com", password: "Senha@123" }
+const credentials = { email: "joao@example.com", password: "SenhaForte@12345" }
 
 function onDay(day: number): void {
     vi.setSystemTime(new Date(LOGIN_AT.getTime() + day * DAY_MS))

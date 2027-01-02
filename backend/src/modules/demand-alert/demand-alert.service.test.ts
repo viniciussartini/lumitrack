@@ -28,7 +28,7 @@ async function setupUserAndMeter(
 ) {
     const user = await userService.createUser({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "João",
@@ -124,7 +124,7 @@ describe("DemandAlertService", () => {
         it("lança ValidationError para medidor de propriedade Grupo B", async () => {
             const user = await userService.createUser({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "João",

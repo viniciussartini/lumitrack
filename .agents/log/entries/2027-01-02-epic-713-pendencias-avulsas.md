@@ -29,3 +29,13 @@
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** sugerida: uma falha ao buscar a configuração de conexão, depois da resposta, não é capturada e derruba o processo.
 - **Notas:** as montagens de medidor e do stream viraram `mountIotRoutes`, e a exceção de complexidade de `app.ts` no ESLint deixou de ser necessária. `removeDeletedMeters.test.ts` passou a entregar o gerenciador real.
+
+## [2027-01-02] feature: senha de 15 caracteres e recusa de senhas vazadas
+
+- **Branch:** `epic/713-pendencias-avulsas`
+- **Tipo:** feature
+- **O quê:** no cadastro e na redefinição, a senha passa a exigir 15 caracteres, com maiúscula, minúscula, número e símbolo, sem espaços, e é recusada se constar na lista de senhas vazadas, sem diferenciar maiúsculas. O login não muda.
+- **Arquivos principais:** `backend/src/shared/validation/passwordSchema.ts`, `backend/src/shared/validation/breached-passwords.json`, `frontend/src/schemas/password.schema.ts`, `frontend/src/components/ui/PasswordRequirements.tsx`, `backend/prisma/seed-demo/constants.ts`.
+- **Decisões/ADRs:** ADR-0041.
+- **Pendências:** nenhuma.
+- **Notas:** as senhas usadas nos testes foram trocadas por versões que passam na regra.

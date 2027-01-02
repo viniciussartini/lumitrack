@@ -28,7 +28,7 @@ const authService = new AuthService(authRepository, mockSendResetEmail)
 
 const validUser = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -132,7 +132,7 @@ describe("EmailChangeService", () => {
             // Sessão real a revogar — mesmo padrão de resetPassword.
             const session = await authService.login({
                 email: "joao@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 channel: "WEB",
             })
             if (session.mfaRequired) throw new Error("esperava mfaRequired:false")
@@ -215,7 +215,7 @@ describe("EmailChangeService", () => {
             const userService = new UserService(userRepository)
             await userService.createUser({
                 email: "novo@example.com",
-                password: "Senha@123",
+                password: "SenhaForte@12345",
                 userType: "INDIVIDUAL",
                 acceptedTerms: true,
                 firstName: "Outra",

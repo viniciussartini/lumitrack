@@ -26,7 +26,7 @@ const userService = new UserService(userRepository)
 
 const validIndividualInput = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL" as const,
     acceptedTerms: true,
     firstName: "João",
@@ -36,7 +36,7 @@ const validIndividualInput = {
 
 const validCompanyInput = {
     email: "contato@empresa.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "COMPANY" as const,
     acceptedTerms: true,
     companyName: "Empresa Ltda",
@@ -108,7 +108,7 @@ describe("UserService", () => {
             // Hash bcrypt sempre começa com $2b$ ou $2a$
             expect(userInDb?.password).toMatch(/^\$2[ab]\$/)
             // E jamais é a senha original
-            expect(userInDb?.password).not.toBe("Senha@123")
+            expect(userInDb?.password).not.toBe("SenhaForte@12345")
         })
 
         // O controle de cifra (A04/Art. 46) já existe em user.repository.ts
@@ -217,7 +217,7 @@ describe("UserService", () => {
             await expect(
                 userService.createUser({
                     email: "sem-cpf@example.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     userType: "INDIVIDUAL" as const,
                     acceptedTerms: true,
                     firstName: "João",
@@ -231,7 +231,7 @@ describe("UserService", () => {
             await expect(
                 userService.createUser({
                     email: "sem-cnpj@empresa.com",
-                    password: "Senha@123",
+                    password: "SenhaForte@12345",
                     userType: "COMPANY" as const,
                     acceptedTerms: true,
                     companyName: "Empresa Ltda",

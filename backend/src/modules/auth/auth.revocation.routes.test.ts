@@ -20,7 +20,7 @@ const app = createApp({
     sendEmailChangedNotice: vi.fn().mockResolvedValue(undefined),
 })
 
-const password = "Senha@123"
+const password = "SenhaForte@12345"
 const regularEmail = "joao@example.com"
 
 interface WebSession {

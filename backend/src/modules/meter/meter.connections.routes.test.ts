@@ -9,7 +9,7 @@ import { waitFor } from "@/shared/test/waitFor.js"
 
 const user = {
     email: "joao@example.com",
-    password: "Senha@123",
+    password: "SenhaForte@12345",
     userType: "INDIVIDUAL",
     acceptedTerms: true,
     firstName: "João",

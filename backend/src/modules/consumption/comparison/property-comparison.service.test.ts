@@ -160,7 +160,7 @@ describe("PropertyComparisonService.compareAclToAcr — comparação ACR × ACL"
     ) {
         const user = await userService.createUser({
             email: "comparacao@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "COMPANY",
             acceptedTerms: true,
             companyName: "Comparação Livre Ltda",
@@ -400,7 +400,7 @@ describe("PropertyComparisonService.compareAclToAcr — comparação ACR × ACL"
         const { propertyAcl } = await setupComparisonFixture()
         const otherUser = await userService.createUser({
             email: "outra@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Outra",
@@ -496,7 +496,7 @@ describe("PropertyComparisonService.compareBrancaToConvencional — comparação
     async function setupBrancaComparisonFixture() {
         const user = await userService.createUser({
             email: "comparacao.branca@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "João",
@@ -676,7 +676,7 @@ describe("PropertyComparisonService.compareBrancaToConvencional — comparação
         const { property } = await setupBrancaComparisonFixture()
         const otherUser = await userService.createUser({
             email: "outra.branca@example.com",
-            password: "Senha@123",
+            password: "SenhaForte@12345",
             userType: "INDIVIDUAL",
             acceptedTerms: true,
             firstName: "Outra",

@@ -42,7 +42,7 @@ const service = new GoalProgressService(
 async function createUser(email: string, cpf: string): Promise<string> {
     const user = await userService.createUser({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "INDIVIDUAL",
         acceptedTerms: true,
         firstName: "Teste",

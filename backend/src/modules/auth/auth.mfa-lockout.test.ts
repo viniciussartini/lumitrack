@@ -14,7 +14,7 @@ const START = new Date("2027-03-01T12:00:00.000Z")
 
 const repository = new AuthRepository(prismaTest)
 const authService = new AuthService(repository, vi.fn())
-const credentials = { email: "joao@example.com", password: "Senha@123", channel: "WEB" }
+const credentials = { email: "joao@example.com", password: "SenhaForte@12345", channel: "WEB" }
 
 let userId: string
 let secret: string

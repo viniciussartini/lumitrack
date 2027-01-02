@@ -13,3 +13,20 @@ describe("passwordSchema — limite do bcrypt", () => {
         expect(passwordSchema.safeParse(value).success).toBe(accepted)
     })
 })
+
+describe("passwordSchema — força", () => {
+    const messages = (value: string) =>
+        passwordSchema.safeParse(value).error?.issues.map((issue) => issue.message) ?? []
+
+    it("aceita 15 caracteres com maiúscula, minúscula, número e símbolo", () => {
+        expect(messages("Abcdefghij123!?")).toEqual([])
+    })
+
+    it.each([
+        ["14 caracteres", "Abcdefghij123!", "A senha deve ter ao menos 15 caracteres"],
+        ["sem símbolo", "Abcdefghij12345", "A senha deve conter ao menos um caractere especial"],
+        ["com espaço", "Abcdefg ij123!?", "A senha não pode conter espaços"],
+    ])("recusa senha %s", (_label, value, message) => {
+        expect(messages(value)).toEqual([message])
+    })
+})

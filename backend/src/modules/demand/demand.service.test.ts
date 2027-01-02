@@ -37,7 +37,7 @@ const service = new DemandOverviewService(
 const createUser = (email = "metalurgica@example.com", cnpj = "11.222.333/0001-81") =>
     userService.createUser({
         email,
-        password: "Senha@123",
+        password: "SenhaForte@12345",
         userType: "COMPANY",
         acceptedTerms: true,
         companyName: "Metalúrgica Joinville Ltda",
