@@ -1,4 +1,4 @@
-import { createApp } from "@/app.js"
+import { createApp, type AppDependencies } from "@/app.js"
 import { env } from "@/config/env.js"
 import { logger } from "@/shared/logger/logger.js"
 import { prisma, getPoolStats } from "@/shared/database/prisma.js"
@@ -200,7 +200,9 @@ reportScheduleScheduler.start()
  * processor e userEventHub atravessam a fronteira server→app: a rota SSE
  * (/api/iot/stream) só é montada quando ambos estão presentes.
  */
-const app = createApp({
+// Sem uma destas a aplicação sobe sem erro, mas sem tempo real ou sem conectar
+// medidor novo: a remoção precisa quebrar a compilação.
+const dependencies = {
     processor,
     userEventHub,
     alertEvaluator,
@@ -222,7 +224,10 @@ const app = createApp({
             },
         )
     },
-})
+} satisfies AppDependencies &
+    Required<Pick<AppDependencies, "processor" | "userEventHub" | "meterConnections">>
+
+const app = createApp(dependencies)
 
 // Os logs de subida usam o endereço que o servidor abriu e um rótulo fixo por ambiente, sem
 // repassar ao log nenhum valor lido das variáveis de ambiente.
