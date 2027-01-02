@@ -2805,6 +2805,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 
 - **Priority:** P2 · **Size:** XL
 - **Branch:** `epic/N-simulador-modbus`, a partir de `staging`.
+- **Executa:** depois da promoção do épico C à `main`.
 
 ### 8. Leitura Modbus com tipo, escala e todas as grandezas
 
@@ -2820,6 +2821,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   5. As grandezas opcionais ausentes aparecem como "-" (RN34).
   6. O formulário permite configurar todas as grandezas, e a edição de um medidor antigo mostra 16 bits e escala 1.
   7. O formulário ganha endereço de unidade, intervalo de leitura e, no RTU, velocidade da linha. O backend já aceita os três campos, que a tela atual não mostra.
+  8. O servidor recusa endereço de unidade fora de 1 a 247, velocidade diferente de 9600, 19200, 38400 ou 115200 e intervalo de leitura fora de 1 a 4 segundos. Sem intervalo informado, a leitura é a cada 2 segundos.
 - **Depende de:** item 1. **Design:** pronto.
 - **Risco/observações:** a ordem das palavras de 32 bits segue a ADR (parte alta primeiro) e ainda não foi conferida com o CCK 7200D. A #315 continua aberta para o PROFINET.
 
@@ -2830,14 +2832,14 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 - **Priority:** P2 · **Size:** L
 - **Áreas:** `iot-simulator/server` (módulo Modbus novo, `simulation/types.ts`, `api/schemas.ts`), `iot-simulator/ui`, CI.
 - **Critérios de aceite:**
-  1. Teste de integração no CI: o adaptador do backend lê as 25 grandezas do servidor do simulador, e os valores batem com a última amostra.
+  1. Teste de integração no CI: o adaptador do backend lê as 25 grandezas do servidor do simulador, e os valores batem com a última amostra. O teste fica no backend, sobe o simulador como processo e fala com ele por TCP, sem importar o código dele.
   2. Unidade inexistente ou medidor fora do ar devolve falha, e nenhum valor é inventado.
   3. O sistema recusa unidade repetida ou fora de 1 a 247 e mostra qual medidor já a usa.
   4. Rede com medidores não muda de protocolo.
   5. O painel mostra o endereço de conexão da rede e a unidade de cada medidor.
   6. A porta 1502 não é publicada no `docker-compose.yml`.
 - **Depende de:** itens 6 e 8. **Design:** pronto.
-- **Risco/observações:** o formato do arquivo da ADR-0034 passa para uma versão nova, com conversão da anterior.
+- **Risco/observações:** o arquivo de estado do simulador (ADR-0034) está na versão 2 e passa para a 3, com conversão das duas anteriores.
 
 ### 10. Porta serial compartilhada no backend
 
@@ -2861,7 +2863,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 - **Priority:** P2 · **Size:** M
 - **Áreas:** `iot-simulator/server`, `iot-simulator/ui`, `backend/Dockerfile`, `docker-compose.yml`, CI.
 - **Critérios de aceite:**
-  1. Teste de integração no CI: três unidades numa linha, lidas pelo adaptador do backend através da porta serial virtual, sem valor trocado.
+  1. Teste de integração no CI: três unidades numa linha, lidas pelo adaptador do backend através da porta serial virtual, sem valor trocado. Como no item 9, o teste fica no backend e sobe o simulador como processo.
   2. Reiniciar o simulador não exige reiniciar o backend, e a leitura volta em poucos segundos.
   3. O `SIGTERM` chega ao Node, que grava o minuto corrente antes de sair, na VPS.
   4. `docker compose run backend prisma migrate deploy` funciona e não abre a ponte.
@@ -2869,7 +2871,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
   6. A linha mantém a mesma porta TCP depois de um reinício, e o painel a mostra.
   7. A verificação de vulnerabilidades das imagens passa com o `socat` instalado.
 - **Depende de:** itens 9 e 10. **Design:** pronto.
-- **Risco/observações:** a instalação do `socat` pelo `apt` na `node:24-slim` ainda não foi testada. É a primeira coisa a conferir no item.
+- **Risco/observações:** o `socat` 1.7.4.4 instala pelo `apt` na imagem base do backend e cria a porta virtual sem root, conferido em 2027-01-02. A ADR-0033 testou a 1.8.0.0. Falta a verificação de vulnerabilidades da imagem com o pacote (critério 7).
 
 ### 12. Metalúrgica Demo em Modbus, sem perder o histórico
 
@@ -4545,3 +4547,16 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 **Para a promoção:** o épico C não traz migração nem variável nova. A aparência dos PDFs não foi conferida depois das correções: abrir um de qualidade de energia com falhas de leitura, um de demanda na modalidade Azul e o mensal do Grupo A. Continuam valendo as conferências dos replanejamentos anteriores.
 
 **Próximo:** épico B da Fase 31 (itens 8 a 12), que ainda não tem issues.
+
+### Replanejamento de 2027-01-02 (detalhamento do épico B e ordem da promoção)
+
+**O que mudou:**
+
+- O épico C sobe à `main` antes de o épico B começar.
+- **Item 8:** ganhou o critério 8, com os limites de unidade, velocidade e intervalo. Hoje o servidor aceita qualquer número nos três campos. O intervalo para em 4 segundos porque o padrão atual, de 5, coincide com o limite de leitura obsoleta da RN30.
+- **Itens 9 e 11:** o teste de integração fica no backend e sobe o simulador como processo, porque são pacotes separados.
+- **Item 9:** o arquivo de estado vai para a versão 3.
+- **Item 11:** a instalação do `socat` foi testada e deixou de ser a principal incerteza.
+- A #315 segue aberta só para o PROFINET, e a #723 fica fora do épico.
+
+**Próximo:** promover a `staging` à `main` e depois abrir as issues do épico B (itens 8 a 12), na milestone "Simulador IoT".
