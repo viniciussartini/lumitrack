@@ -24,6 +24,7 @@ import { createDemoAlerts } from "./seed-demo/alerts.js"
 import { createDemoCommercialUser, createDemoResidentialUser } from "./seed-demo/identities.js"
 import { createCommercialTopology, createResidentialTopology } from "./seed-demo/topology.js"
 import { printSummary } from "./seed-demo/verify.js"
+import { DEMO_PASSWORD, assertSeedPassword } from "./seed-demo/constants.js"
 
 async function assertDistributorCatalogSeeded(): Promise<void> {
     const distributorCount = await prisma.energyDistributor.count()
@@ -44,6 +45,7 @@ async function resetDemoData(): Promise<void> {
 
 async function main(): Promise<void> {
     try {
+        assertSeedPassword(DEMO_PASSWORD)
         await assertDistributorCatalogSeeded()
         await resetDemoData()
 

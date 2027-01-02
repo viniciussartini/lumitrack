@@ -1,11 +1,11 @@
 import { randomInt } from "node:crypto"
+import { passwordSchema } from "@/shared/validation/passwordSchema.js"
 import { DEMO_COMMERCIAL_EMAIL, DEMO_RESIDENTIAL_EMAIL } from "@/shared/config/demoAccounts.js"
 
 // Sem default fixo — uma senha versionada, mesmo sintética, é exatamente o
 // que o gitleaks existe para pegar. `DEMO_SEED_PASSWORD` configura um
 // valor fixo (útil para repetir login manualmente entre re-seeds); sem
-// ela, gera uma nova a cada execução, impressa só no console do seed
-// (verify.ts) — nunca persistida em código.
+// ela, gera uma nova a cada execução, que não é exibida nem persistida.
 function randomSeedPassword(): string {
     const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
     const lower = "abcdefghijkmnpqrstuvwxyz"
@@ -24,6 +24,18 @@ function randomSeedPassword(): string {
 // string vazia, não undefined — `??` deixaria essa string vazia passar
 // direto pro passwordSchema e falhar a validação de tamanho.
 export const DEMO_PASSWORD = process.env["DEMO_SEED_PASSWORD"] || randomSeedPassword()
+
+/**
+ * Confere a senha das contas de demonstração antes de o seed apagar as que
+ * existem: recusada só no cadastro, o ambiente ficaria sem elas.
+ *
+ * @param password - Senha que as contas receberão.
+ * @throws Error quando a senha não passa na regra do cadastro.
+ */
+export function assertSeedPassword(password: string): void {
+    const issue = passwordSchema.safeParse(password).error?.issues[0]
+    if (issue) throw new Error(`DEMO_SEED_PASSWORD recusada: ${issue.message}`)
+}
 
 /**
  * Endereço e credenciais do broker MQTT gravados nos medidores de
