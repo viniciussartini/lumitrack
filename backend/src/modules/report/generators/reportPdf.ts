@@ -1,4 +1,6 @@
-import { BRAND } from "@/shared/pdf/brand.js"
+import { REPORT_COLORS } from "@/shared/pdf/brand.js"
+import { FONTS } from "@/modules/report/generators/fonts.js"
+import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/frame.js"
 import {
     isReportDocument,
     type ReportContent,
@@ -7,9 +9,6 @@ import {
 import {
     MARGIN,
     contentWidth,
-    drawFooterOnAllPages,
-    drawHeader,
-    drawInfoBlock,
     drawTable,
     emptyNote,
     openPdf,
@@ -48,33 +47,32 @@ function drawKpis(doc: PDFKit.PDFDocument, data: ReportData): void {
         })
     }
 
-    doc.moveDown(1)
     const top = doc.y
     const boxWidth = (contentWidth(doc) - KPI_GAP * (kpis.length - 1)) / kpis.length
     const boxHeight = 56
 
     kpis.forEach((kpi, i) => {
         const x = MARGIN + i * (boxWidth + KPI_GAP)
-        doc.roundedRect(x, top, boxWidth, boxHeight, 4).lineWidth(0.5).stroke(BRAND.mutedColor)
+        doc.roundedRect(x, top, boxWidth, boxHeight, 4).lineWidth(0.5).stroke(REPORT_COLORS.faint)
         doc.fontSize(7.5)
-            .font("Helvetica-Bold")
-            .fillColor(BRAND.mutedColor)
+            .font(FONTS.bold)
+            .fillColor(REPORT_COLORS.faint)
             .text(kpi.label.toUpperCase(), x + 8, top + 8, { width: boxWidth - 16 })
         doc.fontSize(12)
-            .font("Helvetica-Bold")
-            .fillColor(BRAND.textColor)
+            .font(FONTS.bold)
+            .fillColor(REPORT_COLORS.text)
             .text(kpi.value, x + 8, top + 22, { width: boxWidth - 16 })
         if (kpi.note) {
             doc.fontSize(7)
-                .font("Helvetica")
-                .fillColor(BRAND.mutedColor)
+                .font(FONTS.regular)
+                .fillColor(REPORT_COLORS.faint)
                 .text(kpi.note, x + 8, top + 40, { width: boxWidth - 16 })
         }
     })
 
     doc.x = MARGIN
     doc.y = top + boxHeight + 6
-    doc.fillColor(BRAND.textColor)
+    doc.fillColor(REPORT_COLORS.text)
 }
 
 function drawDailySection(doc: PDFKit.PDFDocument, data: ReportData): void {
@@ -130,8 +128,8 @@ function drawChildrenSection(doc: PDFKit.PDFDocument, data: ReportData): void {
 }
 
 /**
- * PDF A4 do relatório, na identidade visual do produto. O de consumo e o
- * mensal têm cabeçalho da marca, resumo do alvo e do período, indicadores,
+ * PDF A4 do relatório, na identidade visual do produto. Todos abrem com a capa.
+ * O de consumo e o mensal têm indicadores,
  * tabela diária e, quando o alvo tem filhos, o consumo por
  * ambiente/dispositivo; os demais tipos seguem o formato de resumo e tabelas.
  *
@@ -146,12 +144,12 @@ export function generateReportPdf(data: ReportContent): Promise<Buffer> {
 function generateConsumptionPdf(data: ReportData): Promise<Buffer> {
     const { doc, done } = openPdf()
 
-    drawHeader(doc, data)
-    drawInfoBlock(doc, data)
+    drawCover(doc, data)
+    doc.addPage()
     drawKpis(doc, data)
     drawDailySection(doc, data)
     drawChildrenSection(doc, data)
-    drawFooterOnAllPages(doc, data)
+    drawFrameOnContentPages(doc, data)
 
     doc.end()
     return done

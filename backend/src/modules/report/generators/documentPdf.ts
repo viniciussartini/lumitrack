@@ -1,10 +1,9 @@
-import { BRAND } from "@/shared/pdf/brand.js"
+import { REPORT_COLORS } from "@/shared/pdf/brand.js"
+import { FONTS } from "@/modules/report/generators/fonts.js"
+import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/frame.js"
 import type { ReportCell, ReportDocument, ReportTable } from "@/modules/report/report.types.js"
 import {
     contentWidth,
-    drawFooterOnAllPages,
-    drawHeader,
-    drawInfoBlock,
     drawTable,
     emptyNote,
     openPdf,
@@ -38,13 +37,12 @@ function tableColumns(doc: PDFKit.PDFDocument, table: ReportTable): Column[] {
 }
 
 function drawSummary(doc: PDFKit.PDFDocument, data: ReportDocument): void {
-    doc.moveDown(0.8)
     doc.fontSize(9)
     for (const line of data.summary) {
-        doc.font("Helvetica-Bold")
-            .fillColor(BRAND.mutedColor)
+        doc.font(FONTS.bold)
+            .fillColor(REPORT_COLORS.faint)
             .text(`${line.label}: `, { continued: true })
-        doc.font("Helvetica").fillColor(BRAND.textColor).text(formatCell(line.value))
+        doc.font(FONTS.regular).fillColor(REPORT_COLORS.text).text(formatCell(line.value))
     }
 }
 
@@ -56,7 +54,7 @@ function drawNotes(doc: PDFKit.PDFDocument, notes: string[]): void {
 
 /**
  * PDF A4 dos relatórios de resumo e tabelas (alertas, qualidade de energia e
- * demanda), com o mesmo cabeçalho, tabelas paginadas e rodapé dos demais.
+ * demanda), com a mesma capa, cabeçalho e rodapé dos demais e tabelas paginadas.
  *
  * @param data - Relatório já montado.
  * @returns O arquivo em bytes.
@@ -64,8 +62,8 @@ function drawNotes(doc: PDFKit.PDFDocument, notes: string[]): void {
 export function generateDocumentPdf(data: ReportDocument): Promise<Buffer> {
     const { doc, done } = openPdf()
 
-    drawHeader(doc, data)
-    drawInfoBlock(doc, data)
+    drawCover(doc, data)
+    doc.addPage()
     drawSummary(doc, data)
     for (const table of data.tables) {
         sectionTitle(doc, table.title)
@@ -80,7 +78,7 @@ export function generateDocumentPdf(data: ReportDocument): Promise<Buffer> {
         )
     }
     drawNotes(doc, data.notes)
-    drawFooterOnAllPages(doc, data)
+    drawFrameOnContentPages(doc, data)
 
     doc.end()
     return done

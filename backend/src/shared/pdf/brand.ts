@@ -17,3 +17,19 @@ export const ZAP_ICON_PATH =
     "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
 
 export const ZAP_ICON_VIEWBOX_SIZE = 24
+
+/** Cores dos relatórios, da cópia de design. */
+export const REPORT_COLORS = {
+    ink: "#1d2d3d",
+    text: "#1d1f20",
+    muted: "#424244",
+    faint: "#5d5d60",
+    rule: "#d4d4d7",
+    accent: "#416180",
+    accentRule: "#5980a6",
+    lime: "#d4e277",
+    coverLine: "#7e9cb8",
+    coverLabel: "#b5d9fd",
+    coverPeriod: "#d6ebff",
+    white: "#ffffff",
+} as const

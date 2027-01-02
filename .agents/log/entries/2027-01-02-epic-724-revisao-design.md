@@ -69,3 +69,12 @@
 - **Arquivos principais:** `backend/src/modules/report/summaries.ts`, `.agents/context/02-requisitos.md`.
 - **Decisões/ADRs:** limite de 20% para "variou pouco"; sem comparação com o mês anterior quando o mês está em curso.
 - **Pendências:** ligar as frases ao PDF; a RN54 segue `[planejado]` até lá.
+
+## [2027-01-02] feat: capa, cabeçalho e rodapé dos relatórios PDF
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** todos os tipos de relatório abrem com capa e levam em cada página o cabeçalho com o alvo e o período e o rodapé com a emissão e "Página N de M". O texto usa Barlow e Barlow Condensed, e o logo é desenhado em vetor. O miolo não muda.
+- **Arquivos principais:** `backend/src/modules/report/generators/frame.ts`, `fonts.ts`, `pdfLayout.ts`, `backend/src/shared/pdf/logo.ts`, `brand.ts`.
+- **Decisões/ADRs:** fontes pelos pacotes `@expo-google-fonts/barlow` e `barlow-condensed` (OFL), porque o `pdfkit` não recorta o WOFF2 do `@fontsource`.
+- **Pendências:** o PDF da exportação de dados pessoais mantém a identidade antiga.
