@@ -5,16 +5,21 @@ import { judge, readCeilings } from "./verificar-excecoes-eslint.mjs"
 
 const exception = { file: "src/a.ts", rule: "complexity", ceiling: 20 }
 
-test("aceita o teto igual ao medido arredondado para a dezena", () => {
-    assert.equal(judge(exception, 12, 14), undefined)
+const lines = { file: "src/a.ts", rule: "max-lines-per-function", ceiling: 90 }
+
+test("aceita o teto igual ao medido arredondado para o passo da regra", () => {
+    assert.equal(judge({ ...exception, ceiling: 15 }, 12, 13), undefined)
     assert.equal(judge(exception, 12, 20), undefined)
+    assert.equal(judge(lines, 60, 81), undefined)
+    assert.equal(judge(lines, 60, 90), undefined)
 })
 
 test("reprova arquivo inexistente, exceção desnecessária e teto folgado ou curto", () => {
     assert.match(judge(exception, 12, undefined), /não existe/)
     assert.match(judge(exception, 12, 12), /cabe na regra global/)
-    assert.match(judge({ ...exception, ceiling: 30 }, 12, 14), /deve ser 20/)
-    assert.match(judge(exception, 12, 21), /deve ser 30/)
+    assert.match(judge(exception, 12, 14), /deve ser 15/)
+    assert.match(judge(exception, 12, 21), /deve ser 25/)
+    assert.match(judge(lines, 60, 91), /deve ser 100/)
 })
 
 test("trata o primeiro bloco como global e os seguintes como exceção", () => {
@@ -39,5 +44,32 @@ test("trata o primeiro bloco como global e os seguintes como exceção", () => {
             { file: "src/a.ts", rule: "max-lines-per-function", ceiling: 90 },
             { file: "src/b.ts", rule: "max-lines-per-function", ceiling: 90 },
         ],
+        forbidden: [],
     })
+})
+
+const globalBlock = { files: ["**/*.ts"], rules: { complexity: ["error", 12] } }
+
+test("reprova regra desligada fora dos testes", () => {
+    const config = [
+        globalBlock,
+        { files: ["**/*.test.ts", "tests/e2e/**/*.spec.ts"], rules: { complexity: "off" } },
+        { files: ["src/a.ts", "**/*.test.ts"], rules: { complexity: "off" } },
+        { files: ["src/b.ts"], rules: { "max-lines-per-function": [0] } },
+    ]
+
+    const { forbidden } = readCeilings(config)
+
+    assert.equal(forbidden.length, 2)
+    assert.match(forbidden[0], /src\/a\.ts.*complexity/)
+    assert.match(forbidden[1], /src\/b\.ts.*max-lines-per-function/)
+})
+
+test("reprova bloco sem files que muda o teto do pacote inteiro", () => {
+    for (const setting of [["error", 40], "off"]) {
+        const { forbidden } = readCeilings([globalBlock, { rules: { complexity: setting } }])
+
+        assert.equal(forbidden.length, 1)
+        assert.match(forbidden[0], /sem files.*complexity/)
+    }
 })

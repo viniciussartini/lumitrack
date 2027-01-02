@@ -38,3 +38,22 @@
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
 - **Notas:** arredondar para a dezena afrouxa em até 9 alguns tetos de complexidade que estavam justos (`app.ts`, `LoginPage.tsx`, `SecurityPage.tsx`). Nenhum componente foi refatorado.
+
+## [2027-01-01] refactor: blocos de documentação alinhados ao que o código faz
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** refactor
+- **O quê:** na revisão do PR, dois blocos afirmavam garantias de segurança que o código não dá (`AppError` e o middleware de autenticação) e outros seis descreviam mal o comportamento. Só comentários mudaram.
+- **Arquivos principais:** `backend/src/shared/errors/AppError.ts`, `backend/src/shared/middlewares/authenticate.ts`, `backend/src/shared/security/outboundHost.ts`, `backend/src/app.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** sugerida: `isOperational` da `AppError` não é lido por ninguém; fazer o `errorHandler` respeitar a marca ou removê-la.
+
+## [2027-01-01] fix: travas de rastreabilidade, de exceções e de valor arbitrário sem os furos da revisão
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** fix
+- **O quê:** exceção com a regra desligada fora dos testes e bloco sem `files` passam a reprovar; o teto de complexidade é arredondado de 5 em 5; a verificação de rastreabilidade cobre HTML, `*.cjs`, hooks e arquivos de ferramenta e de `deploy/`; a regra de valor arbitrário pega lista de medidas, `calc`, `min`, `max` e as unidades `dvh` e afins; o `cn()` deixa de descartar a entrelinha que vem antes do tamanho de fonte.
+- **Arquivos principais:** `scripts/verificar-excecoes-eslint.mjs`, `scripts/verificar-rastreabilidade.mjs`, `frontend/eslint-rules/no-arbitrary-value.js`, `frontend/src/lib/cn.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** corrigida: o `.prettierignore` citava um PR.
+- **Notas:** um `calc()` que já existia no `ConfirmDialog.tsx` entrou na linha de base, que passa a 111 ocorrências. Os limites que as travas continuam tendo estão no `06` e no `10`.

@@ -91,9 +91,10 @@ export default tseslint.config(
         },
     },
     // Componentes acima do teto global, em geral pelo JSX de orquestração. Cada
-    // teto é o valor medido do arquivo arredondado para a dezena acima, e o
-    // `npm run lint` reprova a exceção folgada ou de arquivo que não existe
-    // (scripts/verificar-excecoes-eslint.mjs). Fatiar só pelo número não compensa.
+    // teto é o valor medido do arquivo arredondado para cima (de 5 em 5 na
+    // complexidade, de 10 em 10 nas linhas), e o `npm run lint` reprova a exceção folgada ou
+    // de arquivo que não existe (scripts/verificar-excecoes-eslint.mjs). Fatiar só pelo número
+    // não compensa.
     {
         files: [
             "src/components/area/AreaForm.tsx",
@@ -217,10 +218,13 @@ export default tseslint.config(
         },
     },
     {
-        files: [
-            "src/lib/userDisplay.ts",
-            "src/pages/dashboard/DashboardPage.tsx",
-        ],
+        files: ["src/lib/userDisplay.ts"],
+        rules: {
+            complexity: ["error", 15],
+        },
+    },
+    {
+        files: ["src/pages/dashboard/DashboardPage.tsx"],
         rules: {
             complexity: ["error", 20],
         },
@@ -256,7 +260,7 @@ export default tseslint.config(
             "src/pages/settings/SecurityPage.tsx",
         ],
         rules: {
-            complexity: ["error", 20],
+            complexity: ["error", 15],
             "max-lines-per-function": [
                 "error",
                 { max: 160, skipBlankLines: true, skipComments: true },
@@ -280,7 +284,7 @@ export default tseslint.config(
             "src/pages/auth/LoginPage.tsx",
         ],
         rules: {
-            complexity: ["error", 20],
+            complexity: ["error", 15],
             "max-lines-per-function": [
                 "error",
                 { max: 230, skipBlankLines: true, skipComments: true },
@@ -292,7 +296,7 @@ export default tseslint.config(
             "src/components/dashboard/ConsumptionHistorySection.tsx",
         ],
         rules: {
-            complexity: ["error", 30],
+            complexity: ["error", 25],
             "max-lines-per-function": [
                 "error",
                 { max: 80, skipBlankLines: true, skipComments: true },

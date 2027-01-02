@@ -41,6 +41,14 @@ test("acusa o comentário e a linha nos arquivos fora do alcance do lint", () =>
         ["backend/prisma/schema.prisma", "model A {\n\t/// RN34\n}\n"],
         ["backend/.env.example", "A=1\n# ver #315\n"],
         ["docker-compose.yml", "services:\n# Fase 2\n"],
+        ["backend/.prettierignore", "*\n# ver #315\n"],
+        ["frontend/.dependency-cruiser.cjs", "const a = 1\n// Fase 2\n"],
+        [".gitleaks.toml", "title = 'x'\n# ver #315\n"],
+        [".husky/pre-commit", "#!/bin/sh\n# Fase 2\n"],
+        ["deploy/backup.service", "[Unit]\n# ver #315\n"],
+        ["deploy/backup.timer", "[Timer]\n# Fase 2\n"],
+        ["frontend/index.html", "<head>\n<!-- ver #315 -->\n"],
+        ["frontend/index.html", "<script>\n// Fase 2\n</script>\n"],
     ]) {
         assert.equal(findInSource(path, source)[0]?.line, 2, path)
     }
@@ -51,6 +59,7 @@ test("olha só o comentário, e só nos arquivos que cobre", () => {
     assert.deepEqual(findInSource("frontend/src/x.css", "a { color: #222; }\n"), [])
     assert.deepEqual(findInSource(".agents/scripts/x.mjs", "// ver #315\n"), [])
     assert.deepEqual(findInSource("backend/src/app.ts", "// ver #315\n"), [])
+    assert.deepEqual(findInSource("frontend/index.html", '<a href="#12">Fase 2</a>\n'), [])
 })
 
 test("os quatro pacotes usam a mesma regra", () => {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Barra comentário de rastreabilidade nos arquivos que nenhum ESLint de pacote
-// alcança: scripts e configurações da raiz, CSS, schema do Prisma e arquivos de
-// infraestrutura.
+// alcança: scripts e configurações da raiz, CSS, HTML, schema do Prisma e
+// arquivos de ferramenta e de infraestrutura.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -12,13 +12,17 @@ import { findTraceRef } from "../backend/eslint-rules/no-comment-req-refs.js"
 // pontuação: glob em string ("src/**/*.ts") e URL ("https://") ficam de fora.
 const C_STYLE = /(?<=^|[\s;{}(),])(?:\/\*[\s\S]*?\*\/|\/\/.*)/gm
 const HASH_STYLE = /(?<=^|\s)#.*/gm
+// Comentário de marcação e o dos scripts e estilos embutidos na página.
+const HTML_STYLE = new RegExp(`<!--[\\s\\S]*?-->|${C_STYLE.source}`, "gm")
 
 const COVERED = [
     [/^scripts\/.*\.m?js$/, C_STYLE],
     [/^[^/]+\.m?js$/, C_STYLE],
-    [/\.(?:css|prisma)$/, C_STYLE],
+    [/\.(?:css|prisma|cjs)$/, C_STYLE],
+    [/\.html$/, HTML_STYLE],
     [/(?:^|\/)(?:Dockerfile|Caddyfile|\.gitignore|\.dockerignore|\.env\.example)$/, HASH_STYLE],
-    [/(?:^|\/)docker-compose\.yml$|^deploy\/.*\.sh$/, HASH_STYLE],
+    [/(?:^|\/)docker-compose\.yml$|^deploy\/.*\.(?:sh|service|timer)$/, HASH_STYLE],
+    [/(?:^|\/)\.prettierignore$|^\.gitleaks\.toml$|^\.husky\//, HASH_STYLE],
 ]
 
 // Os registros do kit e a documentação citam issue e fase por natureza.

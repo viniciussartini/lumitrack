@@ -116,7 +116,7 @@ export default tseslint.config(
         },
     },
     // Exceções aos limites. Cada teto é o valor medido do arquivo arredondado
-    // para a dezena acima, e o `npm run lint` reprova a exceção folgada ou de
+    // para cima (de 5 em 5 na complexidade, de 10 em 10 nas linhas), e o `npm run lint` reprova a exceção folgada ou de
     // arquivo que não existe (scripts/verificar-excecoes-eslint.mjs).
     {
         // `createConnection`: o switch por protocolo passa dos dois tetos.
@@ -134,14 +134,14 @@ export default tseslint.config(
         // estrutura daqui pede o cuidado de uma mudança própria.
         files: ["src/shared/middlewares/authenticate.ts"],
         rules: {
-            complexity: ["error", 20],
+            complexity: ["error", 15],
         },
     },
     {
         // Ponto de composição único da aplicação.
         files: ["src/app.ts"],
         rules: {
-            complexity: ["error", 20],
+            complexity: ["error", 15],
             "max-lines-per-function": [
                 "error",
                 { max: 140, skipBlankLines: true, skipComments: true },
@@ -160,7 +160,7 @@ export default tseslint.config(
     {
         files: ["scripts/backfill-address-encryption.ts"],
         rules: {
-            complexity: ["error", 20],
+            complexity: ["error", 15],
         },
     },
     {

@@ -4480,8 +4480,8 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - O épico #512 está implementado na branch `epic/512-travas-de-qualidade`, na ordem prevista. Fecha na `main`.
 - **#532:** além do lint, a trava da raiz cobre os arquivos de infraestrutura (`.env.example`, `.gitignore`, `Dockerfile`, compose e `deploy/*.sh`), que também tinham citação de issue e de fase. Nome de teste foi reescrito, mas nenhuma trava o verifica.
 - **#533:** 416 pontos documentados em 74 arquivos.
-- **#531:** uma regra local substituiu o seletor, que contava um erro por string e deixaria passar um valor novo numa string já catalogada. Sete valores viraram token. Restam 110 ocorrências em 44 arquivos, contadas nas supressões.
-- **#530:** a verificação entra no `npm run lint` de cada pacote, sem mudança no workflow do CI. Arredondar o teto para a dezena afrouxou alguns tetos de complexidade que estavam justos.
+- **#531:** uma regra local substituiu o seletor, que contava um erro por string e deixaria passar um valor novo numa string já catalogada. Sete valores viraram token. Restam 111 ocorrências, contadas nas supressões.
+- **#530:** a verificação entra no `npm run lint` de cada pacote, sem mudança no workflow do CI. Na revisão, o arredondamento para a dezena se mostrou grosso para complexidade, que passou a ser arredondada de 5 em 5; as linhas por função continuam na dezena.
 
 **Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos e os vãos entre blocos.
 
