@@ -4477,14 +4477,14 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 
 **O que mudou:**
 
-- O épico #512 entrou na `staging` em 2027-01-01, pelo PR #714, na ordem prevista. Segue aberto até a promoção.
+- O épico #512 entrou na `staging` em 2027-01-01, pelo PR #714, na ordem prevista, e foi fechado no mesmo dia. O código ainda depende da promoção para chegar à `main`.
 - **#532:** além do lint, a trava da raiz cobre os arquivos de infraestrutura (`.env.example`, `.gitignore`, `Dockerfile`, compose e `deploy/*.sh`), que também tinham citação de issue e de fase. Nome de teste foi reescrito, mas nenhuma trava o verifica.
 - **#533:** 416 pontos documentados em 74 arquivos.
 - **#531:** uma regra local substituiu o seletor, que contava um erro por string e deixaria passar um valor novo numa string já catalogada. Sete valores viraram token. Restam 111 ocorrências, contadas nas supressões.
 - **#530:** a verificação entra no `npm run lint` de cada pacote, sem mudança no workflow do CI. Na revisão, o arredondamento para a dezena se mostrou grosso para complexidade, que passou a ser arredondada de 5 em 5; as linhas por função continuam na dezena.
 - **#715:** sub-issue aberta durante a revisão. Saiu da `AppError` o `isOperational`, que nenhum código lia.
 - **Revisão:** o PR passou por duas. A primeira bloqueou dois blocos de documentação que prometiam garantias de segurança que o código não dá, e apontou furos nas travas; tudo foi corrigido antes do merge. Boa parte dos blocos tinha sido escrita a partir da assinatura e do começo de cada função, e bloco desse tipo precisa ser lido contra o corpo inteiro.
-- **Milestone `Endurecimento pós-Fase 30`:** continua aberta, com o #512 e o #576. Como o #576 depende de publicação de terceiro, na promoção é preciso decidir se ele sai da milestone para ela fechar.
+- **Milestone `Endurecimento pós-Fase 30`:** continua aberta só com o #576, que depende de publicação de terceiro. Na promoção é preciso decidir se ele sai da milestone para ela fechar.
 
 **Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos, os vãos entre blocos e os cards de meta e de demanda do Painel, que ficam mais baixos porque o `cn()` deixou de descartar a entrelinha dos valores. Em 2027-01-01, o lote entre a `main` e a `staging` tinha 53 commits, 424 arquivos e as mesmas 2 migrações.
 
