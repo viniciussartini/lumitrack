@@ -150,3 +150,12 @@
 - **Arquivos principais:** `backend/src/modules/report/generators/` (`alertsPdf.ts`, `documentTables.ts`, `pdfLayout.ts`, `reportPdf.ts`), `documents/alertsDocument.ts`.
 - **Decisões/ADRs:** colunas de texto podem quebrar em várias linhas; a data fica numa linha e a hora na outra.
 - **Pendências:** nenhuma nova.
+
+## [2027-01-02] docs: revisão dos READMEs
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** docs
+- **O quê:** o README da raiz passa a listar os cinco tipos de relatório e o que o PDF traz. O `backend/README.md` foi conferido depois das duas dependências de fonte e carimbado de novo, sem mudança no texto.
+- **Arquivos principais:** `README.md`, `backend/README.md`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** o `frontend/.env.example` traz `VITE_API_BASE_URL`, que o código não lê.
