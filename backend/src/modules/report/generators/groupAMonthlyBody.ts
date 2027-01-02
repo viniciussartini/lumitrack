@@ -1,11 +1,12 @@
 import type { GroupAMonthly, ReportData } from "@/modules/report/report.types.js"
 import { drawDailyTable } from "@/modules/report/generators/consumptionBody.js"
+import { drawGroupABillPage } from "@/modules/report/generators/groupABillPage.js"
 import { drawGroupADemandPage } from "@/modules/report/generators/groupADemandPage.js"
 import { drawGroupAPanorama } from "@/modules/report/generators/groupAPanorama.js"
 
 /**
  * Miolo do relatório mensal de uma propriedade do Grupo A: panorama, demanda e
- * postos e, ao final, a tabela diária.
+ * postos, conta e mercado e, ao final, a tabela diária.
  *
  * @param doc - Documento já na primeira página de conteúdo.
  * @param data - Conteúdo do relatório.
@@ -18,5 +19,6 @@ export function drawGroupAMonthlyBody(
 ): void {
     drawGroupAPanorama(doc, data, groupA)
     drawGroupADemandPage(doc, data, groupA)
+    drawGroupABillPage(doc, groupA)
     drawDailyTable(doc, data)
 }

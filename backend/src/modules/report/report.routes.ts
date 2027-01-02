@@ -4,7 +4,10 @@ import type { PrismaClient } from "@/generated/prisma/client.js"
 import { ReportController } from "@/modules/report/report.controller.js"
 import { ReportRepository } from "@/modules/report/report.repository.js"
 import { ReportService } from "@/modules/report/report.service.js"
-import { createConsumptionService } from "@/modules/consumption/consumption.routes.js"
+import {
+    createConsumptionService,
+    createPropertyComparisonService,
+} from "@/modules/consumption/consumption.routes.js"
 import { ConsumptionRepository } from "@/modules/consumption/consumption.repository.js"
 import { MeterRepository } from "@/modules/meter/meter.repository.js"
 import { PropertyRepository } from "@/modules/property/property.repository.js"
@@ -37,6 +40,7 @@ export function createReportService(prismaClient: PrismaClient): ReportService {
         new MeterQualityRepository(prismaClient),
         new MeterDemandRollupRepository(prismaClient),
         new GoalRepository(prismaClient),
+        createPropertyComparisonService(prismaClient),
     )
 }
 

@@ -8,6 +8,7 @@ import type {
 } from "@/modules/report/report.types.js"
 import { demandSummary, groupADailySummary } from "@/modules/report/groupASummaries.js"
 import { SECTION_GAP, drawCards, type Card } from "@/modules/report/generators/blocks.js"
+import { billParts } from "@/modules/report/generators/billParts.js"
 import { drawLegend } from "@/modules/report/generators/charts.js"
 import {
     costCard,
@@ -19,7 +20,7 @@ import {
 import { DEMAND_BAR_HEIGHT, drawDemandBar } from "@/modules/report/generators/demandBar.js"
 import { drawDemandNotice } from "@/modules/report/generators/demandNotice.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
-import { formatNumber } from "@/modules/report/generators/format.js"
+import { formatBrl, formatNumber } from "@/modules/report/generators/format.js"
 import {
     MARGIN,
     contentWidth,
@@ -27,6 +28,7 @@ import {
     ensureSpace,
 } from "@/modules/report/generators/pdfLayout.js"
 import { drawStackedBar } from "@/modules/report/generators/stackedBar.js"
+import { toSaoPauloLocal } from "@/shared/time/localTime.js"
 
 const CARDS_PER_ROW = 3
 const COLUMN_GAP = 18
@@ -87,6 +89,7 @@ function drawPanoramaCards(
         ...costCard(data, monthly.costBrl, "Total da conta"),
         ...demandCard(groupA.demand),
         ...peakCard(groupA),
+        ...marketCard(data, groupA),
         ...goalCard(monthly.goal),
     ]
     for (let i = 0; i < cards.length; i += CARDS_PER_ROW) {
@@ -99,29 +102,44 @@ function drawPanoramaCards(
         doc,
         data.daily.length === 0
             ? "Sem leituras no mês, a conta não foi calculada."
-            : "Não foi possível calcular a conta com o cadastro atual da propriedade, então o custo fica de fora.",
+            : "Não foi possível calcular a conta com o cadastro atual da propriedade, então custo, composição e comparação ficam de fora.",
     )
     doc.y += SECTION_GAP
 }
 
 // As parcelas em quatro grupos; o que é pequeno vai junto no último.
 function billSplit(breakdown: GroupABreakdown) {
-    const consumption = breakdown.energyByPost.reduce((sum, post) => sum + post.brl, 0)
-    const rest = breakdown.flagBrl + breakdown.ereBrl + breakdown.publicLightingFeeBrl
+    const parts = billParts(breakdown)
+    const sumOf = (...keys: (typeof parts)[number]["key"][]) =>
+        parts.filter((part) => keys.includes(part.key)).reduce((sum, part) => sum + part.brl, 0)
     return [
-        { label: "Consumo", brl: consumption, color: REPORT_COLORS.bar },
-        { label: "Tributos", brl: breakdown.taxesBrl, color: REPORT_COLORS.ink },
+        { label: "Consumo", brl: sumOf("OFF_PEAK", "PEAK"), color: REPORT_COLORS.bar },
+        { label: "Tributos", brl: sumOf("TAXES"), color: REPORT_COLORS.ink },
+        { label: "Demanda", brl: sumOf("DEMAND", "OVERAGE"), color: REPORT_COLORS.barSoft },
         {
-            label: "Demanda",
-            brl: breakdown.demandBrl + breakdown.ultrapassagemBrl,
-            color: REPORT_COLORS.barSoft,
-        },
-        {
-            label: breakdown.flagBrl > 0 ? "Bandeira, CIP e reativa" : "CIP e reativa",
-            brl: rest,
+            label: sumOf("FLAG") > 0 ? "Bandeira, CIP e reativa" : "CIP e reativa",
+            brl: sumOf("FLAG", "REACTIVE", "LIGHTING"),
             color: REPORT_COLORS.other,
         },
     ].filter((part) => part.brl > 0)
+}
+
+// Economia do mês do relatório; sem contrato nele, não há cartão.
+function marketCard(data: ReportData, { market }: GroupAMonthly): Card[] {
+    const month = market.at(-1)
+    const reportMonth = toSaoPauloLocal(data.period.from).getUTCMonth()
+    if (!month || month.monthStart.getUTCMonth() !== reportMonth) return []
+    const saved = month.acrBrl - month.aclBrl
+    const percent = formatNumber(month.acrBrl > 0 ? (Math.abs(saved) / month.acrBrl) * 100 : 0)
+    // Menos de meio centavo não aparece no valor impresso.
+    const costlier = saved <= -0.005
+    return [
+        {
+            label: costlier ? "Custo a mais no mercado livre" : "Economia no mercado livre",
+            value: formatBrl(Math.abs(saved)),
+            note: `${percent}% ${costlier ? "acima do" : "em relação ao"} cativo`,
+        },
+    ]
 }
 
 interface Box {

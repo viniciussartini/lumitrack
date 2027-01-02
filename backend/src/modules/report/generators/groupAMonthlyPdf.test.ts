@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import PDFDocument from "pdfkit"
 import { buildGroupAContent } from "@/modules/report/groupAContent.js"
 import { generateReportPdf } from "@/modules/report/generators/reportPdf.js"
-import type { ReportData } from "@/modules/report/report.types.js"
+import type { MarketMonth, ReportData } from "@/modules/report/report.types.js"
 import type { PropertyResponse } from "@/modules/property/property.repository.js"
 import type { DistributorResponse } from "@/modules/distributor/distributor.repository.js"
 import type { GroupABreakdown } from "@/modules/consumption/billing/billing.types.js"
@@ -51,9 +51,17 @@ interface Options {
     measuredKw?: number
     withoutBill?: boolean
     subject?: PropertyResponse
+    market?: MarketMonth[]
 }
 
-function content({ measuredKw = 183.3, withoutBill = false, subject = property }: Options) {
+const month = (index: number, acrBrl: number, aclBrl: number): MarketMonth => ({
+    monthStart: new Date(Date.UTC(2026, index, 1)),
+    acrBrl,
+    aclBrl,
+})
+
+function content(options: Options) {
+    const { measuredKw = 183.3, withoutBill = false, subject = property, market = [] } = options
     const bill = withoutBill ? { costBrl: null } : { costBrl: 4600, breakdown }
     const data: ReportData = {
         type: "MONTHLY",
@@ -76,7 +84,12 @@ function content({ measuredKw = 183.3, withoutBill = false, subject = property }
     }
     return {
         ...data,
-        ...buildGroupAContent(subject, { distributor, rollups: [rollup(measuredKw)], bill }),
+        ...buildGroupAContent(subject, {
+            distributor,
+            rollups: [rollup(measuredKw)],
+            bill,
+            market,
+        }),
     }
 }
 
@@ -93,7 +106,7 @@ describe("relatório mensal do Grupo A em PDF", () => {
     it("traz a capa própria, o panorama, a demanda, a ponta e os postos", async () => {
         const { texts, pages } = await render()
 
-        expect(pages).toBe(4)
+        expect(pages).toBe(5)
         expect(texts).toEqual(
             expect.arrayContaining([
                 "CLIENTES DO GRUPO A",
@@ -125,7 +138,7 @@ describe("relatório mensal do Grupo A em PDF", () => {
         const { texts } = await render({ withoutBill: true })
 
         expect(texts).toContain(
-            "Não foi possível calcular a conta com o cadastro atual da propriedade, então o custo fica de fora.",
+            "Não foi possível calcular a conta com o cadastro atual da propriedade, então custo, composição e comparação ficam de fora.",
         )
         expect(texts).not.toContain("Total da conta")
         expect(texts).not.toContain("Divisão da conta")
@@ -139,5 +152,50 @@ describe("relatório mensal do Grupo A em PDF", () => {
         expect(texts).not.toContain("Demanda contratada")
         expect(texts).not.toContain("Demanda contratada e medida")
         expect(texts).toContain("Horário de ponta")
+    })
+
+    it("mostra a composição da conta da maior parcela para a menor", async () => {
+        const { texts } = await render()
+
+        expect(texts).toContain("Composição da conta")
+        expect(texts).toContain("A demanda e os tributos somam 87% do valor da conta.")
+        expect(texts.indexOf("Demanda")).toBeGreaterThan(-1)
+        expect(texts.indexOf("Consumo fora de ponta")).toBeLessThan(
+            texts.indexOf("Iluminação pública (CIP)"),
+        )
+        expect(texts).not.toContain("Mercado livre e mercado cativo")
+        expect(texts).not.toContain("Economia no mercado livre")
+    })
+
+    it("no mercado livre, traz o cartão de economia e a comparação do ano", async () => {
+        const { texts, pages } = await render({
+            market: [month(9, 5000, 4500), month(10, 5000, 4600)],
+        })
+
+        expect(pages).toBe(5)
+        expect(texts).toEqual(
+            expect.arrayContaining([
+                "Economia no mercado livre",
+                "8,0% em relação ao cativo",
+                "De outubro a novembro, o mercado livre custou R$\u00a0900,00 a menos que o cativo, uma economia de 9,0%.",
+                "Mês de 2026",
+                "Outubro",
+                "9.100,00",
+            ]),
+        )
+    })
+
+    it("quando o livre saiu mais caro, o cartão diz isso", async () => {
+        const { texts } = await render({ market: [month(10, 4000, 4600)] })
+
+        expect(texts).toContain("Custo a mais no mercado livre")
+        expect(texts).toContain("15,0% acima do cativo")
+    })
+
+    it("sem contrato no mês do relatório, compara os anteriores e não abre o cartão", async () => {
+        const { texts } = await render({ market: [month(8, 5000, 4500)] })
+
+        expect(texts).toContain("Mercado livre e mercado cativo")
+        expect(texts).not.toContain("Economia no mercado livre")
     })
 })

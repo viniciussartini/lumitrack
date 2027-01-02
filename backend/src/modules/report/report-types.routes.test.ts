@@ -443,6 +443,26 @@ describe("relatório mensal do Grupo A", () => {
         })
     }
 
+    async function seedContract(ownerId: string, propertyId: string) {
+        await prismaHttpTest.property.update({
+            where: { id: propertyId },
+            data: { contractingEnvironment: "ACL" },
+        })
+        await prismaHttpTest.aclContract.create({
+            data: {
+                userId: ownerId,
+                propertyId,
+                retailerName: "Comercializadora",
+                submarket: "SOUTHEAST_CENTER_WEST",
+                energySource: "CONVENTIONAL",
+                energyPricePerMwh: 300,
+                contractedVolumeMwh: 30,
+                validFrom: new Date("2026-06-01"),
+                validTo: null,
+            },
+        })
+    }
+
     async function emitPdf() {
         const { token, propertyId, meterId } = await setupProperty({ tariffGroup: "GROUP_A" })
         await prismaHttpTest.meterReading.createMany({
@@ -479,6 +499,21 @@ describe("relatório mensal do Grupo A", () => {
                 "Consumo e custo por posto",
             ]),
         )
+    })
+
+    it("no mercado livre, compara com o cativo só os meses com contrato", async () => {
+        const run = await emitPdf()
+        const owned = await prismaHttpTest.property.findFirstOrThrow()
+        await seedTariffs(owned.id)
+        await seedContract(owned.userId, owned.id)
+
+        const { status, texts } = await run()
+
+        expect(status).toBe(201)
+        expect(texts).toContain("Mercado livre e mercado cativo")
+        expect(texts).toContain("Junho")
+        expect(texts).toContain("Julho")
+        expect(texts).not.toContain("Maio")
     })
 
     // Sem catálogo tarifário cadastrado a conta não é calculável: o relatório

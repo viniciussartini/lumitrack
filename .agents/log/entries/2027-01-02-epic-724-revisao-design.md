@@ -114,3 +114,12 @@
 - **Arquivos principais:** `backend/src/modules/report/` (`groupAContent.ts`, `report.service.ts`), `generators/` (`groupAMonthlyBody.ts`, `groupAPanorama.ts`, `groupADemandPage.ts`, `stackedBar.ts`, `charts.ts`).
 - **Decisões/ADRs:** sem catálogo tarifário ou sem leitura, o relatório sai sem o custo e diz isso, em vez de falhar. Corrigido no gráfico de colunas o eixo que quebrava números acima de 10.000 em duas linhas, também no relatório mensal comum.
 - **Pendências:** composição da conta e comparação entre mercado livre e cativo, incluindo o cartão de economia.
+
+## [2027-01-02] feat: relatório mensal do Grupo A, conta e mercado livre
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** o relatório mensal do Grupo A ganha a página da conta (composição por parcela) e, no mercado livre, a comparação com o cativo de janeiro ao mês do relatório, em gráfico e tabela, mais o cartão de economia no panorama. Os valores vêm do mesmo serviço da tela de comparação. RN55 passa a `[implementado]`.
+- **Arquivos principais:** `backend/src/modules/report/` (`groupAContent.ts`, `report.service.ts`, `report.routes.ts`), `generators/` (`groupABillPage.ts`, `billParts.ts`, `charts.ts`).
+- **Decisões/ADRs:** sem contrato no mês do relatório, a comparação mostra os meses anteriores e o cartão de economia não aparece. Quando o livre sai mais caro, o cartão vira "Custo a mais no mercado livre".
+- **Pendências:** nenhuma nova.

@@ -52,6 +52,13 @@ export interface DemandRow {
     peakAt: Date | null
 }
 
+/** Custo de um mês com contrato nos dois ambientes de contratação. */
+export interface MarketMonth {
+    monthStart: Date
+    acrBrl: number
+    aclBrl: number
+}
+
 /** O que o relatório mensal do Grupo A tem além do mensal comum. */
 export interface GroupAMonthly {
     /** Vazio quando a modalidade ou o cadastro não têm demanda contratada. */
@@ -59,6 +66,8 @@ export interface GroupAMonthly {
     peakWindow: { startHour: number; endHour: number } | null
     /** `null` quando a conta do mês não pôde ser calculada. */
     bill: { totalBrl: number; breakdown: GroupABreakdown } | null
+    /** De janeiro ao mês do relatório; vazio fora do mercado livre ou sem conta. */
+    market: MarketMonth[]
 }
 
 /** Cabeçalho comum a todos os relatórios: o que foi pedido, para quem e quando. */

@@ -162,6 +162,65 @@ function drawValueLabels(doc: PDFKit.PDFDocument, plot: Plot, columns: ChartColu
     })
 }
 
+// A área do gráfico, já com a grade desenhada.
+function openPlot(doc: PDFKit.PDFDocument, max: number, positions: number): Plot {
+    const step = axisStep(max)
+    const left = MARGIN + axisWidth(doc, step)
+    const right = MARGIN + contentWidth(doc)
+    const plot: Plot = {
+        left,
+        right,
+        bottom: doc.y + 12 + PLOT_HEIGHT,
+        slot: (right - left) / Math.max(1, positions),
+        heightOf: (value) => (value / (step * TICKS)) * PLOT_HEIGHT,
+    }
+    drawGrid(doc, plot, step)
+    return plot
+}
+
+function closePlot(doc: PDFKit.PDFDocument, plot: Plot): void {
+    doc.x = MARGIN
+    doc.y = plot.bottom + 12
+}
+
+export interface ColumnGroup {
+    label: string
+    values: number[]
+}
+
+/**
+ * Gráfico de colunas lado a lado, uma cor por série.
+ *
+ * @param doc - Documento em montagem.
+ * @param groups - Uma posição do eixo por grupo, com um valor por série.
+ * @param colors - Cor de cada série, na ordem dos valores.
+ */
+export function drawGroupedChart(
+    doc: PDFKit.PDFDocument,
+    groups: ColumnGroup[],
+    colors: string[],
+): void {
+    const max = Math.max(0, ...groups.flatMap((group) => group.values))
+    const plot = openPlot(doc, max, groups.length)
+    const width = Math.min((plot.slot * 0.76) / colors.length, 18)
+    groups.forEach((group, i) => {
+        const center = centerOf(plot, i)
+        const start = center - (width * group.values.length) / 2
+        group.values.forEach((value, serie) => {
+            if (value <= 0) return
+            const height = plot.heightOf(value)
+            doc.rect(start + serie * width, plot.bottom - height, width - 1, height).fill(
+                colors[serie]!,
+            )
+        })
+        doc.font(FONTS.regular).fontSize(8).fillColor(REPORT_COLORS.muted)
+        doc.text(group.label, center - doc.widthOfString(group.label) / 2, plot.bottom + 3, {
+            lineBreak: false,
+        })
+    })
+    closePlot(doc, plot)
+}
+
 /**
  * Gráfico de colunas com eixo, linha de média opcional e traços de meta.
  *
@@ -178,27 +237,14 @@ export function drawColumnChart(
         average ?? 0,
         ...columns.flatMap((column) => [column.value ?? 0, column.target ?? 0]),
     )
-    const step = axisStep(max)
-    const left = MARGIN + axisWidth(doc, step)
-    const right = MARGIN + contentWidth(doc)
-    const plot: Plot = {
-        left,
-        right,
-        bottom: doc.y + 12 + PLOT_HEIGHT,
-        slot: (right - left) / Math.max(1, columns.length),
-        heightOf: (value) => (value / (step * TICKS)) * PLOT_HEIGHT,
-    }
-
-    drawGrid(doc, plot, step)
+    const plot = openPlot(doc, max, columns.length)
     drawColumns(doc, plot, columns)
     if (average !== undefined) {
         const y = plot.bottom - plot.heightOf(average)
         doc.dash(3, { space: 2 })
-        doc.moveTo(left, y).lineTo(right, y).lineWidth(1).stroke(REPORT_COLORS.ink)
+        doc.moveTo(plot.left, y).lineTo(plot.right, y).lineWidth(1).stroke(REPORT_COLORS.ink)
         doc.undash()
     }
     drawValueLabels(doc, plot, columns)
-
-    doc.x = MARGIN
-    doc.y = plot.bottom + 12
+    closePlot(doc, plot)
 }

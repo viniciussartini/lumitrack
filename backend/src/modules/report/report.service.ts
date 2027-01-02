@@ -37,7 +37,12 @@ import { UnsupportedReportTargetError } from "@/modules/report/report.errors.js"
 import { buildAlertsDocument } from "@/modules/report/documents/alertsDocument.js"
 import { buildDemandDocument } from "@/modules/report/documents/demandDocument.js"
 import { buildPowerQualityDocument } from "@/modules/report/documents/powerQualityDocument.js"
-import { buildDemandRows, buildGroupAContent } from "@/modules/report/groupAContent.js"
+import {
+    buildDemandRows,
+    buildGroupAContent,
+    fetchMarketMonths,
+} from "@/modules/report/groupAContent.js"
+import type { PropertyComparisonService } from "@/modules/consumption/comparison/property-comparison.service.js"
 import type { GroupABreakdown } from "@/modules/consumption/billing/billing.types.js"
 import { resolveContractedDemands } from "@/shared/tariff/contractedDemand.js"
 import { generateReportCsv } from "@/modules/report/generators/reportCsv.js"
@@ -137,6 +142,7 @@ export class ReportService {
      * @param meterQualityRepository - Estatísticas elétricas por fase, para o relatório de qualidade de energia.
      * @param meterDemandRollupRepository - Demanda medida do mês, para o relatório de demanda.
      * @param goalRepository - Meta de consumo do ano, para o relatório mensal.
+     * @param comparisonService - Mercado livre contra cativo, para o mensal do Grupo A.
      * @param now - Relógio injetável, para os testes fixarem "hoje".
      */
     constructor(
@@ -152,6 +158,7 @@ export class ReportService {
         private readonly meterQualityRepository: MeterQualityRepository,
         private readonly meterDemandRollupRepository: MeterDemandRollupRepository,
         private readonly goalRepository: Pick<GoalRepository, "findAllByProperty">,
+        private readonly comparisonService: Pick<PropertyComparisonService, "compareAclToAcr">,
         private readonly now: () => Date = () => new Date(),
     ) {}
 
@@ -371,6 +378,9 @@ export class ReportService {
                 ? await this.buildMonthly(userId, input, meterId, kpis.totalKwh)
                 : null
 
+        const isGroupAMonthly =
+            input.targetType === "PROPERTY" && property.tariffGroup === "GROUP_A"
+
         return {
             ...base,
             kpis,
@@ -382,9 +392,8 @@ export class ReportService {
             children: await this.buildChildren(input, period, kpis.totalKwh),
             monthly: monthly?.extras ?? null,
             ...(monthly &&
-                input.targetType === "PROPERTY" &&
-                property.tariffGroup === "GROUP_A" &&
-                (await this.buildGroupA(property, meterId, period, monthly.bill))),
+                isGroupAMonthly &&
+                (await this.buildGroupA(userId, property, meterId, monthly))),
         }
     }
 
@@ -398,22 +407,26 @@ export class ReportService {
         const previous = await this.buildMonthComparison(input.month, meterId, totalKwh)
         const goal = await this.buildGoal(userId, input, meterId)
         const extras: ReportMonthlyExtras = { costBrl: bill.costBrl, ...previous, goal }
-        return { extras, bill }
+        return { extras, bill, month: input.month }
     }
 
     private async buildGroupA(
+        userId: string,
         property: PropertyResponse,
         meterId: string,
-        period: { from: Date; to: Date },
-        bill: { costBrl: number | null; breakdown?: GroupABreakdown },
+        {
+            bill,
+            month,
+        }: { bill: { costBrl: number | null; breakdown?: GroupABreakdown }; month: string },
     ) {
         return buildGroupAContent(property, {
             distributor: await this.distributorRepository.findById(property.distributorId),
             rollups: await this.meterDemandRollupRepository.findByMeterAndPeriod(
                 meterId,
-                period.from,
+                monthToPeriod(month).from,
             ),
             bill,
+            market: await fetchMarketMonths(this.comparisonService, userId, property, month),
         })
     }
 
