@@ -43,7 +43,7 @@
 | 28 | Metas (+ alerta de meta) | **Concluída** (épico #481: #482–#487, PR #488 → staging) |
 | 29 | Painel v2 — widgets novos | **Concluída** (épico #489: #490–#494, PR #495 → staging) |
 | 30 | Sessões ativas | **Concluída** (#500 e #501, PRs #502 e #503 → staging) |
-| 31 | Simulador IoT e revisão do design — consumo realista, painel novo, textos, e-mails, relatório PDF e Modbus TCP/RTU | **Épico A em produção** (PR #692, 2026-12-29) — ampliada em 2026-12-28 para 17 itens em três épicos; o C é o próximo, e o B vem depois |
+| 31 | Simulador IoT e revisão do design — consumo realista, painel novo, textos, e-mails, relatório PDF e Modbus TCP/RTU | **Épico A em produção** (PR #692, 2026-12-29); **épico C em `staging`** (PR #730, 2027-01-02) — ampliada em 2026-12-28 para 17 itens em três épicos; falta o B |
 | 32 | Alto, ajustes baratos e contexto em dia — exportação da demo, corpo malformado, ReDoS, simulação que falha fechado, documentação viva | **Concluída** (#534, #538, #537, #542 e épico #511: #525–#529; PRs #555–#559 → `staging`) |
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
@@ -2892,7 +2892,7 @@ Tratado como item de spike na Fase 21, validado contra a REN vigente e registrad
 - **Priority:** P2 · **Size:** XL
 - **Branch:** `epic/724-revisao-design`, a partir de `staging`.
 - **Executa:** depois das Fases 34, 35 e 36, antes do épico B.
-- **Situação:** implementado na branch em 2027-01-02 (épico #724, itens 13 a 17 nas sub-issues #725 a #729). Aguarda o merge na `staging` e a promoção à `main`.
+- **Situação:** na `staging` desde 2027-01-02 (PR #730; épico #724, itens 13 a 17 nas sub-issues #725 a #729, mais o #731). Aguarda a promoção à `main`.
 
 ### 13. Textos, mensagens de erro e landing
 
@@ -4530,3 +4530,18 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 **Para a promoção:** o épico C não traz migração nem variável nova. Conferir na `staging` os PDFs de cada tipo com dados de demonstração, um e-mail recebido de fato quando houver provedor, e um cadastro novo gravando o consentimento na versão 1.8. Continuam valendo as conferências do replanejamento anterior.
 
 **Próximo:** épico B da Fase 31 (itens 8 a 12).
+
+### Replanejamento de 2027-01-02 (épico C da Fase 31 mesclado em `staging`)
+
+**O que mudou:**
+
+- O PR #730 foi mesclado na `staging` em 2027-01-02, às 18:00 UTC.
+- A revisão pediu mudanças, com dois bloqueios e oito sugestões, todos implementados no mesmo PR. Um dia isolado apagava o trecho de linha anterior nos gráficos diários, e a frase da meta comparava o mês em curso com a meta inteira.
+- O CI falhou uma vez: o teste da versão do consentimento procurava o cabeçalho antigo da Política de Privacidade.
+- **#731:** sub-issue aberta durante a revisão. Uma tabela que começava no fim da página saía com o cabeçalho duplicado, defeito anterior ao épico.
+- **Regras:** a RN54 deixa o mês em curso fora da frase da meta, a RN55 diz "até a emissão" quando o mês não terminou, e a RN56 passa a deduzir a tensão nominal da fase de maior média.
+- O `Closes` não fecha o épico fora da branch padrão, então o #724 é fechado à mão.
+
+**Para a promoção:** o épico C não traz migração nem variável nova. A aparência dos PDFs não foi conferida depois das correções: abrir um de qualidade de energia com falhas de leitura, um de demanda na modalidade Azul e o mensal do Grupo A. Continuam valendo as conferências dos replanejamentos anteriores.
+
+**Próximo:** épico B da Fase 31 (itens 8 a 12), que ainda não tem issues.
