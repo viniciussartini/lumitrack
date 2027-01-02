@@ -198,7 +198,7 @@ const AccountSummaryCard = ({ user }: { user: User }) => {
                     <div className="text-14-5 mt-2" style={{ fontFeatureSettings: "'tnum' 1" }}>
                         {propertiesCount !== undefined
                             ? `${propertiesCount} vinculada${propertiesCount === 1 ? "" : "s"}`
-                            : "—"}
+                            : "-"}
                     </div>
                 </div>
                 <div className="py-18px px-5">
@@ -373,21 +373,21 @@ const ProfileReadView = ({ user }: { user: User }) => {
         <div className="pb-18px grid grid-cols-1 gap-x-6 gap-y-4 px-5 pt-1.5 sm:grid-cols-2">
             {isIndividual ? (
                 <>
-                    <ProfileField label="Nome" value={user.firstName ?? "—"} />
-                    <ProfileField label="Sobrenome" value={user.lastName ?? "—"} />
+                    <ProfileField label="Nome" value={user.firstName ?? "-"} />
+                    <ProfileField label="Sobrenome" value={user.lastName ?? "-"} />
                     <ProfileField
                         label="CPF"
-                        value={user.cpf ? maskCpf(user.cpf) : "—"}
+                        value={user.cpf ? maskCpf(user.cpf) : "-"}
                         tabularNums
                     />
                 </>
             ) : (
                 <>
-                    <ProfileField label="Razão social" value={user.companyName ?? "—"} />
-                    <ProfileField label="Nome fantasia" value={user.tradeName ?? "—"} />
+                    <ProfileField label="Razão social" value={user.companyName ?? "-"} />
+                    <ProfileField label="Nome fantasia" value={user.tradeName ?? "-"} />
                     <ProfileField
                         label="CNPJ"
-                        value={user.cnpj ? maskCnpj(user.cnpj) : "—"}
+                        value={user.cnpj ? maskCnpj(user.cnpj) : "-"}
                         tabularNums
                     />
                 </>

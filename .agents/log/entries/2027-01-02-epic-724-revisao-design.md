@@ -24,3 +24,12 @@
 - **Arquivos principais:** `frontend/src/components`, `frontend/src/pages`, `frontend/src/types/property.types.ts`, `frontend/src/lib/peakHours.ts`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** nenhuma.
+
+## [2027-01-02] feat: valor ausente como "-" e bandeiras com três casas
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** valor ausente aparece como "-" em toda a interface. O acréscimo das bandeiras aparece com três casas, como é publicado, e o Painel passa a usar o mesmo formatador da lista de bandeiras.
+- **Arquivos principais:** `frontend/src/lib/format.ts`, `frontend/src/types/tariff-flag.types.ts`, `frontend/src/components/dashboard/DashboardKpiRow.tsx`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.

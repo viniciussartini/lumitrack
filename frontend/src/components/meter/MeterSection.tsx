@@ -179,18 +179,18 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         <MeterStat
                             label="Potência"
                             value={
-                                lastKnownPowerW !== undefined ? formatPowerKw(lastKnownPowerW) : "—"
+                                lastKnownPowerW !== undefined ? formatPowerKw(lastKnownPowerW) : "-"
                             }
                             className="border-divider border-r"
                         />
                         <MeterStat
                             label="Tensão"
-                            value={!isStale && reading ? formatVoltageRms(reading.voltage) : "—"}
+                            value={!isStale && reading ? formatVoltageRms(reading.voltage) : "-"}
                             className="border-divider border-r"
                         />
                         <MeterStat
                             label="Corrente"
-                            value={!isStale && reading ? formatCurrentRms(reading.current) : "—"}
+                            value={!isStale && reading ? formatCurrentRms(reading.current) : "-"}
                         />
                     </div>
                 </div>

@@ -104,7 +104,7 @@ describe("LandingPage — bandeira tarifária vigente", () => {
         renderWithProviders(<LandingPage />)
 
         expect(await screen.findByText("Bandeira Amarela")).toBeInTheDocument()
-        expect(screen.getByText(/\+ R\$\s?1,89\s?\/ 100 kWh/)).toBeInTheDocument()
+        expect(screen.getByText(/\+ R\$\s?1,885\s?\/ 100 kWh/)).toBeInTheDocument()
     })
 
     it("não mostra a tag de bandeira enquanto carrega ou em erro", async () => {

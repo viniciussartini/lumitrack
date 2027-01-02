@@ -73,7 +73,7 @@ const Row = ({ alert, onEdit }: RowProps) => (
                     {alert.target.name}
                 </Link>
             ) : (
-                "—"
+                "-"
             )}
         </td>
         <td className={cn("text-right", "font-features-['tnum'_1]")}>

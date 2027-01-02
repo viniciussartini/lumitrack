@@ -15,6 +15,7 @@ import {
     TARIFF_FLAG_LABELS,
     TARIFF_FLAG_TEXT_CLASS,
     tariffFlagPer100Kwh,
+    formatTariffFlagNote,
 } from "@/types/tariff-flag.types"
 import type { ConsumptionBucket } from "@/types/consumption.types"
 import type { ReadingPayload } from "@/lib/sse/appStream"
@@ -90,18 +91,18 @@ export const DashboardKpiRow = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <LiveKpiCard
                 label="Potência agora"
-                value={lastKnownPowerW !== undefined ? formatPowerKw(lastKnownPowerW) : "—"}
+                value={lastKnownPowerW !== undefined ? formatPowerKw(lastKnownPowerW) : "-"}
                 subValue={
                     estimatedCostPerHour !== null
                         ? `≈ ${formatBrl(estimatedCostPerHour)}/h estimado`
-                        : "—"
+                        : "-"
                 }
                 isLive={currentPowerKw !== null}
             />
 
             <LiveKpiCard
                 label="Consumo hoje"
-                value={dayQuery.isSuccess ? `${formatKwh(todayKwh)}kWh` : "—"}
+                value={dayQuery.isSuccess ? `${formatKwh(todayKwh)}kWh` : "-"}
                 subValue={
                     todayDelta !== null ? (
                         <span
@@ -112,39 +113,35 @@ export const DashboardKpiRow = ({
                             {signedPercentFormatter.format(todayDelta)} vs. ontem
                         </span>
                     ) : (
-                        "—"
+                        "-"
                     )
                 }
             />
 
             <LiveKpiCard
                 label="Custo projetado · mês"
-                value={projectedMonthCost !== null ? formatBrl(projectedMonthCost) : "—"}
-                subValue={monthQuery.isSuccess ? `fechamento em ${daysToClose} dias` : "—"}
+                value={projectedMonthCost !== null ? formatBrl(projectedMonthCost) : "-"}
+                subValue={monthQuery.isSuccess ? `fechamento em ${daysToClose} dias` : "-"}
             />
 
             <LiveKpiCard
                 label="Bandeira vigente"
-                value={tariffFlag ? TARIFF_FLAG_LABELS[tariffFlag.currentFlag] : "—"}
+                value={tariffFlag ? TARIFF_FLAG_LABELS[tariffFlag.currentFlag] : "-"}
                 subValue={
                     tariffFlag ? (
                         <span className={TARIFF_FLAG_TEXT_CLASS[tariffFlag.currentFlag]}>
-                            {formatFlagNote(
+                            {formatTariffFlagNote(
                                 tariffFlagPer100Kwh(tariffFlag, tariffFlag.currentFlag),
                             )}
                         </span>
                     ) : (
-                        "—"
+                        "-"
                     )
                 }
             />
         </div>
     )
 }
-
-/** "sem acréscimo" (bandeira verde, tipicamente 0) ou "+ R$ X / 100 kWh". */
-const formatFlagNote = (per100Kwh: number): string =>
-    per100Kwh === 0 ? "sem acréscimo" : `+ ${formatBrl(per100Kwh)} / 100 kWh`
 
 /**
  * Tarifa efetiva (R$/kWh) do bucket de hora mais recente com consumo real,

@@ -15,10 +15,10 @@ import { cn } from "@/lib/cn"
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "@/types/pagination.types"
 import type { AlertWithStatus } from "@/types/alert.types"
 
-// "—" enquanto a query do KPI ainda carrega, em vez de um 0 falso-positivo
+// "-" enquanto a query do KPI ainda carrega, em vez de um 0 falso-positivo
 // até o primeiro fetch responder.
-const kpiValueOrDash = (isLoading: boolean, value: number): number | "—" =>
-    isLoading ? "—" : value
+const kpiValueOrDash = (isLoading: boolean, value: number): number | "-" =>
+    isLoading ? "-" : value
 
 /**
  * Inbox global de alertas — /alertas, conforme `isAlerts` de
@@ -279,7 +279,7 @@ const AlertHistorySection = ({
 
 interface KpiCardProps {
     label: string
-    value: number | "—"
+    value: number | "-"
     /** "Em disparo agora" — dot pulsante + cor de destaque, sempre (mesmo
      * com valor 0), fiel ao protótipo (é o KPI que representa o estado ao
      * vivo, não uma contagem neutra como "Alertas ativos"). */

@@ -1,5 +1,3 @@
-import { formatBrl } from "@/lib/format"
-
 /**
  * Bandeira tarifária vigente — config singleton (não por usuário/propriedade),
  * espelha `backend/src/modules/tariff-flag/tariff-flag.repository.ts`
@@ -90,8 +88,16 @@ export const tariffFlagPer100Kwh = (config: TariffFlagConfig, flag: TariffFlag):
     }
 }
 
+// O acréscimo é publicado com três casas: arredondar para duas mudaria o valor.
+const flagRateFormatter = new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+})
+
 /** "sem acréscimo" (valor 0) ou "+ R$ X / 100 kWh" — sempre a partir do
  * valor REAL da API, nunca dos números de exemplo do handoff. Extraído de
  * `TariffFlagListCard` quando a Landing/Login viraram consumidores reais. */
 export const formatTariffFlagNote = (per100Kwh: number): string =>
-    per100Kwh === 0 ? "sem acréscimo" : `+ ${formatBrl(per100Kwh)} / 100 kWh`
+    per100Kwh === 0 ? "sem acréscimo" : `+ ${flagRateFormatter.format(per100Kwh)} / 100 kWh`

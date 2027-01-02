@@ -32,7 +32,7 @@ const computeIsStale = (reading: ReadingPayload | undefined): boolean =>
  * há mais de `STALE_THRESHOLD_MS`), com fallback REST de potência quando o
  * SSE ainda não entregou nenhuma leitura deste medidor (aba recém-aberta,
  * medidor que demora a reportar) — sem isso, os cards de potência ficavam em
- * "—" indefinidamente mesmo com leituras recentes já persistidas.
+ * "-" indefinidamente mesmo com leituras recentes já persistidas.
  */
 export const useLiveMeterReading = (
     targetType: TargetType,

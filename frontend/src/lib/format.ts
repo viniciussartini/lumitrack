@@ -21,10 +21,10 @@ const percentFormatter = new Intl.NumberFormat("pt-BR", {
 /**
  * Formata um valor numérico em BRL.
  * formatBrl(1234.5) → "R$ 1.234,50"
- * formatBrl(null)   → "—"
+ * formatBrl(null)   → "-"
  */
 export const formatBrl = (value: number | null | undefined): string => {
-    if (value === null || value === undefined) return "—"
+    if (value === null || value === undefined) return "-"
     return brlFormatter.format(value)
 }
 
@@ -32,10 +32,10 @@ export const formatBrl = (value: number | null | undefined): string => {
  * Formata um valor decimal (0–1) como porcentagem.
  * formatPercent(0.12) → "12%"
  * formatPercent(0.125) → "12,5%"
- * formatPercent(null) → "—"
+ * formatPercent(null) → "-"
  */
 export const formatPercent = (value: number | null | undefined): string => {
-    if (value === null || value === undefined) return "—"
+    if (value === null || value === undefined) return "-"
     return percentFormatter.format(value)
 }
 

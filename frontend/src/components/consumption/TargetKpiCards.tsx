@@ -18,8 +18,8 @@ const LoadingValue = () => (
 /**
  * KPIs "Consumo hoje" e "Custo do mês" do detalhe de Área e Dispositivo —
  * dado real do resumo de consumo. Enquanto o resumo carrega mostram um
- * placeholder; sem leitura ainda, "—"; com o custo não calculável (Grupo A e
- * Tarifa Branca) o custo também é "—", explicado, e nunca zero.
+ * placeholder; sem leitura ainda, "-"; com o custo não calculável (Grupo A e
+ * Tarifa Branca) o custo também é "-", explicado, e nunca zero.
  */
 export const TargetKpiCards = ({ kpis }: TargetKpiCardsProps) => {
     const { isLoading, todayKwh, month } = kpis
@@ -33,7 +33,7 @@ export const TargetKpiCards = ({ kpis }: TargetKpiCardsProps) => {
                     isLoading ? (
                         <LoadingValue />
                     ) : todayKwh === null ? (
-                        "—"
+                        "-"
                     ) : (
                         <>
                             {formatKwh(todayKwh)}
@@ -48,7 +48,7 @@ export const TargetKpiCards = ({ kpis }: TargetKpiCardsProps) => {
                     isLoading ? (
                         <LoadingValue />
                     ) : month?.costBrl == null ? (
-                        "—"
+                        "-"
                     ) : (
                         formatBrl(month.costBrl)
                     )

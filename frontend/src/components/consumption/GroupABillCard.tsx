@@ -159,7 +159,7 @@ const DemandPostTable = ({ demandByPost }: DemandPostTableProps) => (
             <tbody className="divide-divider divide-y">
                 {demandByPost.map((d) => (
                     <tr key={d.post ?? "single"} className="text-text">
-                        <td className="px-4 py-3">{d.post ? TARIFF_POST_LABELS[d.post] : "—"}</td>
+                        <td className="px-4 py-3">{d.post ? TARIFF_POST_LABELS[d.post] : "-"}</td>
                         <td className="px-4 py-3 text-right font-mono tabular-nums">
                             {formatKw(d.contractedDemandKw)}
                         </td>
