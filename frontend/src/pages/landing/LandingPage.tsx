@@ -116,8 +116,8 @@ const LandingHero = () => (
             </h1>
             <p className="text-text/80 mt-22px leading-1-55 max-w-[44ch] text-base">
                 O LumiTrack acompanha o consumo das suas unidades em tempo real, projeta o valor da
-                fatura e simula cenários para todos os grupos tarifários do sistema elétrico
-                brasileiro — do residencial B1 ao industrial de alta tensão.
+                fatura e simula cenários para todos os grupos tarifários do Brasil, do residencial
+                B1 ao industrial de alta tensão.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
                 <Button asChild size="lg">
@@ -271,19 +271,27 @@ const LiveAreaChart = () => (
 )
 
 const METRICS = [
-    { value: "−18%", accent: "text-accent", label: "na conta média nos 3 primeiros meses" },
     { value: "24/7", accent: "", label: "leitura contínua de cada unidade" },
-    { value: "B1–A1", accent: "text-status-warning", label: "todos os grupos tarifários cobertos" },
+    {
+        value: "B1 a A1",
+        accent: "text-status-warning",
+        label: "todos os grupos tarifários cobertos",
+    },
     { value: "1 min", accent: "", label: "para cadastrar uma unidade e ver dados" },
 ]
 
 const LandingMetrics = () => (
     <section className="max-w-1200px mx-auto px-5 py-2 sm:px-8">
-        <Blueprint className="grid grid-cols-2 p-0 lg:grid-cols-4">
+        <Blueprint className="grid grid-cols-2 p-0 lg:grid-cols-3">
             {METRICS.map((metric, i) => (
                 <div
                     key={metric.label}
-                    className={`p-6 ${i > 0 ? "border-divider border-t lg:border-t-0 lg:border-l" : ""}`}
+                    className={cn(
+                        "p-6",
+                        i === 0
+                            ? "col-span-2 lg:col-span-1"
+                            : "border-divider border-t lg:border-t-0 lg:border-l",
+                    )}
                 >
                     <div
                         className={`font-heading font-features-['tnum'_1] text-4xl leading-none font-semibold ${metric.accent}`}
@@ -302,28 +310,28 @@ const FEATURES = [
         icon: Zap,
         title: "Consumo em tempo real",
         description:
-            "Veja kW e custo estimado no instante, por unidade, com projeção da fatura fechada no fim do ciclo.",
+            "Veja a potência em kW e o custo estimado de cada unidade na hora, com a projeção da fatura no fim do ciclo.",
         colorClass: "border-accent text-accent",
     },
     {
         icon: TrendingUp,
         title: "Histórico e tendências",
         description:
-            "Compare dias, meses e anos. Identifique picos, sazonalidade e desvios antes que virem surpresa.",
+            "Compare dias, meses e anos e encontre picos, sazonalidade e desvios antes de a fatura chegar.",
         colorClass: "border-accent text-accent",
     },
     {
         icon: BarChart3,
         title: "Comparação entre unidades",
         description:
-            "Coloque casa, loja e galpão lado a lado. Descubra qual unidade puxa o custo e por quê.",
+            "Coloque casa, loja e galpão lado a lado e descubra qual unidade puxa o custo e por quê.",
         colorClass: "border-accent text-accent",
     },
     {
         icon: Flag,
         title: "Bandeiras tarifárias",
         description:
-            "Verde, amarela ou vermelha — o painel reflete a bandeira vigente e recalcula seu custo automaticamente.",
+            "O painel mostra a bandeira vigente (verde, amarela ou vermelha) e recalcula seu custo automaticamente.",
         colorClass: "border-status-highlight text-status-highlight",
     },
 ]
@@ -368,7 +376,7 @@ const FLAGS = [
     {
         name: "Verde",
         description:
-            "Condições favoráveis de geração. Sem acréscimo na tarifa — a hora mais barata de consumir.",
+            "As condições de geração estão favoráveis e a tarifa não tem acréscimo. É a hora mais barata de consumir.",
         value: "+ R$ 0,00",
         colorClass: "text-status-success",
         barClass: "bg-status-success",
@@ -376,16 +384,16 @@ const FLAGS = [
     {
         name: "Amarela",
         description:
-            "Geração mais cara. Um acréscimo moderado por 100 kWh — hora de acompanhar de perto.",
-        value: "+ R$ 1,88",
+            "A geração está mais cara e há um acréscimo moderado a cada 100 kWh. Vale acompanhar o consumo de perto.",
+        value: "+ R$ 1,885",
         colorClass: "text-status-warning",
         barClass: "bg-status-warning",
     },
     {
         name: "Vermelha",
         description:
-            "Geração no limite. O maior acréscimo por 100 kWh — deslocar consumo faz diferença real.",
-        value: "+ até R$ 7,87",
+            "A geração está no limite e o acréscimo a cada 100 kWh é o maior. Deslocar o consumo faz diferença na conta.",
+        value: "+ até R$ 7,877",
         colorClass: "text-status-danger",
         barClass: "bg-status-danger",
     },
@@ -398,8 +406,8 @@ const LandingFlags = () => (
         </span>
         <hr className="border-divider mt-3.5 mb-3 border-t" />
         <p className="text-text/78 leading-1-55 max-w-[60ch] text-base">
-            O sistema elétrico brasileiro sinaliza o custo de geração por cores. O LumiTrack aplica
-            o acréscimo certo ao seu consumo, para você saber o impacto no bolso em tempo real.
+            A cor da bandeira indica quanto custa gerar energia. O LumiTrack aplica o acréscimo ao
+            seu consumo e mostra quanto ele pesa na conta.
         </p>
         <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-3">
             {FLAGS.map((flag) => (
@@ -440,13 +448,13 @@ const LandingReports = () => (
                 de decidir
             </h2>
             <p className="text-text/78 text-15-5 leading-1-55 mt-5">
-                Troque de grupo tarifário no simulador e veja o resultado em reais. Compare tarifa
-                convencional, branca e horária — e exporte relatórios prontos para a diretoria ou
+                Troque de grupo tarifário no simulador e veja o resultado em reais. Compare as
+                tarifas convencional, branca e horária e exporte o relatório para a diretoria ou
                 para o contador.
             </p>
             <ul className="mt-22px flex list-none flex-col gap-3 p-0">
                 <li className="text-14-5 flex gap-3 leading-[1.4]">
-                    <span className="text-accent font-bold">→</span>Projeção de fatura por unidade e
+                    <span className="text-accent font-bold">→</span>Projeção da fatura por unidade e
                     consolidada
                 </li>
                 <li className="text-14-5 flex gap-3 leading-[1.4]">
@@ -525,14 +533,14 @@ const AUDIENCE = [
         tagClass: "tag-accent",
         title: "Sua casa sob controle",
         description:
-            "Acompanhe o consumo do dia, receba a projeção da conta e descubra quais hábitos pesam na fatura — sem planilha, direto no painel.",
+            "Acompanhe no painel o consumo do dia e a projeção da conta e descubra quais hábitos pesam na fatura, sem precisar de planilha.",
     },
     {
         tagLabel: "Pessoa jurídica",
         tagClass: "bg-status-highlight/15 text-status-highlight",
         title: "Todas as unidades, um painel",
         description:
-            "Consolide filiais, compare centros de custo e simule mudanças de tarifa em escala. Relatórios prontos para gestão de energia e compliance.",
+            "Consolide filiais, compare centros de custo e simule mudanças de tarifa em várias unidades. Os relatórios servem à gestão de energia e ao compliance.",
     },
 ]
 
@@ -556,7 +564,18 @@ const LandingAudience = () => (
 
 const LandingClose = () => (
     <section className="max-w-1200px mx-auto px-5 py-12 sm:px-8 md:py-18">
-        <Blueprint className="bg-accent-900 p-8 text-white sm:p-14">
+        <Blueprint className="bg-accent-900 relative isolate p-8 text-white sm:p-14">
+            <div
+                aria-hidden="true"
+                data-testid="landing-close-decoration"
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+            >
+                <img
+                    src="/lumitrack-logo.svg"
+                    alt=""
+                    className="absolute -top-24 -right-22 aspect-8/9 h-auto w-2/5 max-w-120 min-w-75 opacity-20"
+                />
+            </div>
             <h2 className="font-heading max-w-[20ch] text-[clamp(28px,3.6vw,44px)] leading-[1.03] uppercase">
                 Comece a monitorar suas unidades hoje.
             </h2>

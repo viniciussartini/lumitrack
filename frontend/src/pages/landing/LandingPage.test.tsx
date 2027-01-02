@@ -120,3 +120,28 @@ describe("LandingPage — bandeira tarifária vigente", () => {
         expect(screen.queryByText(/^Bandeira /)).not.toBeInTheDocument()
     })
 })
+
+describe("LandingPage — conteúdo", () => {
+    it("não promete um percentual de economia", () => {
+        renderWithProviders(<LandingPage />)
+
+        expect(screen.queryByText(/18%/)).not.toBeInTheDocument()
+        expect(screen.getByText("B1 a A1")).toBeInTheDocument()
+    })
+
+    it("mostra os acréscimos das bandeiras com três casas", () => {
+        renderWithProviders(<LandingPage />)
+
+        expect(screen.getByText("+ R$ 1,885")).toBeInTheDocument()
+        expect(screen.getByText("+ até R$ 7,877")).toBeInTheDocument()
+    })
+
+    it("esconde do leitor de tela o desenho de fundo da chamada final", () => {
+        renderWithProviders(<LandingPage />)
+
+        expect(screen.getByTestId("landing-close-decoration")).toHaveAttribute(
+            "aria-hidden",
+            "true",
+        )
+    })
+})
