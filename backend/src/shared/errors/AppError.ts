@@ -4,18 +4,14 @@
  */
 export class AppError extends Error {
     public readonly statusCode: number
-    public readonly isOperational: boolean
 
     /**
      * @param message - Mensagem enviada ao cliente.
      * @param statusCode - Status HTTP da resposta.
-     * @param isOperational - `true` para falha prevista. Não altera a resposta: a mensagem
-     *   vai ao cliente nos dois casos.
      */
-    constructor(message: string, statusCode = 500, isOperational = true) {
+    constructor(message: string, statusCode = 500) {
         super(message)
         this.statusCode = statusCode
-        this.isOperational = isOperational
         Object.setPrototypeOf(this, new.target.prototype) // necessário para instanceof funcionar com herança em TS
     }
 }

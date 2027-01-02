@@ -57,3 +57,12 @@
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** corrigida: o `.prettierignore` citava um PR.
 - **Notas:** um `calc()` que já existia no `ConfirmDialog.tsx` entrou na linha de base, que passa a 111 ocorrências. Os limites que as travas continuam tendo estão no `06` e no `10`.
+
+## [2027-01-01] refactor: AppError sem a marca que não alterava a resposta
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** refactor
+- **O quê:** `isOperational` saiu da `AppError`. Nenhum código lia a marca nem a passava como `false`, e o construtor sugeria que ela escondia a mensagem do cliente.
+- **Arquivos principais:** `backend/src/shared/errors/AppError.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.
