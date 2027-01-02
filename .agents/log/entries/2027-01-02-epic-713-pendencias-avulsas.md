@@ -19,3 +19,13 @@
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** sugerida: nos testes de rota, o cadastro de medidor aciona o `IoTConnectionManager` real, que fica tentando conectar a um broker que não existe depois que o banco é limpo.
 - **Notas:** o arquivo `app.ownership-404.test.ts` caiu de cerca de 67 s para 46 s, sem mudar limite de tempo.
+
+## [2027-01-02] chore: rotas de medidor recebem o gerenciador de conexões
+
+- **Branch:** `epic/713-pendencias-avulsas`
+- **Tipo:** chore
+- **O quê:** o controlador de medidores buscava o `IoTConnectionManager` sozinho, e nos testes de rota cada cadastro abria uma conexão que continuava tentando depois do caso. O gerenciador agora é entregue pelo `server.ts` em `createApp({ meterConnections })`; sem ele, nenhuma conexão é aberta.
+- **Arquivos principais:** `backend/src/app.ts`, `backend/src/server.ts`, `backend/src/modules/meter/meter.controller.ts`, `backend/src/modules/meter/meter.routes.ts`, `backend/src/modules/meter/meter.connections.routes.test.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** sugerida: uma falha ao buscar a configuração de conexão, depois da resposta, não é capturada e derruba o processo.
+- **Notas:** as montagens de medidor e do stream viraram `mountIotRoutes`, e a exceção de complexidade de `app.ts` no ESLint deixou de ser necessária. `removeDeletedMeters.test.ts` passou a entregar o gerenciador real.

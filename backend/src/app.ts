@@ -51,6 +51,7 @@ import { pldQuoteRoutes } from "./modules/pld-quote/pld-quote.routes.js"
 import { alertEventRoutes } from "./modules/alert-event/alert-event.routes.js"
 import { notificationRoutes } from "./modules/notification/notification.routes.js"
 import { meterRoutes } from "./modules/meter/meter.routes.js"
+import type { MeterConnections } from "./modules/meter/meter.controller.js"
 import { meterReadingRoutes } from "./modules/meter/meter-reading.routes.js"
 import { consumptionRoutes } from "./modules/consumption/consumption.routes.js"
 import { IoTDataProcessor } from "./modules/iot/iot-worker/IoTDataProcessor.js"
@@ -74,6 +75,8 @@ export interface AppDependencies {
     ingestionHealth?: () => IngestionHealth
     // Aviso de exclusão concluída, para o worker largar o que saiu do banco.
     onRecordDeleted?: () => void
+    // Sem o worker IoT (testes), criar ou editar medidor não abre conexão.
+    meterConnections?: MeterConnections
     globalRateLimiter?: RequestHandler
     authRateLimiter?: RequestHandler
     authIpRateLimiter?: RequestHandler
@@ -146,6 +149,23 @@ function mountDeletionNotices(
     )
 }
 
+// Medidores e o stream das leituras dependem do que o worker IoT entrega.
+function mountIotRoutes(
+    app: Express,
+    authenticate: RequestHandler,
+    prismaClient: PrismaClient,
+    { processor, userEventHub, meterConnections }: AppDependencies,
+): void {
+    const revalidateStreams = createStreamRevalidator(userEventHub)
+    app.use(
+        "/api/meters",
+        meterRoutes(authenticate, prismaClient, revalidateStreams, meterConnections),
+    )
+    if (processor && userEventHub) {
+        app.use("/api/iot", iotStreamRoutes(authenticate, prismaClient, processor, userEventHub))
+    }
+}
+
 /**
  * Ponto de composição da API: monta repositories, services e controllers, registra os
  * middlewares na ordem em que valem e expõe as rotas. Não abre porta nem inicia
@@ -163,7 +183,6 @@ export function createApp(deps: AppDependencies = {}) {
     const sendEmailChangeConfirmation =
         deps.sendEmailChangeConfirmation ?? realSendEmailChangeConfirmation
     const sendEmailChangedNotice = deps.sendEmailChangedNotice ?? realSendEmailChangedNotice
-    const processor = deps.processor
     const userEventHub = deps.userEventHub
     const alertEvaluator = deps.alertEvaluator
     const notificationStore = deps.notificationStore ?? new NotificationStore()
@@ -330,7 +349,7 @@ export function createApp(deps: AppDependencies = {}) {
     app.use("/api/pld-quotes", pldQuoteRoutes(authenticate, prismaClient))
     app.use("/api/alert-events", alertEventRoutes(authenticate, prismaClient))
     app.use("/api/notifications", notificationRoutes(authenticate, notificationStore))
-    app.use("/api/meters", meterRoutes(authenticate, prismaClient, revalidateStreams))
+    mountIotRoutes(app, authenticate, prismaClient, deps)
     app.use("/api/meter-readings", meterReadingRoutes(authenticate, prismaClient))
     app.use("/api/consumption", consumptionRoutes(authenticate, prismaClient))
     app.use("/api/reports", reportRoutes(authenticate, prismaClient, auditService))
@@ -341,10 +360,6 @@ export function createApp(deps: AppDependencies = {}) {
         sessionRoutes(authenticate, prismaClient, auditService, revalidateStreams),
     )
     app.use("/api/demand", demandRoutes(authenticate, prismaClient))
-
-    if (processor && userEventHub) {
-        app.use("/api/iot", iotStreamRoutes(authenticate, prismaClient, processor, userEventHub))
-    }
 
     app.use(createErrorHandler(auditService, appLogger))
 

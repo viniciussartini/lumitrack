@@ -22,6 +22,7 @@ const forgottenAlerts: string[] = []
 
 const app = createApp({
     prismaClient: prismaHttpTest,
+    meterConnections: manager,
     onRecordDeleted: () => {
         void removeDeletedMeters({
             manager,

@@ -205,6 +205,7 @@ const app = createApp({
     userEventHub,
     alertEvaluator,
     notificationStore,
+    meterConnections: manager,
     ingestionHealth: () =>
         evaluateIngestionHealth({
             now: new Date(),
