@@ -42,3 +42,12 @@
 - **Arquivos principais:** `frontend/src/services/api.ts`, `frontend/src/App.tsx`, `frontend/index.html`, `backend/src/modules/auth/`, `backend/src/shared/middlewares/errorHandler.ts`.
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** validação do servidor sem mensagem própria ainda responde em inglês; só é alcançável fora da interface.
+
+## [2027-01-02] feat: redação nova de Privacidade e Termos
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** a Política de Privacidade e os Termos de Uso ganham a redação da cópia nova (frases reescritas, sem travessão), mantendo os fatos atuais sobre infraestrutura, e-mail e retenção. A Política vai para a 1.8, os Termos para a 1.1 e a versão do consentimento para 1.8.
+- **Arquivos principais:** `frontend/src/legal/`, `backend/src/shared/legal/consentVersion.ts`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.

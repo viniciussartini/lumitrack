@@ -1,11 +1,11 @@
 # Política de Privacidade do LumiTrack
 
-**Versão 1.7 — vigente desde 29/12/2026**
+**Versão 1.8, vigente desde 02/01/2027**
 
 Esta Política de Privacidade descreve como o LumiTrack ("nós", "plataforma")
 coleta, utiliza, armazena e protege os dados pessoais dos seus usuários
 ("você", "titular"), em conformidade com a Lei Geral de Proteção de Dados
-Pessoais — LGPD (Lei nº 13.709/2018).
+Pessoais (LGPD, Lei nº 13.709/2018).
 
 Ao marcar a caixa de aceite no cadastro, você declara ter lido e concordado
 com os termos abaixo.
@@ -18,13 +18,12 @@ canal de privacidade: **{{PRIVACY_CONTACT_EMAIL}}**.
 
 > Aviso: este é um documento-modelo gerado como parte de uma auditoria de
 > segurança e conformidade. **O LumiTrack, tal como publicado por nós, é
-> permanentemente um ambiente de demonstração e nunca vai operar com
-> usuários reais** — não há previsão de "uso em produção" para este
-> projeto. Se você fez um fork deste repositório e pretende operar com
-> usuários reais, os dados de identificação do controlador e do encarregado
-> (DPO) devem ser completados e o texto revisado por um profissional
-> jurídico antes de qualquer cadastro real — essa responsabilidade é sua a
-> partir do fork, não nossa.
+> permanentemente um ambiente de demonstração e nunca vai operar com usuários
+> reais**. Não há previsão de "uso em produção" para este projeto. Se você fez
+> um fork deste repositório e pretende operar com usuários reais, os dados de
+> identificação do controlador e do encarregado (DPO) devem ser completados e
+> o texto revisado por um profissional jurídico antes de qualquer cadastro
+> real. A partir do fork, essa responsabilidade é sua, não nossa.
 
 ## 2. Quais dados coletamos
 
@@ -69,45 +68,44 @@ um servidor dedicado próprio: aplicação, banco de dados e simulador ficam na
 mesma máquina. O único terceiro envolvido é o **provedor de infraestrutura** (a
 empresa que aluga o servidor), que processa exclusivamente em São Paulo.
 
-- **Na produção, não há transferência internacional de dado pessoal**, porque a
-  infraestrutura inteira roda no Brasil. O provedor de infraestrutura é
-  operador nos termos do Art. 39 da LGPD, pois armazena os dados por nossa
-  conta; ele não tem acesso ao conteúdo da aplicação no curso normal da
-  operação, e processa integralmente em território nacional. Nenhum outro
-  terceiro participa do tratamento.
+- **Na produção, não há transferência internacional de dado pessoal**, porque
+  a infraestrutura inteira roda no Brasil. O provedor de infraestrutura é
+  operador nos termos do Art. 39 da LGPD, porque armazena os dados por nossa
+  conta. Ele não tem acesso ao conteúdo da aplicação no curso normal da
+  operação e processa os dados integralmente em território nacional. Nenhum
+  outro terceiro participa do tratamento.
 - Não compartilhamos dados pessoais com terceiros para fins de
   publicidade, venda ou qualquer finalidade não descrita nesta Política.
 - Não utilizamos cookies de análise, rastreadores de terceiros ou
   ferramentas de analytics.
-- **Envio de e-mail:** nenhum provedor de e-mail (SMTP) está contratado. Como consequência, a redefinição de senha por e-mail não
-  está operante. Isso não está planejado para mudar — o que publicamos
-  permanece demonstração. Se isso mudar, ou se você
-  operar um fork deste projeto com um provedor SMTP, ele passa a ser um
-  operador nos termos do Art. 39 da LGPD e esta seção precisa ser
-  atualizada com o nome e o país de processamento antes do primeiro e-mail
-  real enviado.
-- **Relatórios enviados por e-mail a terceiros:** a funcionalidade de envio
-  automático de relatórios permite que você indique endereços de e-mail
-  (inclusive de outras pessoas, como o síndico ou o contador) para receber
-  o relatório em anexo. O relatório contém dados de consumo e o nome da
-  propriedade; **você é quem decide** para quem enviar, e o que já foi
-  entregue fica fora do nosso controle de exclusão. Os endereços informados
-  ficam guardados na configuração até você excluí-la (ou excluir a conta) e
-  nunca são registrados em log. Na aplicação publicada, contas de demonstração
-  não criam essa configuração e nenhum e-mail real é entregue.
+- **Envio de e-mail:** nenhum provedor de e-mail (SMTP) está contratado. Por
+  isso, a redefinição de senha por e-mail não funciona. Não planejamos mudar
+  isso, porque o que publicamos permanece demonstração. Se isso mudar, ou se
+  você operar um fork deste projeto com um provedor SMTP, ele passa a ser um
+  operador nos termos do Art. 39 da LGPD e esta seção precisa ser atualizada
+  com o nome e o país de processamento antes do envio do primeiro e-mail real.
+- **Relatórios enviados por e-mail a terceiros:** no envio automático de
+  relatórios, você pode indicar endereços de e-mail (inclusive de outras
+  pessoas, como o síndico ou o contador) para receber o relatório em anexo. O
+  relatório contém dados de consumo e o nome da propriedade; **você é quem
+  decide** para quem enviar, e o que já foi entregue fica fora do nosso
+  controle de exclusão. Os endereços informados ficam guardados na
+  configuração até você excluí-la (ou excluir a conta) e nunca são registrados
+  em log. Na aplicação publicada, contas de demonstração não criam essa
+  configuração e nenhum e-mail real é entregue.
 
 ## 5. Como protegemos seus dados
 
 - Senhas armazenadas com hash criptográfico (bcrypt), nunca em texto claro.
 - Conexões protegidas por cabeçalhos de segurança HTTP e TLS/HTTPS em produção.
-- Controle de acesso: cada usuário só acessa os próprios dados — verificado
-  em toda requisição.
+- Controle de acesso: cada usuário só acessa os próprios dados, o que é
+  verificado em toda requisição.
 - Limitação de tentativas (*rate limiting*) em endpoints de autenticação,
   para reduzir o risco de ataques de força bruta.
 - Tokens de sessão podem ser revogados a qualquer momento (logout).
 - CPF/CNPJ, endereço e o segredo de autenticação em duas etapas são
-  armazenados criptografados (AES-256-GCM), com chaves independentes entre
-  si — o comprometimento de uma não expõe as demais.
+  armazenados criptografados (AES-256-GCM), com chaves independentes entre si.
+  O comprometimento de uma não expõe as demais.
 - Infraestrutura hospedada por um provedor especializado, que atua como
   operador nos termos do Art. 39 da LGPD (ver a seção 4). Nenhum outro
   terceiro tem acesso aos dados.
