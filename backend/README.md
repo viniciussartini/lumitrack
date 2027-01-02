@@ -103,7 +103,7 @@ Os testes que usam banco escolhem qual pelo auxiliar que importam de `src/shared
 | `prisma-test` | `DATABASE_TEST_URL` | A maior parte das regras de negócio e do acesso a dados |
 | `prisma-http-test` | `DATABASE_HTTP_TEST_URL` | Rotas completas via HTTP (`*.routes.test.ts` e os testes da aplicação montada) |
 
-Os testes não consultam o DNS da rede: o DNS assíncrono resolve só `localhost` e endereço IP, e qualquer outro nome falha na hora.
+Os testes não consultam o DNS da rede: o `dns.lookup`, que é o que as conexões de rede usam, resolve só `localhost` e endereço IP, e qualquer outro nome falha na hora.
 
 Os testes de ponta a ponta, com navegador, ficam no [frontend](../frontend/README.md#testes). Os mesmos comandos rodam no [CI](../.github/workflows/ci.yml).
 
