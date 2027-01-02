@@ -1,6 +1,7 @@
 import { REPORT_COLORS } from "@/shared/pdf/brand.js"
 import { DEMAND_OVERAGE_TOLERANCE } from "@/shared/tariff/tariff.service.js"
-import type { DemandDocument, DemandRow } from "@/modules/report/documents/demandDocument.js"
+import type { DemandDocument } from "@/modules/report/documents/demandDocument.js"
+import type { DemandRow } from "@/modules/report/report.types.js"
 import { demandSummary } from "@/modules/report/groupASummaries.js"
 import { SECTION_GAP, drawCards, heading, type Card } from "@/modules/report/generators/blocks.js"
 import { DEMAND_BAR_HEIGHT, drawDemandBar } from "@/modules/report/generators/demandBar.js"
@@ -16,7 +17,7 @@ import {
     openPdf,
 } from "@/modules/report/generators/pdfLayout.js"
 
-const NOTES = [
+export const DEMAND_NOTES = [
     "A demanda medida é a maior potência média em um intervalo de 15 minutos no mês, calculada para cada posto.",
     "A cobrança por ultrapassagem só se aplica quando a medida excede a contratada em mais de 5% (REN ANEEL 1.000/2021, art. 301).",
     "O traço (-) indica que o mês não teve nenhum intervalo de 15 minutos com medição completa.",
@@ -55,7 +56,11 @@ function demandCards(rows: DemandRow[]): Card[] {
 
 const dateTime = (instant: Date) => formatInstantDateTime(instant).replace(", ", " às ")
 
-function peakSentence(rows: DemandRow[]): string | null {
+/**
+ * @param rows - Demanda por posto.
+ * @returns A frase do pico do mês, ou `null` sem medição.
+ */
+export function peakSentence(rows: DemandRow[]): string | null {
     const values = measured(rows)
     if (values.length === 0) return null
     const peak = values.reduce((top, row) => (row.measuredKw > top.measuredKw ? row : top))
@@ -99,7 +104,7 @@ function drawDemandTable(doc: PDFKit.PDFDocument, rows: DemandRow[]): void {
 
 function drawNotes(doc: PDFKit.PDFDocument): void {
     doc.y += SECTION_GAP
-    for (const note of NOTES) {
+    for (const note of DEMAND_NOTES) {
         doc.font(FONTS.regular).fontSize(10).fillColor(REPORT_COLORS.muted)
         doc.text(note, MARGIN, doc.y, { width: contentWidth(doc) })
         doc.y += 3

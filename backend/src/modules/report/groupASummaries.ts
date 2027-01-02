@@ -1,4 +1,4 @@
-import type { DemandRow } from "@/modules/report/documents/demandDocument.js"
+import type { DemandRow } from "@/modules/report/report.types.js"
 import { formatBrl, formatNumber } from "@/modules/report/generators/format.js"
 import { MONTH_NAMES, dailySummary, type SummaryDay } from "@/modules/report/summaries.js"
 import { DEMAND_OVERAGE_TOLERANCE } from "@/shared/tariff/tariff.service.js"

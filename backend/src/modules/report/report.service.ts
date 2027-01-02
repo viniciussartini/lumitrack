@@ -28,15 +28,18 @@ import type {
     ReportBase,
     ReportChildRow,
     ReportContent,
+    DemandRow,
     ReportData,
     ReportKpis,
     ReportMonthlyExtras,
 } from "@/modules/report/report.types.js"
 import { UnsupportedReportTargetError } from "@/modules/report/report.errors.js"
 import { buildAlertsDocument } from "@/modules/report/documents/alertsDocument.js"
-import { buildDemandDocument, type DemandRow } from "@/modules/report/documents/demandDocument.js"
+import { buildDemandDocument } from "@/modules/report/documents/demandDocument.js"
 import { buildPowerQualityDocument } from "@/modules/report/documents/powerQualityDocument.js"
-import { resolveContractedDemands, resolveMonthMax } from "@/shared/tariff/contractedDemand.js"
+import { buildDemandRows, buildGroupAContent } from "@/modules/report/groupAContent.js"
+import type { GroupABreakdown } from "@/modules/consumption/billing/billing.types.js"
+import { resolveContractedDemands } from "@/shared/tariff/contractedDemand.js"
 import { generateReportCsv } from "@/modules/report/generators/reportCsv.js"
 import { generateReportPdf } from "@/modules/report/generators/reportPdf.js"
 import { buildReportFileName } from "@/modules/report/generators/format.js"
@@ -67,12 +70,6 @@ export const MAX_DAILY_BUCKETS = 370
 // Teto de episódios de um relatório de alertas: acima disso o arquivo ficaria
 // ilegível, e o usuário é orientado a reduzir o período.
 const MAX_ALERT_EPISODES = 1000
-
-const POST_LABELS = {
-    PEAK: "Ponta",
-    OFF_PEAK: "Fora de ponta",
-    INTERMEDIATE: "Intermediário",
-} as const
 
 type ConsumptionLikeInput = Extract<CreateReportInput, { type: "MONTHLY" | "CONSUMPTION" }>
 
@@ -325,7 +322,7 @@ export class ReportService {
             case "DEMAND":
                 return this.buildDemand(base, property, meterId)
             default:
-                return this.buildConsumption(userId, base, input, meterId)
+                return this.buildConsumption(userId, base, input, property, meterId)
         }
     }
 
@@ -355,6 +352,7 @@ export class ReportService {
         userId: string,
         base: ReportBase,
         input: ConsumptionLikeInput,
+        property: PropertyResponse,
         meterId: string,
     ): Promise<ReportData> {
         const { period } = base
@@ -368,6 +366,10 @@ export class ReportService {
             take: MAX_DAILY_BUCKETS,
         })
         const kpis = this.buildKpis(daily.items, period, base.generatedAt)
+        const monthly =
+            input.type === "MONTHLY"
+                ? await this.buildMonthly(userId, input, meterId, kpis.totalKwh)
+                : null
 
         return {
             ...base,
@@ -378,14 +380,41 @@ export class ReportService {
                 avgPowerW: round(row.avgPowerW, 1),
             })),
             children: await this.buildChildren(input, period, kpis.totalKwh),
-            monthly:
-                input.type === "MONTHLY"
-                    ? {
-                          ...(await this.buildMonthlyExtras(userId, input, meterId, kpis.totalKwh)),
-                          goal: await this.buildGoal(userId, input, meterId),
-                      }
-                    : null,
+            monthly: monthly?.extras ?? null,
+            ...(monthly &&
+                input.targetType === "PROPERTY" &&
+                property.tariffGroup === "GROUP_A" &&
+                (await this.buildGroupA(property, meterId, period, monthly.bill))),
         }
+    }
+
+    private async buildMonthly(
+        userId: string,
+        input: Extract<CreateReportInput, { type: "MONTHLY" }>,
+        meterId: string,
+        totalKwh: number,
+    ) {
+        const bill = await this.resolveMonthCost(userId, input)
+        const previous = await this.buildMonthComparison(input.month, meterId, totalKwh)
+        const goal = await this.buildGoal(userId, input, meterId)
+        const extras: ReportMonthlyExtras = { costBrl: bill.costBrl, ...previous, goal }
+        return { extras, bill }
+    }
+
+    private async buildGroupA(
+        property: PropertyResponse,
+        meterId: string,
+        period: { from: Date; to: Date },
+        bill: { costBrl: number | null; breakdown?: GroupABreakdown },
+    ) {
+        return buildGroupAContent(property, {
+            distributor: await this.distributorRepository.findById(property.distributorId),
+            rollups: await this.meterDemandRollupRepository.findByMeterAndPeriod(
+                meterId,
+                period.from,
+            ),
+            bill,
+        })
     }
 
     private async buildAlerts(base: ReportBase, meterId: string): Promise<ReportContent> {
@@ -436,18 +465,7 @@ export class ReportService {
             base.period.from,
         )
 
-        const rows: DemandRow[] = contracted.map((demand) => {
-            // Verde tem uma demanda só, comparada com o maior valor entre os postos.
-            const candidates =
-                demand.post === null ? rollups : rollups.filter((row) => row.post === demand.post)
-            const peak = resolveMonthMax(candidates)
-            return {
-                postLabel: demand.post === null ? "Único" : POST_LABELS[demand.post],
-                contractedKw: demand.contractedDemandKw,
-                measuredKw: peak.kw,
-                peakAt: peak.windowEnd,
-            }
-        })
+        const rows: DemandRow[] = buildDemandRows(contracted, rollups)
         return buildDemandDocument(base, modality === "GREEN" ? "Verde" : "Azul", rows)
     }
 
@@ -539,13 +557,8 @@ export class ReportService {
         return { kind: isProperty ? "Ambientes" : "Dispositivos", rows }
     }
 
-    private async buildMonthlyExtras(
-        userId: string,
-        input: Extract<CreateReportInput, { type: "MONTHLY" }>,
-        meterId: string,
-        totalKwh: number,
-    ): Promise<Omit<ReportMonthlyExtras, "goal">> {
-        const previous = monthToPeriod(previousMonth(input.month))
+    private async buildMonthComparison(month: string, meterId: string, totalKwh: number) {
+        const previous = monthToPeriod(previousMonth(month))
         const previousTotals = await this.consumptionRepository.findKwhTotalsByMeter(
             [meterId],
             previous.from,
@@ -554,7 +567,6 @@ export class ReportService {
         const previousMonthKwh = previousTotals.get(meterId) ?? 0
 
         return {
-            costBrl: await this.resolveMonthCost(userId, input),
             previousMonthKwh: round(previousMonthKwh, 3),
             variationPercent:
                 previousMonthKwh > 0
@@ -604,11 +616,12 @@ export class ReportService {
     // Grupo A e da Tarifa Branca não têm custo calculável (a conta é da
     // propriedade inteira): o consumo volta sem `costBrl` e aqui isso vira "sem
     // custo", não relatório quebrado. O `catch` de ValidationError cobre o que
-    // sobra, como a modalidade do Grupo A ainda sem cálculo.
+    // sobra, como a modalidade do Grupo A ainda sem cálculo. O `NotFoundError`
+    // é o catálogo tarifário não cadastrado: o alvo já passou pela posse.
     private async resolveMonthCost(
         userId: string,
         input: Extract<CreateReportInput, { type: "MONTHLY" }>,
-    ): Promise<number | null> {
+    ): Promise<{ costBrl: number | null; breakdown?: GroupABreakdown }> {
         const { from, to } = monthToPeriod(input.month)
         try {
             const result = await this.consumptionService.list(userId, {
@@ -621,10 +634,16 @@ export class ReportService {
                 page: 1,
                 pageSize: 1,
             })
-            const cost = result.items[0]?.costBrl
-            return cost === undefined ? null : round(cost, 2)
+            const item = result.items[0]
+            const cost = item?.costBrl
+            return {
+                costBrl: cost === undefined ? null : round(cost, 2),
+                ...(item?.groupA && { breakdown: item.groupA }),
+            }
         } catch (error) {
-            if (error instanceof ValidationError) return null
+            if (error instanceof ValidationError || error instanceof NotFoundError) {
+                return { costBrl: null }
+            }
             throw error
         }
     }

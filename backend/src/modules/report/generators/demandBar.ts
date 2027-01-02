@@ -1,6 +1,6 @@
 import { REPORT_COLORS } from "@/shared/pdf/brand.js"
 import { DEMAND_OVERAGE_TOLERANCE } from "@/shared/tariff/tariff.service.js"
-import type { DemandRow } from "@/modules/report/documents/demandDocument.js"
+import type { DemandRow } from "@/modules/report/report.types.js"
 import { axisStep } from "@/modules/report/generators/charts.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
 import { formatNumber } from "@/modules/report/generators/format.js"

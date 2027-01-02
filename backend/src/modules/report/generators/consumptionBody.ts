@@ -10,6 +10,7 @@ import {
     goalSummary,
     isCompleteDay,
     monthComparison,
+    type SummaryDay,
     unmeasuredKwh,
 } from "@/modules/report/summaries.js"
 import {
@@ -17,6 +18,7 @@ import {
     drawColumnChart,
     drawLegend,
     type ChartColumn,
+    type LegendItem,
 } from "@/modules/report/generators/charts.js"
 import { FONTS } from "@/modules/report/generators/fonts.js"
 import { formatBrl, formatLocalDay, formatNumber } from "@/modules/report/generators/format.js"
@@ -65,14 +67,24 @@ function consumptionCards(data: ReportData): Card[] {
     ]
 }
 
-function costCard(data: ReportData, costBrl: number | null): Card[] {
+/**
+ * @param data - Conteúdo do relatório.
+ * @param costBrl - Custo do mês, quando calculado.
+ * @param label - Nome do cartão.
+ * @returns O cartão de custo, ou nenhum sem custo ou sem leitura.
+ */
+export function costCard(data: ReportData, costBrl: number | null, label: string): Card[] {
     if (costBrl === null || data.daily.length === 0) return []
     const { totalKwh } = data.kpis
     const note = totalKwh > 0 ? `${formatBrl(costBrl / totalKwh)} por kWh, em média` : null
-    return [{ label: "Custo do mês", value: formatBrl(costBrl), note }]
+    return [{ label, value: formatBrl(costBrl), note }]
 }
 
-function goalCard(goal: ReportMonthlyExtras["goal"]): Card[] {
+/**
+ * @param goal - Meta do ano, quando há.
+ * @returns O cartão do mês do relatório, ou nenhum sem meta ou sem leitura.
+ */
+export function goalCard(goal: ReportMonthlyExtras["goal"]): Card[] {
     const month = goal?.months.at(-1)
     if (!month || month.kwh === null || month.targetKwh <= 0) return []
     return [
@@ -84,14 +96,22 @@ function goalCard(goal: ReportMonthlyExtras["goal"]): Card[] {
     ]
 }
 
-function monthlyCards(data: ReportData, monthly: ReportMonthlyExtras): Card[] {
-    const { totalKwh, averageDailyKwh, peakDay } = data.kpis
+/**
+ * @param data - Conteúdo do relatório.
+ * @param monthly - Dados do mês.
+ * @returns O cartão de consumo total, com a comparação com o mês anterior.
+ */
+export function totalCard(data: ReportData, monthly: ReportMonthlyExtras): Card {
     const inProgress = data.period.to > data.generatedAt
-    const total: Card = {
+    return {
         label: "Consumo total",
-        value: kwhValue(data, totalKwh),
+        value: kwhValue(data, data.kpis.totalKwh),
         note: data.daily.length > 0 ? monthComparison(monthly.variationPercent, inProgress) : null,
     }
+}
+
+function monthlyCards(data: ReportData, monthly: ReportMonthlyExtras): Card[] {
+    const { averageDailyKwh, peakDay } = data.kpis
     const average: Card = {
         label: "Média diária",
         value: kwhValue(data, averageDailyKwh),
@@ -99,7 +119,12 @@ function monthlyCards(data: ReportData, monthly: ReportMonthlyExtras): Card[] {
             ? `Maior: ${formatNumber(peakDay.kwhConsumed)} kWh, em ${formatLocalDay(peakDay.day)}`
             : null,
     }
-    return [total, ...costCard(data, monthly.costBrl), average, ...goalCard(monthly.goal)]
+    return [
+        totalCard(data, monthly),
+        ...costCard(data, monthly.costBrl, "Custo do mês"),
+        average,
+        ...goalCard(monthly.goal),
+    ]
 }
 
 // Todos os dias do período, com ou sem leitura, na convenção de dia local nos getters UTC.
@@ -119,24 +144,48 @@ function dayLabel(day: Date, index: number, total: number): string | undefined {
     return dayOfMonth === 1 || dayOfMonth % 5 === 0 ? String(dayOfMonth) : undefined
 }
 
-function drawDailyChart(doc: PDFKit.PDFDocument, data: ReportData): void {
+/** O que muda no gráfico diário de um relatório para outro. */
+export interface DailyChartStyle {
+    summary: (days: SummaryDay[]) => string | null
+    /** As séries da legenda; a média entra depois delas. */
+    legend: LegendItem[]
+    colorOf: (day: Date) => string
+}
+
+const PLAIN_DAYS = (scope: "mês" | "período"): DailyChartStyle => ({
+    summary: (days) => dailySummary(days, scope),
+    legend: [{ text: "Consumo do dia (kWh)", color: REPORT_COLORS.bar, mark: "box" }],
+    colorOf: () => REPORT_COLORS.bar,
+})
+
+/**
+ * Seção do consumo por dia: a frase, a legenda e o gráfico com a média.
+ *
+ * @param doc - Documento em montagem.
+ * @param data - Conteúdo do relatório.
+ * @param style - Frase, legenda e cor de cada dia.
+ */
+export function drawDailyChart(
+    doc: PDFKit.PDFDocument,
+    data: ReportData,
+    style: DailyChartStyle = PLAIN_DAYS(data.monthly ? "mês" : "período"),
+): void {
     if (data.daily.length === 0) {
         heading(doc, "Consumo por dia", null, 14)
         emptyNote(doc, "Sem leituras no período.")
         doc.y += SECTION_GAP
         return
     }
-    const summary = dailySummary(
+    const summary = style.summary(
         data.daily.map((row) => ({
             day: row.day,
             kwhConsumed: row.kwhConsumed,
             complete: isCompleteDay(row.day, data.period, data.generatedAt),
         })),
-        data.monthly ? "mês" : "período",
     )
     heading(doc, "Consumo por dia", summary, 14 + CHART_HEIGHT)
     drawLegend(doc, [
-        { text: "Consumo do dia (kWh)", color: REPORT_COLORS.bar, mark: "box" },
+        ...style.legend,
         {
             text: `Média diária: ${formatNumber(data.kpis.averageDailyKwh)} kWh`,
             color: REPORT_COLORS.ink,
@@ -152,7 +201,7 @@ function drawDailyChart(doc: PDFKit.PDFDocument, data: ReportData): void {
         const label = dayLabel(day, i, days.length)
         return {
             value,
-            color: REPORT_COLORS.bar,
+            color: style.colorOf(day),
             ...(label && { label }),
             ...(day.getTime() === max && value !== null && { valueLabel: formatNumber(value) }),
         }
@@ -265,7 +314,13 @@ function drawShareTable(doc: PDFKit.PDFDocument, firstHeader: string, data: Repo
     })
 }
 
-function drawChildren(doc: PDFKit.PDFDocument, data: ReportData): void {
+/**
+ * Consumo por ambiente ou dispositivo, quando o alvo tem filhos.
+ *
+ * @param doc - Documento em montagem.
+ * @param data - Conteúdo do relatório.
+ */
+export function drawChildren(doc: PDFKit.PDFDocument, data: ReportData): void {
     if (!data.children) return
     const { kind, rows } = data.children
     const noun = kind === "Ambientes" ? "ambiente" : "dispositivo"
@@ -284,7 +339,13 @@ function drawChildren(doc: PDFKit.PDFDocument, data: ReportData): void {
     doc.y += SECTION_GAP
 }
 
-function drawGoal(doc: PDFKit.PDFDocument, data: ReportData): void {
+/**
+ * Consumo e meta mês a mês, quando há meta e leitura.
+ *
+ * @param doc - Documento em montagem.
+ * @param data - Conteúdo do relatório.
+ */
+export function drawGoal(doc: PDFKit.PDFDocument, data: ReportData): void {
     const goal = data.monthly?.goal
     if (!goal) return
     const summary = goalSummary(goal.months)
@@ -318,7 +379,13 @@ function drawGoal(doc: PDFKit.PDFDocument, data: ReportData): void {
     )
 }
 
-function drawDailyTable(doc: PDFKit.PDFDocument, data: ReportData): void {
+/**
+ * Tabela do consumo diário, em página própria.
+ *
+ * @param doc - Documento em montagem.
+ * @param data - Conteúdo do relatório.
+ */
+export function drawDailyTable(doc: PDFKit.PDFDocument, data: ReportData): void {
     // Sem leituras, a seção do gráfico já avisou.
     if (data.daily.length === 0) return
     doc.addPage()

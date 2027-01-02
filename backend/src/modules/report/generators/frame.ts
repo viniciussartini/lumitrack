@@ -159,15 +159,16 @@ export function drawCover(doc: PDFKit.PDFDocument, data: ReportBase): void {
     doc.font(FONTS.regular).fontSize(16.5).fillColor(REPORT_COLORS.coverPeriod)
     doc.text(coverPeriodLabel(data), COVER_PADDING, periodY, { width: textWidth })
 
+    const title = data.headings?.title ?? reportTitle(data.type)
     const titleOptions = { width: 450, lineGap: -6 }
     doc.font(FONTS.title).fontSize(48).fillColor(REPORT_COLORS.white)
-    const titleY = periodY - 15 - doc.heightOfString(reportTitle(data.type), titleOptions)
-    doc.text(reportTitle(data.type), COVER_PADDING, titleY, titleOptions)
+    const titleY = periodY - 15 - doc.heightOfString(title, titleOptions)
+    doc.text(title, COVER_PADDING, titleY, titleOptions)
 
     const ruleY = titleY - 15 - 4.5
     doc.rect(COVER_PADDING, ruleY, 54, 4.5).fill(REPORT_COLORS.lime)
     doc.font(FONTS.bold).fontSize(12).fillColor(REPORT_COLORS.coverLabel)
-    doc.text("MONITORAMENTO DE ENERGIA", COVER_PADDING, ruleY - 15 - 14, {
+    doc.text(data.headings?.kicker ?? "MONITORAMENTO DE ENERGIA", COVER_PADDING, ruleY - 15 - 14, {
         characterSpacing: 1.7,
         lineBreak: false,
     })
@@ -178,7 +179,9 @@ export function drawCover(doc: PDFKit.PDFDocument, data: ReportBase): void {
 
 function drawHeader(doc: PDFKit.PDFDocument, data: ReportBase): void {
     doc.font(FONTS.title).fontSize(21).fillColor(REPORT_COLORS.ink)
-    doc.text(reportTitle(data.type), MARGIN, HEADER_TOP, { lineBreak: false })
+    doc.text(data.headings?.header ?? reportTitle(data.type), MARGIN, HEADER_TOP, {
+        lineBreak: false,
+    })
 
     doc.font(FONTS.regular).fontSize(10.5).fillColor(REPORT_COLORS.muted)
     doc.text(

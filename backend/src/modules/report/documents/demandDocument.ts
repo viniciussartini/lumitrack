@@ -1,15 +1,5 @@
-import type { ReportBase, ReportDocument } from "@/modules/report/report.types.js"
+import type { DemandRow, ReportBase, ReportDocument } from "@/modules/report/report.types.js"
 import { formatInstantDateTime, formatPeriodLabel } from "@/modules/report/generators/format.js"
-
-/** Demanda de um posto tarifário no mês: contratada contra medida. */
-export interface DemandRow {
-    postLabel: string
-    contractedKw: number
-    /** `null` quando o mês não tem nenhuma janela completa medida para o posto. */
-    measuredKw: number | null
-    /** Fim da janela de 15 minutos do pico. */
-    peakAt: Date | null
-}
 
 const round = (value: number, digits: number): number => {
     const factor = 10 ** digits

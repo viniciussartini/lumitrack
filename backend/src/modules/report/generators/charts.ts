@@ -22,7 +22,9 @@ export interface LegendItem {
     mark: "box" | "line" | "dashed"
 }
 
+/** Largura mínima do eixo; números longos pedem mais. */
 const AXIS_WIDTH = 30
+const AXIS_GAP = 6
 const PLOT_HEIGHT = 82
 const TICKS = 4
 const NICE_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 8, 10]
@@ -47,12 +49,24 @@ export function axisStep(max: number): number {
  *
  * @param doc - Documento em montagem.
  * @param items - O que cada marca do gráfico significa.
+ * @param box - Posição horizontal e largura; a página toda por padrão.
+ * @param box.x - Borda esquerda.
+ * @param box.width - Largura.
  */
-export function drawLegend(doc: PDFKit.PDFDocument, items: LegendItem[]): void {
-    const y = doc.y
-    let x = MARGIN
+export function drawLegend(
+    doc: PDFKit.PDFDocument,
+    items: LegendItem[],
+    box = { x: MARGIN, width: contentWidth(doc) },
+): void {
+    let y = doc.y
+    let x = box.x
     doc.font(FONTS.regular).fontSize(8.5)
     for (const item of items) {
+        // Numa caixa estreita a legenda segue na linha de baixo.
+        if (x > box.x && x + 16 + doc.widthOfString(item.text) > box.x + box.width) {
+            x = box.x
+            y += 12
+        }
         if (item.mark === "box") {
             doc.rect(x, y + 1, 8, 8).fill(item.color)
         } else {
@@ -67,7 +81,7 @@ export function drawLegend(doc: PDFKit.PDFDocument, items: LegendItem[]): void {
         doc.fillColor(REPORT_COLORS.muted).text(item.text, textX, y, { lineBreak: false })
         x = textX + doc.widthOfString(item.text) + 12
     }
-    doc.x = MARGIN
+    doc.x = box.x
     doc.y = y + 14
 }
 
@@ -81,6 +95,14 @@ interface Plot {
 
 const centerOf = (plot: Plot, index: number): number => plot.left + plot.slot * (index + 0.5)
 
+const tickLabel = (step: number, tick: number) =>
+    formatNumber(step * tick, Number.isInteger(step) ? 0 : 1)
+
+function axisWidth(doc: PDFKit.PDFDocument, step: number): number {
+    doc.font(FONTS.regular).fontSize(8)
+    return Math.max(AXIS_WIDTH, doc.widthOfString(tickLabel(step, TICKS)) + AXIS_GAP + 2)
+}
+
 function drawGrid(doc: PDFKit.PDFDocument, plot: Plot, step: number): void {
     doc.font(FONTS.regular).fontSize(8)
     for (let tick = 0; tick <= TICKS; tick++) {
@@ -89,12 +111,11 @@ function drawGrid(doc: PDFKit.PDFDocument, plot: Plot, step: number): void {
             .lineTo(plot.right, y)
             .lineWidth(0.5)
             .stroke(tick === 0 ? REPORT_COLORS.muted : REPORT_COLORS.grid)
-        doc.fillColor(REPORT_COLORS.muted).text(
-            formatNumber(step * tick, Number.isInteger(step) ? 0 : 1),
-            MARGIN,
-            y - 5,
-            { width: AXIS_WIDTH - 6, align: "right", lineBreak: false },
-        )
+        doc.fillColor(REPORT_COLORS.muted).text(tickLabel(step, tick), MARGIN, y - 5, {
+            width: plot.left - MARGIN - AXIS_GAP,
+            align: "right",
+            lineBreak: false,
+        })
     }
 }
 
@@ -158,7 +179,7 @@ export function drawColumnChart(
         ...columns.flatMap((column) => [column.value ?? 0, column.target ?? 0]),
     )
     const step = axisStep(max)
-    const left = MARGIN + AXIS_WIDTH
+    const left = MARGIN + axisWidth(doc, step)
     const right = MARGIN + contentWidth(doc)
     const plot: Plot = {
         left,

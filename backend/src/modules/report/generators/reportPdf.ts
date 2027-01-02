@@ -8,6 +8,7 @@ import type { DemandDocument } from "@/modules/report/documents/demandDocument.j
 import { generateDemandPdf } from "@/modules/report/generators/demandPdf.js"
 import { generateDocumentPdf } from "@/modules/report/generators/documentPdf.js"
 import { drawConsumptionBody } from "@/modules/report/generators/consumptionBody.js"
+import { drawGroupAMonthlyBody } from "@/modules/report/generators/groupAMonthlyBody.js"
 import { drawCover, drawFrameOnContentPages } from "@/modules/report/generators/frame.js"
 
 /**
@@ -29,7 +30,8 @@ function generateConsumptionPdf(data: ReportData): Promise<Buffer> {
 
     drawCover(doc, data)
     doc.addPage()
-    drawConsumptionBody(doc, data)
+    if (data.groupA) drawGroupAMonthlyBody(doc, data, data.groupA)
+    else drawConsumptionBody(doc, data)
     drawFrameOnContentPages(doc, data)
 
     doc.end()

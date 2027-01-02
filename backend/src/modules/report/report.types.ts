@@ -1,3 +1,4 @@
+import type { GroupABreakdown } from "@/modules/consumption/billing/billing.types.js"
 import type { ReportType } from "@/modules/report/report.schema.js"
 
 export interface ReportDailyRow {
@@ -41,6 +42,25 @@ export interface GoalMonth {
     targetKwh: number
 }
 
+/** Demanda de um posto tarifário no mês: contratada contra medida. */
+export interface DemandRow {
+    postLabel: string
+    contractedKw: number
+    /** `null` quando o mês não tem nenhuma janela completa medida para o posto. */
+    measuredKw: number | null
+    /** Fim da janela de 15 minutos do pico. */
+    peakAt: Date | null
+}
+
+/** O que o relatório mensal do Grupo A tem além do mensal comum. */
+export interface GroupAMonthly {
+    /** Vazio quando a modalidade ou o cadastro não têm demanda contratada. */
+    demand: DemandRow[]
+    peakWindow: { startHour: number; endHour: number } | null
+    /** `null` quando a conta do mês não pôde ser calculada. */
+    bill: { totalBrl: number; breakdown: GroupABreakdown } | null
+}
+
 /** Cabeçalho comum a todos os relatórios: o que foi pedido, para quem e quando. */
 export interface ReportBase {
     type: ReportType
@@ -50,6 +70,8 @@ export interface ReportBase {
     period: { from: Date; to: Date }
     /** Dados a mais na capa, próprios do tipo de relatório. */
     coverDetails?: [label: string, value: string][]
+    /** Textos de capa e de topo quando não são os do tipo de relatório. */
+    headings?: { kicker: string; title: string; header: string }
 }
 
 /**
@@ -62,6 +84,7 @@ export interface ReportData extends ReportBase {
     daily: ReportDailyRow[]
     children: { kind: "Ambientes" | "Dispositivos"; rows: ReportChildRow[] } | null
     monthly: ReportMonthlyExtras | null
+    groupA?: GroupAMonthly
 }
 
 /** Coluna de uma tabela de {@link ReportDocument}. */

@@ -105,3 +105,12 @@
 - **Arquivos principais:** `backend/src/modules/report/generators/` (`demandPdf.ts`, `demandBar.ts`, `demandNotice.ts`, `blocks.ts`), `documents/demandDocument.ts`.
 - **Decisões/ADRs:** quando o excesso passa da tolerância, o terceiro cartão vira "Acima do limite de tolerância", para não mostrar folga negativa. Os cartões e o título de seção saíram do corpo de consumo para `blocks.ts`, usado pelos dois.
 - **Pendências:** a citação da REN ANEEL 1.000/2021, art. 301, na nota de rodapé veio do desenho e não foi conferida na norma.
+
+## [2027-01-02] feat: relatório mensal do Grupo A, panorama e demanda
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** o relatório mensal de uma propriedade do Grupo A ganha capa própria (modalidade, ambiente de contratação e demanda contratada), uma página de panorama (indicadores, aviso de demanda, consumo por dia com os domingos destacados, demanda ao lado da divisão da conta e meta) e uma de demanda, horário de ponta, consumo e custo por posto e consumo por área. A conta vem do módulo de consumo, sem cálculo próprio. Área, dispositivo e CSV não mudaram.
+- **Arquivos principais:** `backend/src/modules/report/` (`groupAContent.ts`, `report.service.ts`), `generators/` (`groupAMonthlyBody.ts`, `groupAPanorama.ts`, `groupADemandPage.ts`, `stackedBar.ts`, `charts.ts`).
+- **Decisões/ADRs:** sem catálogo tarifário ou sem leitura, o relatório sai sem o custo e diz isso, em vez de falhar. Corrigido no gráfico de colunas o eixo que quebrava números acima de 10.000 em duas linhas, também no relatório mensal comum.
+- **Pendências:** composição da conta e comparação entre mercado livre e cativo, incluindo o cartão de economia.
