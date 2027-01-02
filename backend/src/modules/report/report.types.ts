@@ -29,6 +29,16 @@ export interface ReportMonthlyExtras {
     previousMonthKwh: number
     /** Variação sobre o mês anterior, em %; `null` quando o mês anterior não tem consumo. */
     variationPercent: number | null
+    /** Meta de consumo do ano; `null` quando o alvo não é uma propriedade com meta em kWh. */
+    goal: { year: number; months: GoalMonth[] } | null
+}
+
+export interface GoalMonth {
+    /** 1 a 12. */
+    month: number
+    /** `null` quando o mês não tem leitura. */
+    kwh: number | null
+    targetKwh: number
 }
 
 /** Cabeçalho comum a todos os relatórios: o que foi pedido, para quem e quando. */

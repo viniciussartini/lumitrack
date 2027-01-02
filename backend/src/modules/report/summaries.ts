@@ -1,5 +1,5 @@
 import { formatLocalDay, formatNumber } from "@/modules/report/generators/format.js"
-import type { ReportChildRow } from "@/modules/report/report.types.js"
+import type { GoalMonth, ReportChildRow } from "@/modules/report/report.types.js"
 import { DAY_MS } from "@/shared/time/durations.js"
 import { fromSaoPauloLocal } from "@/shared/time/localTime.js"
 
@@ -32,14 +32,6 @@ export interface SummaryDay {
     day: Date
     kwhConsumed: number
     complete: boolean
-}
-
-export interface GoalMonth {
-    /** 1 a 12. */
-    month: number
-    /** `null` quando o mês não tem leitura. */
-    kwh: number | null
-    targetKwh: number
 }
 
 /**

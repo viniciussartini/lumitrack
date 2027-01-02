@@ -1,0 +1,183 @@
+import { REPORT_COLORS } from "@/shared/pdf/brand.js"
+import { FONTS } from "@/modules/report/generators/fonts.js"
+import { formatNumber } from "@/modules/report/generators/format.js"
+import { MARGIN, contentWidth } from "@/modules/report/generators/pdfLayout.js"
+
+export interface ChartColumn {
+    /** `null` deixa o lugar vazio: sem leitura não há coluna. */
+    value: number | null
+    color: string
+    /** Rótulo do eixo, quando esta posição tem um. */
+    label?: string
+    boldLabel?: boolean
+    /** Traço da meta sobre a coluna. */
+    target?: number
+    /** Valor escrito acima da coluna. */
+    valueLabel?: string
+}
+
+export interface LegendItem {
+    text: string
+    color: string
+    mark: "box" | "line" | "dashed"
+}
+
+const AXIS_WIDTH = 30
+const PLOT_HEIGHT = 82
+const TICKS = 4
+const NICE_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 8, 10]
+/** Altura total do gráfico, com o rótulo do topo e o eixo. */
+export const CHART_HEIGHT = PLOT_HEIGHT + 24
+
+/**
+ * Passo "redondo" do eixo para que `TICKS` intervalos cubram o maior valor.
+ *
+ * @param max - Maior valor a desenhar.
+ * @returns O passo entre duas linhas.
+ */
+export function axisStep(max: number): number {
+    if (max <= 0) return 1
+    const raw = max / TICKS
+    const magnitude = 10 ** Math.floor(Math.log10(raw))
+    return NICE_STEPS.find((step) => step * magnitude >= raw)! * magnitude
+}
+
+/**
+ * Legenda numa linha, no ponto atual do documento.
+ *
+ * @param doc - Documento em montagem.
+ * @param items - O que cada marca do gráfico significa.
+ */
+export function drawLegend(doc: PDFKit.PDFDocument, items: LegendItem[]): void {
+    const y = doc.y
+    let x = MARGIN
+    doc.font(FONTS.regular).fontSize(8.5)
+    for (const item of items) {
+        if (item.mark === "box") {
+            doc.rect(x, y + 1, 8, 8).fill(item.color)
+        } else {
+            if (item.mark === "dashed") doc.dash(3, { space: 2 })
+            doc.moveTo(x, y + 5)
+                .lineTo(x + 12, y + 5)
+                .lineWidth(1.2)
+                .stroke(item.color)
+            doc.undash()
+        }
+        const textX = x + (item.mark === "box" ? 12 : 16)
+        doc.fillColor(REPORT_COLORS.muted).text(item.text, textX, y, { lineBreak: false })
+        x = textX + doc.widthOfString(item.text) + 12
+    }
+    doc.x = MARGIN
+    doc.y = y + 14
+}
+
+interface Plot {
+    left: number
+    right: number
+    bottom: number
+    slot: number
+    heightOf: (value: number) => number
+}
+
+const centerOf = (plot: Plot, index: number): number => plot.left + plot.slot * (index + 0.5)
+
+function drawGrid(doc: PDFKit.PDFDocument, plot: Plot, step: number): void {
+    doc.font(FONTS.regular).fontSize(8)
+    for (let tick = 0; tick <= TICKS; tick++) {
+        const y = plot.bottom - plot.heightOf(step * tick)
+        doc.moveTo(plot.left, y)
+            .lineTo(plot.right, y)
+            .lineWidth(0.5)
+            .stroke(tick === 0 ? REPORT_COLORS.muted : REPORT_COLORS.grid)
+        doc.fillColor(REPORT_COLORS.muted).text(
+            formatNumber(step * tick, Number.isInteger(step) ? 0 : 1),
+            MARGIN,
+            y - 5,
+            { width: AXIS_WIDTH - 6, align: "right", lineBreak: false },
+        )
+    }
+}
+
+// Colunas, traços de meta e rótulos do eixo.
+function drawColumns(doc: PDFKit.PDFDocument, plot: Plot, columns: ChartColumn[]): void {
+    const width = Math.min(plot.slot * 0.76, 20)
+    let labelEnd = 0
+    columns.forEach((column, i) => {
+        const center = centerOf(plot, i)
+        if (column.value !== null && column.value > 0) {
+            const height = plot.heightOf(column.value)
+            doc.rect(center - width / 2, plot.bottom - height, width, height).fill(column.color)
+        }
+        if (column.target !== undefined) {
+            const y = plot.bottom - plot.heightOf(column.target)
+            doc.moveTo(center - width * 0.75, y)
+                .lineTo(center + width * 0.75, y)
+                .lineWidth(1.5)
+                .stroke(REPORT_COLORS.ink)
+        }
+        if (!column.label) return
+        doc.font(column.boldLabel ? FONTS.bold : FONTS.regular).fontSize(8)
+        const half = doc.widthOfString(column.label) / 2
+        // Um rótulo que encostaria no anterior fica de fora.
+        if (center - half < labelEnd) return
+        doc.fillColor(REPORT_COLORS.muted).text(column.label, center - half, plot.bottom + 3, {
+            lineBreak: false,
+        })
+        labelEnd = center + half + 2
+    })
+}
+
+// Desenhados por cima da linha de média, para o número não ser cortado por ela.
+function drawValueLabels(doc: PDFKit.PDFDocument, plot: Plot, columns: ChartColumn[]): void {
+    columns.forEach((column, i) => {
+        if (!column.valueLabel || column.value === null) return
+        doc.font(FONTS.bold).fontSize(8)
+        doc.fillColor(REPORT_COLORS.ink).text(
+            column.valueLabel,
+            centerOf(plot, i) - doc.widthOfString(column.valueLabel) / 2,
+            plot.bottom - plot.heightOf(column.value) - 11,
+            { lineBreak: false },
+        )
+    })
+}
+
+/**
+ * Gráfico de colunas com eixo, linha de média opcional e traços de meta.
+ *
+ * @param doc - Documento em montagem.
+ * @param columns - Uma posição por dia ou mês.
+ * @param average - Altura da linha tracejada, quando houver.
+ */
+export function drawColumnChart(
+    doc: PDFKit.PDFDocument,
+    columns: ChartColumn[],
+    average?: number,
+): void {
+    const max = Math.max(
+        average ?? 0,
+        ...columns.flatMap((column) => [column.value ?? 0, column.target ?? 0]),
+    )
+    const step = axisStep(max)
+    const left = MARGIN + AXIS_WIDTH
+    const right = MARGIN + contentWidth(doc)
+    const plot: Plot = {
+        left,
+        right,
+        bottom: doc.y + 12 + PLOT_HEIGHT,
+        slot: (right - left) / Math.max(1, columns.length),
+        heightOf: (value) => (value / (step * TICKS)) * PLOT_HEIGHT,
+    }
+
+    drawGrid(doc, plot, step)
+    drawColumns(doc, plot, columns)
+    if (average !== undefined) {
+        const y = plot.bottom - plot.heightOf(average)
+        doc.dash(3, { space: 2 })
+        doc.moveTo(left, y).lineTo(right, y).lineWidth(1).stroke(REPORT_COLORS.ink)
+        doc.undash()
+    }
+    drawValueLabels(doc, plot, columns)
+
+    doc.x = MARGIN
+    doc.y = plot.bottom + 12
+}

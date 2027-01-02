@@ -1,5 +1,6 @@
 import type { ConsumptionRepository } from "@/modules/consumption/consumption.repository.js"
 import type { ConsumptionService } from "@/modules/consumption/consumption.service.js"
+import type { GoalRepository } from "@/modules/goal/goal.repository.js"
 import type { MeterRepository } from "@/modules/meter/meter.repository.js"
 import type {
     PropertyRepository,
@@ -44,6 +45,7 @@ import { NotFoundError, ValidationError } from "@/shared/errors/AppError.js"
 import { paginationQuerySchema, type Paginated } from "@/shared/pagination.js"
 import { parseOrThrow } from "@/shared/validation/parseOrThrow.js"
 import { DAY_MS } from "@/shared/time/durations.js"
+import { fromSaoPauloLocal } from "@/shared/time/localTime.js"
 
 // Teto do arquivo gerado — o conteúdo mora no banco (ADR-0023), então um
 // relatório fora do esperado precisa falhar em vez de inflar a tabela.
@@ -137,6 +139,7 @@ export class ReportService {
      * @param alertTriggerEventRepository - Episódios de disparo, para o relatório de alertas.
      * @param meterQualityRepository - Estatísticas elétricas por fase, para o relatório de qualidade de energia.
      * @param meterDemandRollupRepository - Demanda medida do mês, para o relatório de demanda.
+     * @param goalRepository - Meta de consumo do ano, para o relatório mensal.
      * @param now - Relógio injetável, para os testes fixarem "hoje".
      */
     constructor(
@@ -151,6 +154,7 @@ export class ReportService {
         private readonly alertTriggerEventRepository: AlertTriggerEventRepository,
         private readonly meterQualityRepository: MeterQualityRepository,
         private readonly meterDemandRollupRepository: MeterDemandRollupRepository,
+        private readonly goalRepository: Pick<GoalRepository, "findAllByProperty">,
         private readonly now: () => Date = () => new Date(),
     ) {}
 
@@ -376,7 +380,10 @@ export class ReportService {
             children: await this.buildChildren(input, period, kpis.totalKwh),
             monthly:
                 input.type === "MONTHLY"
-                    ? await this.buildMonthlyExtras(userId, input, meterId, kpis.totalKwh)
+                    ? {
+                          ...(await this.buildMonthlyExtras(userId, input, meterId, kpis.totalKwh)),
+                          goal: await this.buildGoal(userId, input, meterId),
+                      }
                     : null,
         }
     }
@@ -537,7 +544,7 @@ export class ReportService {
         input: Extract<CreateReportInput, { type: "MONTHLY" }>,
         meterId: string,
         totalKwh: number,
-    ): Promise<ReportMonthlyExtras> {
+    ): Promise<Omit<ReportMonthlyExtras, "goal">> {
         const previous = monthToPeriod(previousMonth(input.month))
         const previousTotals = await this.consumptionRepository.findKwhTotalsByMeter(
             [meterId],
@@ -553,6 +560,43 @@ export class ReportService {
                 previousMonthKwh > 0
                     ? round(((totalKwh - previousMonthKwh) / previousMonthKwh) * 100, 1)
                     : null,
+        }
+    }
+
+    // Meta é da propriedade: área e dispositivo não têm. Vai de janeiro até o mês do relatório.
+    private async buildGoal(
+        userId: string,
+        input: Extract<CreateReportInput, { type: "MONTHLY" }>,
+        meterId: string,
+    ): Promise<ReportMonthlyExtras["goal"]> {
+        if (input.targetType !== "PROPERTY") return null
+
+        const [year, month] = input.month.split("-").map(Number) as [number, number]
+        const goals = await this.goalRepository.findAllByProperty(userId, input.targetId)
+        const goal = goals.find((item) => item.year === year && item.unit === "KWH")
+        if (!goal) return null
+
+        const { items } = await this.consumptionRepository.findAggregated({
+            meterId,
+            granularity: "month",
+            from: fromSaoPauloLocal(new Date(Date.UTC(year, 0, 1))),
+            to: monthToPeriod(input.month).to,
+            order: "asc",
+            skip: 0,
+            take: month,
+        })
+        // `bucketStart` é a hora de parede de São Paulo lida nos getters UTC.
+        const kwhByMonth = new Map(
+            items.map((item) => [item.bucketStart.getUTCMonth() + 1, item.kwhConsumed]),
+        )
+
+        return {
+            year,
+            months: goal.monthlyTargets.slice(0, month).map((targetKwh, i) => ({
+                month: i + 1,
+                kwh: kwhByMonth.get(i + 1) ?? null,
+                targetKwh,
+            })),
         }
     }
 

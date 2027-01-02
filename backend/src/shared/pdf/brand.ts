@@ -32,4 +32,9 @@ export const REPORT_COLORS = {
     coverLabel: "#b5d9fd",
     coverPeriod: "#d6ebff",
     white: "#ffffff",
+    grid: "#e0e0e3",
+    cardBorder: "#9ebbd8",
+    bar: "#3f79b3",
+    barSoft: "#8fb0d6",
+    other: "#8a8a8d",
 } as const

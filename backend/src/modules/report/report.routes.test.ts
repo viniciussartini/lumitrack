@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest"
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest"
+import PDFDocument from "pdfkit"
 import request from "supertest"
 import { createApp } from "@/app.js"
 import {
@@ -168,6 +169,33 @@ describe("POST /api/reports", () => {
         })
         expect(response.body.data.sizeBytes).toBeGreaterThan(0)
         expect(response.body.data.content).toBeUndefined()
+    })
+
+    it("o mensal em PDF compara o consumo com a meta da propriedade", async () => {
+        const { token, propertyId } = await setupProperty()
+        const owner = await prismaHttpTest.property.findUniqueOrThrow({ where: { id: propertyId } })
+        await prismaHttpTest.goal.create({
+            data: {
+                userId: owner.userId,
+                propertyId,
+                year: 2026,
+                referenceYear: 2025,
+                monthlyTargets: Array.from({ length: 12 }, () => 40),
+                alertPercent: 80,
+            },
+        })
+        const write = vi.spyOn(PDFDocument.prototype, "text")
+
+        await request(app)
+            .post("/api/reports")
+            .set("Authorization", `Bearer ${token}`)
+            .send(monthly(propertyId, "PDF"))
+
+        const texts = write.mock.calls.map((call) => String(call[0]))
+        write.mockRestore()
+        expect(texts).toContain("75,0% da meta")
+        expect(texts).toContain("30 de 40 kWh")
+        expect(texts).toContain("Todos os meses de junho a julho ficaram abaixo da meta.")
     })
 
     it("grava o relatório imutável e o oferece para download", async () => {

@@ -1,3 +1,4 @@
+import { GoalRepository } from "@/modules/goal/goal.repository.js"
 import { Router, type RequestHandler } from "express"
 import type { PrismaClient } from "@/generated/prisma/client.js"
 import { ReportController } from "@/modules/report/report.controller.js"
@@ -35,6 +36,7 @@ export function createReportService(prismaClient: PrismaClient): ReportService {
         new AlertTriggerEventRepository(prismaClient),
         new MeterQualityRepository(prismaClient),
         new MeterDemandRollupRepository(prismaClient),
+        new GoalRepository(prismaClient),
     )
 }
 

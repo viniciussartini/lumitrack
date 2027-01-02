@@ -25,6 +25,16 @@ export function contentWidth(doc: PDFKit.PDFDocument): number {
 }
 
 /**
+ * Passa para a próxima página quando o bloco não cabe no que resta desta.
+ *
+ * @param doc - Documento em montagem.
+ * @param height - Altura do bloco, em pontos.
+ */
+export function ensureSpace(doc: PDFKit.PDFDocument, height: number): void {
+    if (doc.y + height > doc.page.height - doc.page.margins.bottom) doc.addPage()
+}
+
+/**
  * Abre uma seção, com o espaçamento antes e depois.
  *
  * @param doc - Documento em montagem.
@@ -42,24 +52,28 @@ function drawTableRow(
     cells: string[],
     y: number,
     bold: boolean,
+    color?: string,
 ): void {
+    // Linha em negrito com cor própria é a de totais, que não leva o traço do cabeçalho.
+    const header = bold && !color
     let x = MARGIN
     doc.fontSize(9)
         .font(bold ? FONTS.bold : FONTS.regular)
-        .fillColor(bold ? REPORT_COLORS.faint : REPORT_COLORS.text)
+        .fillColor(color ?? (bold ? REPORT_COLORS.accent : REPORT_COLORS.text))
     columns.forEach((column, i) => {
         doc.text(cells[i] ?? "", x + 4, y + 4, {
             width: column.width - 8,
             align: column.align,
-            lineBreak: false,
+            // Com a altura de uma linha, o texto longo termina em reticências.
+            height: 12,
             ellipsis: true,
         })
         x += column.width
     })
     doc.moveTo(MARGIN, y + ROW_HEIGHT)
         .lineTo(MARGIN + contentWidth(doc), y + ROW_HEIGHT)
-        .lineWidth(bold ? 0.8 : 0.3)
-        .stroke(bold ? REPORT_COLORS.accentRule : REPORT_COLORS.rule)
+        .lineWidth(header ? 0.8 : 0.3)
+        .stroke(header ? REPORT_COLORS.accentRule : REPORT_COLORS.rule)
 }
 
 /**
@@ -69,8 +83,14 @@ function drawTableRow(
  * @param doc - Documento em montagem.
  * @param columns - Título, largura e alinhamento de cada coluna.
  * @param rows - Células já formatadas.
+ * @param total - Linha de totais, em negrito, ao final.
  */
-export function drawTable(doc: PDFKit.PDFDocument, columns: Column[], rows: string[][]): void {
+export function drawTable(
+    doc: PDFKit.PDFDocument,
+    columns: Column[],
+    rows: string[][],
+    total?: string[],
+): void {
     const pageBottom = doc.page.height - doc.page.margins.bottom
     let y = doc.y
     const headers = columns.map((c) => c.header)
@@ -90,6 +110,11 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: Column[], rows: stri
     for (const row of rows) {
         startPageIfNeeded()
         drawTableRow(doc, columns, row, y, false)
+        y += ROW_HEIGHT
+    }
+    if (total) {
+        startPageIfNeeded()
+        drawTableRow(doc, columns, total, y, true, REPORT_COLORS.text)
         y += ROW_HEIGHT
     }
     doc.x = MARGIN

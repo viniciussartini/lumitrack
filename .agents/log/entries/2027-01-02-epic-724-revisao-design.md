@@ -78,3 +78,12 @@
 - **Arquivos principais:** `backend/src/modules/report/generators/frame.ts`, `fonts.ts`, `pdfLayout.ts`, `backend/src/shared/pdf/logo.ts`, `brand.ts`.
 - **Decisões/ADRs:** fontes pelos pacotes `@expo-google-fonts/barlow` e `barlow-condensed` (OFL), porque o `pdfkit` não recorta o WOFF2 do `@fontsource`.
 - **Pendências:** o PDF da exportação de dados pessoais mantém a identidade antiga.
+
+## [2027-01-02] feat: relatório mensal e de consumo com indicadores e gráficos
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** o mensal traz consumo, custo, média diária, meta do mês, consumo por dia, por ambiente e o consumo contra a meta no ano; o de consumo traz o panorama e a tabela diária. Cada seção abre com a frase da RN54, e o bloco sem dado é omitido ou diz que não há. O CSV não muda. Um mensal de exemplo (30 dias, 5 ambientes, 11 meses de meta) sai em menos de 0,1 s, com cerca de 50 KB.
+- **Arquivos principais:** `backend/src/modules/report/generators/consumptionBody.ts`, `charts.ts`, `report.service.ts`.
+- **Decisões/ADRs:** o relatório lê a meta em kWh e o consumo mensal da propriedade, sem cálculo próprio de consumo.
+- **Pendências:** o mensal do Grupo A usa este mesmo miolo até ganhar o próprio.
