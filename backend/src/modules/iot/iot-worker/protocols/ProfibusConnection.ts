@@ -27,16 +27,26 @@ export interface ProfibusConnectionConfig {
     pollingIntervalMs?: number
 }
 
+/**
+ * Lugar reservado para PROFIBUS, que exige SDK do fabricante e hardware próprio. Cumpre
+ * a interface, mas não conecta.
+ */
 export class ProfibusConnection implements IConnection {
     readonly meterId: string
     private connected = false
     private readonly config: ProfibusConnectionConfig
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: ProfibusConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
     }
 
+    /**
+     * @throws {Error} Sempre, explicando o que falta para integrar.
+     */
     async connect(): Promise<void> {
         throw new Error(
             `[ProfibusConnection] Protocolo PROFIBUS requer integracao com SDK nativo do fabricante. ` +
@@ -45,12 +55,19 @@ export class ProfibusConnection implements IConnection {
         )
     }
 
+    /** Não faz nada, porque nunca chega a haver conexão. */
     async disconnect(): Promise<void> {
         /* noop — nunca conectou */
     }
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
+    /**
+     * @inheritdoc
+     */
     onData(_handler: (data: Record<string, unknown>) => void): void {
         /* noop */
     }

@@ -146,6 +146,17 @@ function mountDeletionNotices(
     )
 }
 
+/**
+ * Ponto de composição da API: monta repositories, services e controllers, registra os
+ * middlewares na ordem em que valem e expõe as rotas. Não abre porta nem inicia
+ * scheduler, o que permite subir a aplicação inteira num teste.
+ *
+ * @param deps - Substitutos das dependências com efeito externo. Banco, e-mails,
+ *   notificações, limitadores e logger ausentes usam a implementação real. Os ganchos
+ *   do worker IoT não têm padrão: sem `processor` e `userEventHub`, `/api/iot` não é
+ *   montada, e sem `ingestionHealth`, a saúde da ingestão também não.
+ * @returns A aplicação Express pronta para `listen`.
+ */
 export function createApp(deps: AppDependencies = {}) {
     const prismaClient = deps.prismaClient ?? prisma
     const sendPasswordResetEmail = deps.sendPasswordResetEmail ?? realSendPasswordResetEmail

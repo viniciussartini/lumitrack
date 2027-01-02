@@ -325,7 +325,7 @@ describe("ProfilePage — Conta", () => {
     })
 })
 
-describe("ProfilePage — Exercer meus direitos (Art. 18, issue #155)", () => {
+describe("ProfilePage — Exercer meus direitos (Art. 18)", () => {
     it("publica o canal de privacidade", async () => {
         renderPage(mockUserPF)
 

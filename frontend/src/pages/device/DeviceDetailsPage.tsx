@@ -151,7 +151,7 @@ const DeviceConsumptionTabPanel = ({
         aria-labelledby={ANALYSIS_SECTION_TAB_IDS.consumo}
         className="flex flex-col gap-5"
     >
-        <div className="grid grid-cols-1 items-start gap-[clamp(14px,1.6vw,20px)] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="gap-fluid-20px grid grid-cols-1 items-start xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <DeviceHeaderCard
                 device={device}
                 area={area}
@@ -163,7 +163,7 @@ const DeviceConsumptionTabPanel = ({
         </div>
 
         {meter && (
-            <div className="grid grid-cols-1 items-stretch gap-[clamp(14px,1.6vw,20px)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="gap-fluid-20px grid grid-cols-1 items-stretch xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <RealtimeChartCard
                     targetType="DEVICE"
                     targetId={device.id}

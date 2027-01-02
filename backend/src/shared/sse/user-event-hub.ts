@@ -23,6 +23,7 @@ interface Revalidation {
     sessionId: string | undefined
 }
 
+/** Distribui eventos às conexões SSE abertas de cada usuário, em memória. */
 export class UserEventHub {
     private readonly listeners = new Map<string, Set<UserEventListener>>()
     private readonly revalidations = new Map<string, Set<Revalidation>>()
@@ -30,6 +31,10 @@ export class UserEventHub {
     /**
      * Registra um listener para o userId.
      * Retorna uma função de cleanup que remove o listener quando chamada.
+     *
+     * @param userId - Dono da conexão.
+     * @param listener - Recebe nome e conteúdo de cada evento.
+     * @returns Função que desfaz o registro.
      */
     addListener(userId: string, listener: UserEventListener): () => void {
         let userListeners = this.listeners.get(userId)
@@ -54,6 +59,10 @@ export class UserEventHub {
     /**
      * Emite um evento nomeado para todos os listeners do userId.
      * Fire-and-forget por listener: um listener quebrado não impede os demais.
+     *
+     * @param userId - Destinatário.
+     * @param event - Nome do evento SSE.
+     * @param payload - Conteúdo.
      */
     emit(userId: string, event: string, payload: unknown): void {
         const userListeners = this.listeners.get(userId)
@@ -106,6 +115,8 @@ export class UserEventHub {
 
     /**
      * Retorna o número total de listeners ativos — útil para health checks e logs.
+     *
+     * @returns Conexões abertas, somando todos os usuários.
      */
     activeListenerCount(): number {
         let count = 0

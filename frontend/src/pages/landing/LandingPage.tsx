@@ -103,7 +103,7 @@ const LandingNav = () => (
 const LandingHero = () => (
     <section className="max-w-1200px mx-auto grid grid-cols-1 items-center gap-10 px-5 py-12 sm:px-8 md:py-16 lg:grid-cols-2 lg:gap-18 lg:py-24">
         <div>
-            <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+            <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
                 Monitoramento de energia · Brasil
             </span>
             <hr className="border-divider my-3.5 border-t" />
@@ -114,7 +114,7 @@ const LandingHero = () => (
                 <br />
                 ele vire <span className="text-accent">conta</span>.
             </h1>
-            <p className="text-text/80 mt-22px max-w-[44ch] text-base leading-[1.55]">
+            <p className="text-text/80 mt-22px leading-1-55 max-w-[44ch] text-base">
                 O LumiTrack acompanha o consumo das suas unidades em tempo real, projeta o valor da
                 fatura e simula cenários para todos os grupos tarifários do sistema elétrico
                 brasileiro — do residencial B1 ao industrial de alta tensão.
@@ -172,12 +172,12 @@ const LandingLivePanel = () => {
                 </span>
                 <LiveBadge
                     label="Ao vivo"
-                    className="font-heading text-11 text-status-success gap-1.5 font-semibold tracking-[.08em] uppercase"
+                    className="font-heading text-11 text-status-success tracking-08em gap-1.5 font-semibold uppercase"
                 />
             </div>
             <div className="border-divider grid grid-cols-2 border-b">
                 <div className="border-divider p-18px border-r">
-                    <div className="font-heading text-text/55 text-11 mb-2 font-semibold tracking-[.08em] uppercase">
+                    <div className="font-heading text-text/55 text-11 tracking-08em mb-2 font-semibold uppercase">
                         Potência agora
                     </div>
                     <div className="font-heading text-44 font-features-['tnum'_1] leading-[.9] font-semibold">
@@ -186,7 +186,7 @@ const LandingLivePanel = () => {
                     </div>
                 </div>
                 <div className="p-18px">
-                    <div className="font-heading text-text/55 text-11 mb-2 font-semibold tracking-[.08em] uppercase">
+                    <div className="font-heading text-text/55 text-11 tracking-08em mb-2 font-semibold uppercase">
                         Custo projetado / h
                     </div>
                     <div className="text-status-warning font-heading text-44 font-features-['tnum'_1] leading-[.9] font-semibold">
@@ -196,7 +196,7 @@ const LandingLivePanel = () => {
                 </div>
             </div>
             <div className="px-18px pt-4 pb-1.5">
-                <div className="font-heading text-text/55 text-11 mb-2.5 font-semibold tracking-[.08em] uppercase">
+                <div className="font-heading text-text/55 text-11 tracking-08em mb-2.5 font-semibold uppercase">
                     Consumo · últimas 24h (kWh)
                 </div>
                 <LiveAreaChart />
@@ -206,7 +206,7 @@ const LandingLivePanel = () => {
                     <Tag
                         variant="outline"
                         className={cn(
-                            "gap-[7px] font-semibold",
+                            "gap-7px font-semibold",
                             TARIFF_FLAG_TEXT_CLASS[tariffFlag.currentFlag],
                             TARIFF_FLAG_BORDER_CLASS[tariffFlag.currentFlag],
                         )}
@@ -330,7 +330,7 @@ const FEATURES = [
 
 const LandingFeatures = () => (
     <section id="recursos" className="max-w-1200px mx-auto px-5 py-10 sm:px-8 md:py-14">
-        <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+        <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
             01 · O que você acompanha
         </span>
         <hr className="border-divider my-3.5 border-t" />
@@ -393,11 +393,11 @@ const FLAGS = [
 
 const LandingFlags = () => (
     <section id="bandeiras" className="max-w-1200px mx-auto px-5 py-10 sm:px-8 md:py-14">
-        <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+        <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
             02 · Bandeiras tarifárias
         </span>
         <hr className="border-divider mt-3.5 mb-3 border-t" />
-        <p className="text-text/78 max-w-[60ch] text-base leading-[1.55]">
+        <p className="text-text/78 leading-1-55 max-w-[60ch] text-base">
             O sistema elétrico brasileiro sinaliza o custo de geração por cores. O LumiTrack aplica
             o acréscimo certo ao seu consumo, para você saber o impacto no bolso em tempo real.
         </p>
@@ -430,16 +430,16 @@ const LandingReports = () => (
         className="max-w-1200px mx-auto grid grid-cols-1 items-center gap-9 px-5 py-10 sm:px-8 md:py-14 lg:grid-cols-[7fr_5fr] lg:gap-18"
     >
         <div>
-            <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+            <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
                 03 · Relatórios e simulações
             </span>
             <hr className="border-divider mt-3.5 mb-5 border-t" />
-            <h2 className="font-heading text-[clamp(28px,3.4vw,40px)] leading-[1.05] uppercase">
+            <h2 className="font-heading leading-1-05 text-[clamp(28px,3.4vw,40px)] uppercase">
                 Simule antes
                 <br />
                 de decidir
             </h2>
-            <p className="text-text/78 text-15-5 mt-5 leading-[1.55]">
+            <p className="text-text/78 text-15-5 leading-1-55 mt-5">
                 Troque de grupo tarifário no simulador e veja o resultado em reais. Compare tarifa
                 convencional, branca e horária — e exporte relatórios prontos para a diretoria ou
                 para o contador.
@@ -538,7 +538,7 @@ const AUDIENCE = [
 
 const LandingAudience = () => (
     <section id="planos" className="max-w-1200px mx-auto px-5 py-10 sm:px-8 md:py-14">
-        <span className="font-heading text-accent-700 text-13 block font-semibold tracking-[.09em] uppercase">
+        <span className="font-heading text-accent-700 text-13 tracking-09em block font-semibold uppercase">
             04 · Para quem é
         </span>
         <hr className="border-divider my-3.5 border-t" />
@@ -547,7 +547,7 @@ const LandingAudience = () => (
                 <Blueprint key={item.tagLabel} className="p-30px">
                     <Tag className={`font-semibold ${item.tagClass}`}>{item.tagLabel}</Tag>
                     <h3 className="font-heading mt-4 text-2xl uppercase">{item.title}</h3>
-                    <p className="text-text/78 text-14-5 mt-3 leading-[1.55]">{item.description}</p>
+                    <p className="text-text/78 text-14-5 leading-1-55 mt-3">{item.description}</p>
                 </Blueprint>
             ))}
         </div>
@@ -560,7 +560,7 @@ const LandingClose = () => (
             <h2 className="font-heading max-w-[20ch] text-[clamp(28px,3.6vw,44px)] leading-[1.03] uppercase">
                 Comece a monitorar suas unidades hoje.
             </h2>
-            <p className="text-15-5 mt-18px max-w-[52ch] leading-[1.55] text-white/78">
+            <p className="text-15-5 mt-18px leading-1-55 max-w-[52ch] text-white/78">
                 Crie sua conta em minutos, cadastre suas unidades e acompanhe o consumo em tempo
                 real, com histórico, comparação e bandeiras tarifárias.
             </p>
@@ -648,7 +648,7 @@ const LandingFooter = () => (
                         </span>
                     </span>
                 </span>
-                <p className="text-text/62 text-13 mt-3.5 max-w-[34ch] leading-[1.55]">
+                <p className="text-text/62 text-13 leading-1-55 mt-3.5 max-w-[34ch]">
                     Monitoramento de energia elétrica para pessoas físicas e jurídicas do Brasil.
                 </p>
                 {/* Canal de comunicação com o titular (LGPD Art. 18) —
@@ -664,7 +664,7 @@ const LandingFooter = () => (
             </div>
             {FOOTER_COLUMNS.map((column) => (
                 <div key={column.title}>
-                    <div className="font-heading text-text/55 text-11 mb-3.5 font-semibold tracking-[.09em] uppercase">
+                    <div className="font-heading text-text/55 text-11 tracking-09em mb-3.5 font-semibold uppercase">
                         {column.title}
                     </div>
                     <div className="text-13-5 flex flex-col gap-2.5">

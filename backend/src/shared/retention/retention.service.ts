@@ -47,7 +47,17 @@ function daysAgo(days: number): Date {
     return new Date(Date.now() - days * DAY_MS)
 }
 
+/** Apaga o que passou do prazo de retenção, categoria por categoria. */
 export class RetentionService {
+    /**
+     * @param authRepository - Tokens, redefinições de senha e trocas de e-mail.
+     * @param auditRepository - Trilha de auditoria.
+     * @param meterReadingRepository - Leituras dos medidores.
+     * @param alertTriggerEventRepository - Histórico de disparos de alerta.
+     * @param tariffFlagHistoryRepository - Histórico de bandeiras.
+     * @param reportRepository - Relatórios emitidos.
+     * @param retentionDays - Prazo de cada categoria, em dias.
+     */
     constructor(
         private readonly authRepository: AuthRepository,
         private readonly auditRepository: AuditRepository,
@@ -69,9 +79,12 @@ export class RetentionService {
         }
     }
 
-    // Ponto de entrada único, chamado pelo RetentionPurgeScheduler (1x no
-    // boot + a cada 24h) — também exposto diretamente para testes, sem
-    // precisar esperar o scheduler.
+    /**
+     * Ponto de entrada único, chamado pelo RetentionPurgeScheduler (1x no boot + a cada
+     * 24h) — também exposto diretamente para testes, sem precisar esperar o scheduler.
+     *
+     * @returns Quantos registros cada categoria perdeu, `null` na etapa que falhou.
+     */
     async purgeExpiredData(): Promise<PurgeSummary> {
         const authTokensDeleted = await this.runStep("authTokens", () =>
             this.authRepository.deleteExpiredOrRevokedTokens(daysAgo(this.retentionDays.authToken)),

@@ -96,7 +96,7 @@ interface StatProps {
 
 const Stat = ({ label, value, tone }: StatProps) => (
     <div className="border-divider py-18px border-b px-5">
-        <dt className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+        <dt className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
             {label}
         </dt>
         <dd

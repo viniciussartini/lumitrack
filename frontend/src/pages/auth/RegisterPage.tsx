@@ -124,7 +124,7 @@ export const RegisterPage = () => {
 
             <main className="flex items-center justify-center p-7 py-10 lg:p-14">
                 <div className="w-full max-w-[440px]">
-                    <span className="text-accent-700 font-heading text-13 block font-semibold tracking-[.09em] uppercase">
+                    <span className="text-accent-700 font-heading text-13 tracking-09em block font-semibold uppercase">
                         Criar conta
                     </span>
                     <h2 className="font-heading mt-3 text-[clamp(26px,2.8vw,36px)] leading-[1.03] font-semibold uppercase">
@@ -136,7 +136,7 @@ export const RegisterPage = () => {
 
                     {/* Tipo de conta */}
                     <div className="mt-6">
-                        <span className="font-heading text-muted text-11 mb-2.5 block leading-none font-semibold tracking-[.08em] uppercase">
+                        <span className="font-heading text-muted text-11 tracking-08em mb-2.5 block leading-none font-semibold uppercase">
                             Tipo de conta
                         </span>
                         <AccountTypeToggle

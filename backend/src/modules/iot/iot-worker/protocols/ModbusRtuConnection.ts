@@ -31,6 +31,7 @@ type ModbusReadClient = {
     ) => Promise<{ response: { body: { values: number[] } } }>
 }
 
+/** Adaptador Modbus RTU: lê registradores por polling numa porta serial. */
 export class ModbusRtuConnection implements IConnection {
     readonly meterId: string
 
@@ -42,11 +43,20 @@ export class ModbusRtuConnection implements IConnection {
     private readonly config: ModbusRtuConnectionConfig
     private intentionallyDisconnected = false
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: ModbusRtuConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
     }
 
+    /**
+     * Abre a porta serial e começa a leitura periódica. Perda de comunicação depois
+     * disso reconecta sozinha.
+     *
+     * @throws {Error} Quando a porta não abre.
+     */
     async connect(): Promise<void> {
         if (this.connected) {
             return
@@ -118,7 +128,7 @@ export class ModbusRtuConnection implements IConnection {
     // única conexão.
     //
     // Mesma limitação de escala do Modbus TCP — ver comentário em
-    // ModbusTcpConnection._readSample(). Rastreado em #315.
+    // ModbusTcpConnection._readSample().
     private async _readSample(): Promise<Record<string, unknown>> {
         const client = this.client as ModbusReadClient
         const readOne = async (address: string): Promise<number> => {
@@ -137,6 +147,10 @@ export class ModbusRtuConnection implements IConnection {
         return { voltage, current, powerW, powerFactor, deviceTimestamp: new Date().toISOString() }
     }
 
+    /**
+     * Encerra a conexão a pedido de quem a usa e cancela a reconexão automática que
+     * viria depois.
+     */
     async disconnect(): Promise<void> {
         this.intentionallyDisconnected = true
         await this._cleanup()
@@ -157,10 +171,16 @@ export class ModbusRtuConnection implements IConnection {
         this.client = null
     }
 
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
 
+    /**
+     * @inheritdoc
+     */
     onData(handler: (data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }

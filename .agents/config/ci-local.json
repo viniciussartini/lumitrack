@@ -7,7 +7,7 @@
       "comandos": {
         "instalacao": "npm ci",
         "formatacao": "npm run format:check",
-        "lint": "npm run check:exposicao",
+        "lint": "npm run check:exposicao && npm run check:rastreabilidade",
         "tipagem": false,
         "arquitetura": false,
         "testes": "npm test",

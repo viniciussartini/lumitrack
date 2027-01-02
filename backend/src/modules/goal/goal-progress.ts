@@ -40,7 +40,13 @@ export type GoalProgressInput = {
 
 const MONTHS_IN_YEAR = 12
 
-/** Dias do mês `monthIndex` (0–11) de `year`, calendário gregoriano. */
+/**
+ * Dias do mês `monthIndex` (0–11) de `year`, calendário gregoriano.
+ *
+ * @param year - Ano civil.
+ * @param monthIndex - Mês, de 0 a 11.
+ * @returns Número de dias.
+ */
 const daysInMonth = (year: number, monthIndex: number): number =>
     new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
 
@@ -48,6 +54,11 @@ const daysInMonth = (year: number, monthIndex: number): number =>
  * Quanto da meta de cada mês já "venceu": 1 para meses encerrados, a fração
  * dos dias decorridos para o mês corrente e 0 para os que ainda virão. Sem
  * `prorateCurrentMonth`, o mês corrente conta inteiro.
+ *
+ * @param year - Ano das metas.
+ * @param now - Instante de referência.
+ * @param prorateCurrentMonth - Se o mês corrente conta só pelos dias decorridos.
+ * @returns Um peso entre 0 e 1 por mês.
  */
 function elapsedWeights(year: number, now: Date, prorateCurrentMonth: boolean): number[] {
     const local = toSaoPauloLocal(now)

@@ -35,12 +35,12 @@ const PEAK_WINDOW_END_HOUR = 21
 // distribuidora já semeada abaixo, sem duplicar registro.
 const CELESC_CNPJ = "08.336.783/0001-90"
 
-// Reaproveitada pelo catálogo Grupo A Azul (seedBlueA4TariffCatalog, Fase 20)
+// Reaproveitada pelo catálogo Grupo A Azul (seedBlueA4TariffCatalog)
 // — fonte do Exemplo 7 (frigorífico A4 Azul, Cuiabá/MT).
 const ENERGISA_MT_CNPJ = "03.467.321/0001-99"
 
-// Reaproveitada pelo catálogo da Tarifa Branca (seedGroupBTariffCatalog,
-// Fase 22) — mesma distribuidora já semeada abaixo, fonte do Exemplo 3
+// Reaproveitada pelo catálogo da Tarifa Branca (seedGroupBTariffCatalog)
+// — mesma distribuidora já semeada abaixo, fonte do Exemplo 3
 // (casa trifásica em BH, Cemig Branca).
 const CEMIG_CNPJ = "06.981.180/0001-16"
 
@@ -318,7 +318,7 @@ async function seedBlueA4DemandRates(distributorId: string): Promise<void> {
 // Verde, valores citados do Exemplo 6 (metalúrgica A4 Verde em Joinville/SC,
 // mesma UF/ICMS 17% já usada na Celesc do Grupo B acima). Energisa MT,
 // subgrupo A4, Horária Azul, valores citados do Exemplo 7 (frigorífico A4
-// Azul em Cuiabá/MT) — fundação de modelo da Fase 20.
+// Azul em Cuiabá/MT).
 async function seedGroupATariffCatalog(): Promise<void> {
     const celesc = await prisma.energyDistributor.findUniqueOrThrow({
         where: { cnpj: CELESC_CNPJ },
@@ -410,8 +410,8 @@ async function seedTariffFlag(): Promise<void> {
 }
 
 // PLD (Preço de Liquidação das Diferenças) por submercado — catálogo de
-// apoio à comparação ACR × ACL (Fase 21), sem ingestão automática da CCEE
-// nesta fase. Valores ILUSTRATIVOS (mesma ressalva de aproximação do
+// apoio à comparação ACR × ACL, sem ingestão automática da CCEE.
+// Valores ILUSTRATIVOS (mesma ressalva de aproximação do
 // catálogo tarifário acima) — a estrutura (SE/CO tipicamente mais líquido,
 // N/NE com maior variação hidrológica) é plausível, não homologada.
 interface PldQuoteSeed {

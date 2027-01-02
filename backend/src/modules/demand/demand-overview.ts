@@ -24,7 +24,13 @@ export function worstExceedancePercent(
     return overruns.length === 0 ? null : Math.max(...overruns)
 }
 
-/** Demanda contratada que vale para uma janela: a do posto dela (Verde tem uma só). */
+/**
+ * Demanda contratada que vale para uma janela: a do posto dela (Verde tem uma só).
+ *
+ * @param contracted - Demandas contratadas da propriedade.
+ * @param post - Posto da janela.
+ * @returns A demanda contratada em kW, ou 0 quando não há nenhuma.
+ */
 export function contractedKwForPost(
     contracted: ContractedDemand[],
     post: TariffPost | null,

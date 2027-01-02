@@ -145,7 +145,7 @@ const PropertyConsumptionTabPanel = ({
         aria-labelledby={ANALYSIS_SECTION_TAB_IDS.consumo}
         className="flex flex-col gap-5"
     >
-        <div className="grid grid-cols-1 items-start gap-[clamp(14px,1.6vw,20px)] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="gap-fluid-20px grid grid-cols-1 items-start xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <PropertyHeaderCard
                 property={property}
                 distributor={distributor}
@@ -257,7 +257,7 @@ const PropertyHeaderCard = ({
 
             {/* Tags — distribuidora vinculada */}
             <div className="border-divider mt-22px pt-18px border-t">
-                <div className="font-heading text-muted text-11 mb-3 font-semibold tracking-[.08em] uppercase">
+                <div className="font-heading text-muted text-11 tracking-08em mb-3 font-semibold uppercase">
                     Distribuidora vinculada
                 </div>
                 <DistributorTags distributor={distributor} isLoading={isDistributorLoading} />
@@ -265,7 +265,7 @@ const PropertyHeaderCard = ({
 
             {/* Tags — faturamento da própria propriedade */}
             <div className="border-divider mt-18px pt-18px border-t">
-                <div className="font-heading text-muted text-11 mb-3 font-semibold tracking-[.08em] uppercase">
+                <div className="font-heading text-muted text-11 tracking-08em mb-3 font-semibold uppercase">
                     Faturamento
                 </div>
                 <div className="gap-9px flex flex-wrap">

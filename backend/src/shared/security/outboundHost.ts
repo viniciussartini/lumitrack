@@ -13,15 +13,26 @@ const DENIED_PORTS = new Set([
     6379, 8500, 9200, 9300, 11211, 27017, 6443,
 ])
 
+/**
+ * Barra portas inválidas e as de serviços internos que um medidor não usa.
+ *
+ * @param port - Porta de destino.
+ * @returns Se a conexão pode usá-la.
+ */
 export function isPortAllowed(port: number): boolean {
     return Number.isInteger(port) && port >= 1 && port <= 65535 && !DENIED_PORTS.has(port)
 }
 
 export type AllowlistEntry = { kind: "host"; value: string } | { kind: "cidr"; value: string }
 
-// IOT_ALLOWED_HOSTS: lista separada por vírgula de hostnames e/ou CIDRs
-// (ex.: "broker.local,192.168.0.0/16,10.0.5.20/32") — único jeito de um
-// medidor apontar para rede interna/local, que é negada por padrão.
+/**
+ * IOT_ALLOWED_HOSTS: lista separada por vírgula de hostnames e/ou CIDRs (ex.:
+ * "broker.local,192.168.0.0/16,10.0.5.20/32") — único jeito de um medidor apontar para
+ * rede interna/local, que é negada por padrão.
+ *
+ * @param raw - Valor da variável.
+ * @returns Entradas separadas em nome de host e bloco CIDR.
+ */
 export function parseAllowlist(raw: string | undefined): AllowlistEntry[] {
     if (!raw) return []
 
@@ -57,27 +68,46 @@ function matchesCidr(ip: ipaddr.IPv4 | ipaddr.IPv6, cidr: string): boolean {
     }
 }
 
+/**
+ * @param host - Nome configurado no medidor.
+ * @param allowlist - Entradas liberadas.
+ * @returns Se o nome foi liberado, sem diferenciar maiúsculas.
+ */
 export function isHostAllowlisted(host: string, allowlist: AllowlistEntry[]): boolean {
     const lowerHost = host.toLowerCase()
     return allowlist.some((entry) => entry.kind === "host" && entry.value === lowerHost)
 }
 
+/**
+ * @param ip - Endereço resolvido.
+ * @param allowlist - Entradas liberadas.
+ * @returns Se o endereço cai num bloco liberado.
+ */
 export function isAddressAllowlisted(ip: string, allowlist: AllowlistEntry[]): boolean {
     const parsedIp = ipaddr.process(ip)
     return allowlist.some((entry) => entry.kind === "cidr" && matchesCidr(parsedIp, entry.value))
 }
 
-// Classificação "seguro por padrão": só endereço unicast público passa sem
-// allowlist explícita. `ipaddr.process()` resolve IPv6 mapeado para IPv4
-// (`::ffff:127.0.0.1`) antes de classificar — sem isso essa forma escaparia
-// da checagem de loopback (a única finalidade de mapear teria sido burlar
-// o filtro).
+/**
+ * Classificação "seguro por padrão": só endereço unicast público passa sem allowlist
+ * explícita. `ipaddr.process()` resolve IPv6 mapeado para IPv4 (`::ffff:127.0.0.1`)
+ * antes de classificar — sem isso essa forma escaparia da checagem de loopback (a única
+ * finalidade de mapear teria sido burlar o filtro).
+ *
+ * @param ip - Endereço válido.
+ * @returns Se é unicast público.
+ */
 export function isPublicUnicast(ip: string): boolean {
     return ipaddr.process(ip).range() === "unicast"
 }
 
-// Resolução real do hostname — cobre o caso de um DNS que resolve para
-// 127.0.0.1/RFC1918: checagem puramente textual do host não pega isso.
+/**
+ * Resolução real do hostname — cobre o caso de um DNS que resolve para
+ * 127.0.0.1/RFC1918: checagem puramente textual do host não pega isso.
+ *
+ * @param host - Nome ou IP literal.
+ * @returns Todos os endereços, ou o próprio IP.
+ */
 export async function resolveHostAddresses(host: string): Promise<string[]> {
     if (ipaddr.isValid(host)) return [host]
 
@@ -96,14 +126,20 @@ export interface OutboundHostCheckResult {
     internal?: boolean
 }
 
-// Ponto único de validação SSRF para destinos de saída de medidor —
-// aplicado no service, antes de persistir (A01). `resolveFn` é
-// injetável para tornar a resolução de hostname determinística em teste,
-// sem depender de DNS real (mesmo padrão de `resolveLogLevel`/
-// `resolveTransport` em `shared/logger/logger.ts`: função pura recebe o que
-// precisa por parâmetro em vez de acoplar no I/O real).
-// `port` nula é de protocolo cuja biblioteca fixa a própria porta: não há o
-// que conferir nela, e o host é validado do mesmo jeito.
+/**
+ * Ponto único de validação SSRF para destinos de saída de medidor — aplicado no service,
+ * antes de persistir (A01). `resolveFn` é injetável para tornar a resolução de hostname
+ * determinística em teste, sem depender de DNS real (mesmo padrão de `resolveLogLevel`/
+ * `resolveTransport` em `shared/logger/logger.ts`: função pura recebe o que precisa por
+ * parâmetro em vez de acoplar no I/O real). `port` nula é de protocolo cuja biblioteca
+ * fixa a própria porta: não há o que conferir nela, e o host é validado do mesmo jeito.
+ *
+ * @param host - Nome ou IP de destino.
+ * @param port - Porta de destino.
+ * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ * @param resolveFn - Resolução de DNS.
+ * @returns Permitido, ou recusado com o motivo.
+ */
 export async function checkOutboundHost(
     host: string,
     port: number | null,
@@ -172,6 +208,7 @@ export interface ValidatedDestinationOptions {
  *
  * @param host - Host configurado no medidor.
  * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
+ * @returns `true` quando é preciso resolver e conferir antes de conectar.
  */
 export function needsDnsValidation(host: string, allowlistRaw: string | undefined): boolean {
     return !ipaddr.isValid(host) && !isHostAllowlisted(host, parseAllowlist(allowlistRaw))
@@ -187,6 +224,9 @@ export function needsDnsValidation(host: string, allowlistRaw: string | undefine
  * @param resolveFn - Resolução de DNS.
  * @param options - `requireInternal` recusa endereço fora da allowlist, para
  * a conexão que não pode sair para a rede pública.
+ * @param options.requireInternal - Recusa endereço fora da allowlist.
+ * @param options.refusal - Conferência extra sobre o destino já aprovado; quando
+ *   devolve um texto, a conexão é recusada com ele.
  * @returns Os endereços validados, na ordem da resolução.
  * @throws {Error} Destino proibido ou que não resolve.
  */
@@ -220,7 +260,8 @@ export async function resolveValidatedAddresses(
  *
  * @param allowlistRaw - Valor de `IOT_ALLOWED_HOSTS`.
  * @param resolveFn - Resolução de DNS.
- * @param options - As mesmas de {@link resolveValidatedAddresses}.
+ * @param destination - As mesmas opções de {@link resolveValidatedAddresses}.
+ * @returns A função a passar na opção `lookup` da conexão.
  */
 export function createValidatedLookup(
     allowlistRaw: string | undefined,

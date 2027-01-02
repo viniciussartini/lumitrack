@@ -292,7 +292,7 @@ const KpiCard = ({ label, value, highlight }: KpiCardProps) => (
         <i className="corner tr" />
         <i className="corner bl" />
         <i className="corner br" />
-        <div className="font-heading text-11 flex items-center gap-2 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-11 tracking-07em flex items-center gap-2 font-semibold uppercase">
             {highlight && (
                 <span
                     className="lt-live-dot"

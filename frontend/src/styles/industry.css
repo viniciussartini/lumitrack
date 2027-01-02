@@ -743,7 +743,7 @@ textarea.input {
    .card-title, .dialog-title...), sem uma escala nomeada reutilizável — as
    telas do produto fora dessas classes foram implementadas com valor
    arbitrário entre colchetes por falta de token (10-design-system.md,
-   "dívida remanescente", Fase 18). Os 26 valores abaixo são a união de todo
+   "dívida remanescente"). Os 26 valores abaixo são a união de todo
    `font-size` distinto usado nos 8 protótipos .dc.html do bundle vigente
    (2026-07-31-lumitrack-completo) e das classes de componente deste
    arquivo — não um valor novo, e não arredondado: os passos de meio pixel
@@ -785,7 +785,7 @@ textarea.input {
 
 /* ══════════════════════════════════════════════════════════════════════════
    Espaçamento de layout de página — adaptação do projeto, não vem do
-   styles.css do bundle. --space-1..8 (acima, herdado da Fase 1) cobre só
+   styles.css do bundle. --space-1..8 (acima) cobre só
    os componentes de base do Industry; o layout de página no bundle usa
    medida livre, sem grade — conferido nos 8 protótipos .dc.html
    (gap:12px, padding:16px, padding:18px... nenhum múltiplo de 3.4px).
@@ -812,6 +812,20 @@ textarea.input {
     --spacing-30px: 30px;
     --spacing-46px: 46px;
     --spacing-1200px: 1200px;
+    --spacing-7px: 7px;
+    /* Vão entre blocos que acompanha a largura da janela. */
+    --spacing-fluid-20px: clamp(14px, 1.6vw, 20px);
+}
+
+/* Entreletra dos rótulos em caixa alta e entrelinha de texto corrido e de
+   título: os valores do bundle repetidos 8 vezes ou mais no código. Nomeados
+   pelo valor, como as escalas acima. */
+:root {
+    --tracking-07em: 0.07em;
+    --tracking-08em: 0.08em;
+    --tracking-09em: 0.09em;
+    --leading-1-05: 1.05;
+    --leading-1-55: 1.55;
 }
 
 /* Foco mais visível em inputs (outline, além da borda que .input já muda) —

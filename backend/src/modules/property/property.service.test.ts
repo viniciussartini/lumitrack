@@ -159,7 +159,7 @@ describe("PropertyService", () => {
             expect(property.publicLightingFeeBrl).toBe(32.5)
         })
 
-        // ─ Tarifa Branca — modalidade do Grupo B (Fase 22) ─────────────
+        // ─ Tarifa Branca — modalidade do Grupo B ───────────────────────
 
         it("deve criar uma propriedade Grupo B com modalidade CONVENTIONAL por default", async () => {
             const { user, distributor } = await setupUserAndDistributor()
@@ -462,7 +462,7 @@ describe("PropertyService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        // ─ Grupo A — Horária Azul (Fase 20) ────────────────────────────
+        // ─ Grupo A — Horária Azul ──────────────────────────────────────
 
         it("deve criar uma propriedade Grupo A Azul com as duas demandas contratadas", async () => {
             const { user, distributor } = await setupUserAndDistributor()
@@ -570,7 +570,7 @@ describe("PropertyService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        // ─ Ambiente de contratação — ACR × ACL (Fase 21) ───────────────
+        // ─ Ambiente de contratação — ACR × ACL ─────────────────────────
 
         it("deve criar uma propriedade Grupo B com o ambiente de contratação padrão (ACR)", async () => {
             const { user, distributor } = await setupUserAndDistributor()
@@ -762,7 +762,7 @@ describe("PropertyService", () => {
             expect(updated.publicLightingFeeBrl).toBe(18.4)
         })
 
-        // ─ Tarifa Branca — modalidade do Grupo B (Fase 22) ─────────────
+        // ─ Tarifa Branca — modalidade do Grupo B ───────────────────────
 
         it("deve migrar uma propriedade B1 existente para a modalidade Branca (WHITE)", async () => {
             const { user, distributor } = await setupUserAndDistributor()
@@ -967,7 +967,7 @@ describe("PropertyService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        // ─ Grupo A — Horária Azul (Fase 20) ────────────────────────────
+        // ─ Grupo A — Horária Azul ──────────────────────────────────────
 
         it("deve trocar de Verde para Azul reenviando as duas demandas por posto", async () => {
             const { user, distributor } = await setupUserAndDistributor()
@@ -1036,7 +1036,7 @@ describe("PropertyService", () => {
             expect(updated.contractedDemandOffPeakKw).toBe(400) // preservado
         })
 
-        // ─ Ambiente de contratação — ACR × ACL (Fase 21) ───────────────
+        // ─ Ambiente de contratação — ACR × ACL ─────────────────────────
 
         it("deve migrar uma propriedade Grupo A existente para o ambiente de contratação livre (ACL)", async () => {
             const { user, distributor } = await setupUserAndDistributor()

@@ -333,7 +333,7 @@ test.describe("Inbox de alertas (/alertas)", () => {
         await expect(dialog).toBeVisible()
     })
 
-    test("a descrição do topo ocupa a largura disponível, sem vão vazio antes do botão (issue #232)", async ({
+    test("a descrição do topo ocupa a largura disponível, sem vão vazio antes do botão", async ({
         page,
     }) => {
         await setupAuthAndMeters(page)

@@ -78,7 +78,7 @@ const setupDashboard = async (page: Page) => {
     )
 }
 
-test.describe("Painel — visão em tempo real (#116)", () => {
+test.describe("Painel — visão em tempo real", () => {
     test.beforeEach(async ({ context }) => {
         await context.clearCookies()
     })
@@ -144,7 +144,7 @@ test.describe("Painel — visão em tempo real (#116)", () => {
         await expect(page.getByTestId("realtime-power-chart")).toBeVisible()
     })
 
-    test("mostra Consumo hoje/Custo projetado do mês e a bandeira vigente destacada (#117)", async ({
+    test("mostra Consumo hoje/Custo projetado do mês e a bandeira vigente destacada", async ({
         page,
     }) => {
         // Relógio da PÁGINA congelado (mesmo padrão do teste "Potência
@@ -227,7 +227,7 @@ test.describe("Painel — visão em tempo real (#116)", () => {
         )
     })
 
-    test("gráfico de tempo real não tem mais opção de janela (issue #240)", async ({ page }) => {
+    test("gráfico de tempo real não tem mais opção de janela", async ({ page }) => {
         await setupDashboard(page)
         await page.route(/\/api\/meters\/by-target(\?.*)?$/, (route) =>
             fulfillJson(route, PROPERTY_METER),
@@ -244,14 +244,12 @@ test.describe("Painel — visão em tempo real (#116)", () => {
     })
 })
 
-test.describe("Painel — histórico e comparação entre propriedades (#119)", () => {
+test.describe("Painel — histórico e comparação entre propriedades", () => {
     test.beforeEach(async ({ context }) => {
         await context.clearCookies()
     })
 
-    test("histórico de consumo abre em Mensal e alterna entre 6 e 12 meses (issue #239)", async ({
-        page,
-    }) => {
+    test("histórico de consumo abre em Mensal e alterna entre 6 e 12 meses", async ({ page }) => {
         await setupDashboard(page)
         await page.route(/\/api\/meters\/by-target(\?.*)?$/, (route) =>
             fulfillJson(route, PROPERTY_METER),

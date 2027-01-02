@@ -1,0 +1,227 @@
+{
+  "src/components/alert/AlertEventTable.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/alert/AlertTable.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/analysis/AnalysisTree.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/auth/BrandPanel.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 5
+    }
+  },
+  "src/components/auth/RecoverySteps.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/consumption/ConsumptionSection.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 3
+    }
+  },
+  "src/components/dashboard/ConsumptionHistorySection.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/dashboard/GoalSection.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/dashboard/PropertySelector.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/dashboard/TariffFlagListCard.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/distributor/DistributorCard.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/layout/Header.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/components/layout/Sidebar.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 3
+    }
+  },
+  "src/components/layout/UserMenu.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/meter/MeterSection.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/components/ui/ConfirmDialog.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/ui/FormDialog.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/components/ui/IconCircle.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 3
+    }
+  },
+  "src/components/ui/Input.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/ui/LumiTrackWordmark.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/components/ui/PasswordRequirements.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 3
+    }
+  },
+  "src/lib/markdown/industryMarkdownComponents.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/alert/AlertsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/analysis/AnalysisEmptyState.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 3
+    }
+  },
+  "src/pages/analysis/AnalysisLayout.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/area/AreaDetailsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/auth/ConfirmEmailChangePage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/auth/ForgotPasswordPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 4
+    }
+  },
+  "src/pages/auth/LoginPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 5
+    }
+  },
+  "src/pages/auth/RegisterPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 6
+    }
+  },
+  "src/pages/auth/ResetPasswordPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 4
+    }
+  },
+  "src/pages/device/DeviceDetailsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/distributor/DistributorsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 3
+    }
+  },
+  "src/pages/history/HistoryPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/landing/LandingPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 21
+    }
+  },
+  "src/pages/legal/LegalDocumentPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/profile/ProfilePage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 4
+    }
+  },
+  "src/pages/property/AclComparisonPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/property/BrancaComparisonPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/property/PropertyDetailsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  },
+  "src/pages/report/ReportsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/settings/GoalsPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/settings/RegistrationPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/settings/ReportSchedulesPage.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 1
+    }
+  },
+  "src/pages/settings/SettingsLayout.tsx": {
+    "local/no-arbitrary-value": {
+      "count": 2
+    }
+  }
+}

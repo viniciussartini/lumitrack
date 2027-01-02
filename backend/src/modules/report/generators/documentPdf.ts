@@ -13,7 +13,12 @@ import {
 } from "@/modules/report/generators/pdfLayout.js"
 import { formatNumber } from "@/modules/report/generators/format.js"
 
-/** Texto de uma célula no PDF: número com as casas pedidas e ausência como "-". */
+/**
+ * Texto de uma célula no PDF: número com as casas pedidas e ausência como "-".
+ *
+ * @param cell - Célula do documento.
+ * @returns O texto impresso.
+ */
 export function formatCell(cell: ReportCell): string {
     if (cell === null) return "-"
     if (typeof cell === "string") return cell

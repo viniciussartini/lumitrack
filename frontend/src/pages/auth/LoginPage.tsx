@@ -118,7 +118,7 @@ export const LoginPage = () => {
                         <div className="px-18px min-w-[120px] border border-white/22 py-3.5">
                             <LiveBadge
                                 label="Ao vivo"
-                                className="font-heading text-11 text-on-accent-dark/66 flex gap-[7px] leading-none font-semibold tracking-[.08em] uppercase"
+                                className="font-heading text-11 text-on-accent-dark/66 gap-7px tracking-08em flex leading-none font-semibold uppercase"
                             />
                             <div
                                 data-testid="login-live-kwh"
@@ -130,12 +130,12 @@ export const LoginPage = () => {
                         </div>
                         {tariffFlag && (
                             <div className="px-18px min-w-[120px] border border-white/22 py-3.5">
-                                <div className="font-heading text-11 text-on-accent-dark/66 leading-none font-semibold tracking-[.08em] uppercase">
+                                <div className="font-heading text-11 text-on-accent-dark/66 tracking-08em leading-none font-semibold uppercase">
                                     Bandeira
                                 </div>
                                 <div
                                     className={cn(
-                                        "font-heading mt-3 flex items-center gap-[7px] text-xl leading-none font-semibold",
+                                        "font-heading gap-7px mt-3 flex items-center text-xl leading-none font-semibold",
                                         TARIFF_FLAG_DARK_TEXT_CLASS[tariffFlag.currentFlag],
                                     )}
                                 >
@@ -171,7 +171,7 @@ export const LoginPage = () => {
                         </>
                     ) : (
                         <>
-                            <span className="text-accent-700 font-heading text-13 block font-semibold tracking-[.09em] uppercase">
+                            <span className="text-accent-700 font-heading text-13 tracking-09em block font-semibold uppercase">
                                 Acesso à conta
                             </span>
                             <h2 className="font-heading mt-3 text-[clamp(28px,3vw,38px)] leading-[1.03] font-semibold uppercase">

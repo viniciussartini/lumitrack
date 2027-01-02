@@ -14,7 +14,7 @@ interface SectionStatProps {
 /** Card de indicador (rótulo e valor) da faixa de cards de um bloco do Painel. */
 export const SectionStat = ({ label, value, tone, size = "lg" }: SectionStatProps) => (
     <div className="border-divider border-l px-5 py-4">
-        <dt className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+        <dt className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
             {label}
         </dt>
         <dd

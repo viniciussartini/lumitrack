@@ -12,6 +12,11 @@ export type ContractedDemand = { post: TariffPost | null; contractedDemandKw: nu
  * e a avaliação do alerta de ultrapassagem (`DemandAlertScheduler`) — os dois
  * precisam comparar a mesma demanda medida contra a mesma demanda contratada,
  * então extraído para não arriscar os dois divergirem.
+ *
+ * @param property - Propriedade do Grupo A.
+ * @param modality - Modalidade tarifária.
+ * @returns Uma entrada na Verde, duas na Azul.
+ * @throws {ValidationError} Quando falta demanda contratada no cadastro.
  */
 export function resolveContractedDemands(
     property: PropertyWithoutAddress,
@@ -49,6 +54,10 @@ function measuredDemandKwForMonthOrNull(rows: MeterDemandRollupResponse[]): numb
  * cada demanda contratada da Azul só é comparada com a medição do mesmo posto,
  * nunca com a do outro. É a semântica de ausência (nunca 0 kW) que a meta de
  * demanda, o relatório de demanda e o Painel compartilham.
+ *
+ * @param post - Posto da demanda contratada, ou `null` para o mês inteiro.
+ * @param rows - Máximas apuradas no mês.
+ * @returns A demanda medida em kW, ou `null`.
  */
 export function measuredDemandKwOrNull(
     post: TariffPost | null,
@@ -67,6 +76,10 @@ export function measuredDemandKwOrNull(
  * ultrapassagem: mês sem nenhuma janela completa observada nunca gera
  * ultrapassagem por ausência de dado (mesma cautela contra janela incompleta
  * aplicada ao apurar a demanda medida).
+ *
+ * @param post - Posto da demanda contratada, ou `null` para o mês inteiro.
+ * @param rows - Máximas apuradas no mês.
+ * @returns A demanda medida em kW.
  */
 export function measuredDemandKwFor(
     post: TariffPost | null,
@@ -91,6 +104,9 @@ export type MonthMax = {
 /**
  * Máxima do mês: a maior potência média de 15 minutos entre os postos, em kW,
  * e quando a janela vencedora terminou. Mês sem janela medida é ausência, nunca 0 kW.
+ *
+ * @param rows - Máximas apuradas no mês.
+ * @returns Potência, fim da janela e posto, todos nulos quando não há medição.
  */
 export function resolveMonthMax(rows: MeterDemandRollupResponse[]): MonthMax {
     const winner = rows.reduce<MeterDemandRollupResponse | null>(

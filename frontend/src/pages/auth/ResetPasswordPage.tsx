@@ -64,10 +64,10 @@ export const ResetPasswordPage = () => {
                 />
                 <main className="flex items-center justify-center p-7 lg:p-14">
                     <Blueprint className="px-30px w-full max-w-[400px] py-10 text-center">
-                        <h2 className="font-heading text-26 mt-5 leading-[1.05] font-semibold uppercase">
+                        <h2 className="font-heading text-26 leading-1-05 mt-5 font-semibold uppercase">
                             Link inválido
                         </h2>
-                        <p className="text-muted text-14-5 mt-3 leading-[1.55]">
+                        <p className="text-muted text-14-5 leading-1-55 mt-3">
                             Este link de redefinição está incompleto ou já foi usado. Solicite um
                             novo.
                         </p>
@@ -98,10 +98,10 @@ export const ResetPasswordPage = () => {
                                 strokeWidth={1.8}
                                 className="mx-auto"
                             />
-                            <h2 className="font-heading text-26 mt-5 leading-[1.05] font-semibold uppercase">
+                            <h2 className="font-heading text-26 leading-1-05 mt-5 font-semibold uppercase">
                                 Senha redefinida
                             </h2>
-                            <p className="text-muted text-14-5 mt-3 leading-[1.55]">
+                            <p className="text-muted text-14-5 leading-1-55 mt-3">
                                 Sua senha foi atualizada com sucesso. Use a nova senha para entrar
                                 na sua conta.
                             </p>
@@ -120,7 +120,7 @@ export const ResetPasswordPage = () => {
                             noValidate
                         >
                             <div>
-                                <span className="text-accent-700 font-heading text-13 block font-semibold tracking-[.09em] uppercase">
+                                <span className="text-accent-700 font-heading text-13 tracking-09em block font-semibold uppercase">
                                     Nova senha
                                 </span>
                                 <h2 className="font-heading mt-3 text-[clamp(26px,2.8vw,36px)] leading-[1.03] font-semibold uppercase">

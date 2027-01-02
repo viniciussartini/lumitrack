@@ -30,18 +30,28 @@ const log = logger.child({ module: "MinuteRollupScheduler" })
  */
 export type PoolStatsProvider = () => PoolStats | null
 
+/** Grava no banco, a cada minuto, os baldes já encerrados do buffer. */
 export class MinuteRollupScheduler {
     private flushTimer: ReturnType<typeof setInterval> | null = null
     private alignTimer: ReturnType<typeof setTimeout> | null = null
     private persistedAt: Date | null = null
 
+    /**
+     * @param buffer - Origem dos baldes.
+     * @param meterReadingRepository - Destino.
+     * @param getPoolStats - Saturação do pool de conexões, para o log.
+     */
     constructor(
         private readonly buffer: MinuteBuffer,
         private readonly meterReadingRepository: MeterReadingRepository,
         private readonly getPoolStats: PoolStatsProvider = () => null,
     ) {}
 
-    /** Instante da última gravação que o banco aceitou, ou null desde o boot. */
+    /**
+     * Instante da última gravação que o banco aceitou, ou null desde o boot.
+     *
+     * @returns O instante, ou `null`.
+     */
     get lastPersistedAt(): Date | null {
         return this.persistedAt
     }
@@ -147,6 +157,8 @@ export class MinuteRollupScheduler {
     /**
      * Calcula quantos milissegundos faltam para o início do próximo minuto.
      * Exemplo: 14:37:22.500 → faltam 37.5s até 14:38:00.000.
+     *
+     * @returns O atraso em milissegundos.
      */
     private msUntilNextMinute(): number {
         const now = new Date()

@@ -9,6 +9,7 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "check:exposicao": "node scripts/verificar-dados-expostos.mjs",
+        "check:rastreabilidade": "node scripts/verificar-rastreabilidade.mjs",
         "test": "node --test scripts/*.test.mjs"
     },
     "devDependencies": {

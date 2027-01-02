@@ -235,9 +235,7 @@ if [ "$rebuild_frontend" = true ]; then
     # -e HOME=/tmp: a imagem node:24-slim não tem entrada de /etc/passwd
     # para o UID numérico de lumitrack — sem HOME, o npm cai em usar `/`
     # como base do cache (`/.npm`), e a raiz do container não é gravável
-    # por um UID não-root. Achado ao vivo na promoção da Fase 14-19
-    # (2026-09-03): o build falhava com EACCES/ENOENT em cascata, sempre
-    # nesse mesmo ponto.
+    # por um UID não-root: o build falha com EACCES/ENOENT em cascata.
     docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
         -v "$REPO_DIR/frontend:/app" -v "$BUILD_TMP:/app/dist-build" -w /app \
         "$NODE_IMAGE" sh -c "npm ci && npm run build -- --outDir /app/dist-build"

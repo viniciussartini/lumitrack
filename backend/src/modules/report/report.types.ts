@@ -95,6 +95,12 @@ export interface ReportDocument extends ReportBase {
 /** Qualquer coisa que os geradores de PDF e CSV sabem desenhar. */
 export type ReportContent = ReportData | ReportDocument
 
+/**
+ * Distingue o relatório feito de tabelas prontas dos demais conteúdos.
+ *
+ * @param content - Conteúdo a gerar.
+ * @returns `true` quando traz tabelas.
+ */
 export function isReportDocument(content: ReportContent): content is ReportDocument {
     return "tables" in content
 }

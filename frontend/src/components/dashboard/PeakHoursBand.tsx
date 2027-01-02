@@ -46,7 +46,7 @@ export const PeakHoursBand = ({ propertyId, distributorId }: PeakHoursBandProps)
             className="border-divider bg-chart-amber/9 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t px-5 py-3.5"
             data-testid="peak-hours-band"
         >
-            <span className="font-heading text-status-warning text-10 font-semibold tracking-[.07em] uppercase">
+            <span className="font-heading text-status-warning text-10 tracking-07em font-semibold uppercase">
                 Horário de ponta
             </span>
             <span className="text-13">{windowText}</span>

@@ -31,6 +31,7 @@ function formatRange({ referencePowerKw, tolerancePercent, onlyAbove }: AlertEpi
  *
  * @param base - Cabeçalho comum do relatório.
  * @param episodes - Episódios iniciados no período, do mais antigo ao mais recente.
+ * @returns O documento, ainda independente do formato de saída.
  */
 export function buildAlertsDocument(base: ReportBase, episodes: AlertEpisode[]): ReportDocument {
     const totalSeconds = episodes.reduce((sum, episode) => sum + episode.durationSeconds, 0)

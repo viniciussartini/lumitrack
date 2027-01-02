@@ -94,7 +94,7 @@ describe("LoginPage — renderização", () => {
     })
 })
 
-describe("LoginPage — bandeira tarifária vigente (#143)", () => {
+describe("LoginPage — bandeira tarifária vigente", () => {
     it("mostra a bandeira real vinda da API", async () => {
         renderWithProviders(<LoginPage />)
 

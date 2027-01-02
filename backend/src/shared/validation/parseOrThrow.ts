@@ -6,6 +6,11 @@ import { ValidationError } from "@/shared/errors/AppError.js"
  * `ValidationError` com a primeira mensagem de campo do Zod — fallback
  * genérico só quando o erro não tem `fieldErrors` (ex.: refinement de
  * nível raiz, sem `path`).
+ *
+ * @param schema - Schema Zod.
+ * @param input - Dado não confiável.
+ * @returns O dado no tipo do schema.
+ * @throws {ValidationError} Quando o dado não passa.
  */
 export function parseOrThrow<T>(schema: ZodType<T>, input: unknown): T {
     const parsed = schema.safeParse(input)

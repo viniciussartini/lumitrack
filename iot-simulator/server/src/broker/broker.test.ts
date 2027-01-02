@@ -35,7 +35,7 @@ describe("createBroker", () => {
         await broker.stop()
     })
 
-    it("rejeita cliente MQTT sem credenciais (issue #180)", async () => {
+    it("rejeita cliente MQTT sem credenciais", async () => {
         const broker = createBroker(credentials)
         const port = await broker.start(0)
 

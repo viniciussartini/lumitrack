@@ -323,8 +323,8 @@ export class ConsumptionRepository {
      * tarifa cadastrada para `INTERMEDIATE`). Classificação inteira em SQL
      * (fim de semana, feriado e janela de ponta), nunca em JS:
      * `meter_readings` é a maior tabela do sistema, e puxar linha por linha
-     * para classificar no Node inflaria exatamente a consulta que o laudo
-     * de desempenho já identifica como a mais cara do produto.
+     * para classificar no Node inflaria exatamente a consulta mais cara do
+     * produto.
      *
      * `holidayDates` é calculado fora daqui (`shared/time/holidays.ts`) —
      * datas móveis (Carnaval, Sexta-Feira Santa, Corpus Christi) são cálculo,

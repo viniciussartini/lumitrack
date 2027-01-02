@@ -27,13 +27,13 @@ export const ElectricalQuantityCardView = ({
             </span>
             <LiveBadge
                 label="Ao vivo"
-                className="font-heading text-10 text-status-success shrink-0 gap-1.5 font-semibold tracking-[.07em] uppercase"
+                className="font-heading text-10 text-status-success tracking-07em shrink-0 gap-1.5 font-semibold uppercase"
             />
         </div>
 
         {card.hero && (
             <div className="px-18px py-4">
-                <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                     {card.hero.label}
                 </div>
                 <div className="font-heading text-accent-700 text-34 mt-2.5 leading-none font-semibold tabular-nums">

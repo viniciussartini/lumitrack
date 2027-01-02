@@ -13,8 +13,8 @@ import type { BrancaComparisonVerdict } from "@/types/branca-comparison.types"
 
 // TODO(design): aguardando handoff — Comparação Convencional × Branca. O
 // `10-design-system.md` só cobre cobertura indireta via os postos horários
-// configuráveis (compartilhados com a fundação da Fase 19), regra de
-// ausência do `10`. Layout provisório: mesma decisão já tomada na Fase 21
+// configuráveis (compartilhados com o Grupo A), regra de
+// ausência do `10`. Layout provisório: mesma decisão já tomada
 // para `AclComparisonPage.tsx` — reaproveita a linguagem visual já usada
 // (`.blueprint` + grid de estatísticas + tabela), sem inventar uma estética
 // nova. Revisar quando a tela ganhar handoff.
@@ -200,7 +200,7 @@ interface PeriodPickerProps {
 const PeriodPicker = ({ range, onChange }: PeriodPickerProps) => (
     <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Período comparado">
         <label className="flex flex-col gap-1 text-xs">
-            <span className="text-muted font-heading text-11 font-semibold tracking-[.07em] uppercase">
+            <span className="text-muted font-heading text-11 tracking-07em font-semibold uppercase">
                 De
             </span>
             <input
@@ -212,7 +212,7 @@ const PeriodPicker = ({ range, onChange }: PeriodPickerProps) => (
             />
         </label>
         <label className="flex flex-col gap-1 text-xs">
-            <span className="text-muted font-heading text-11 font-semibold tracking-[.07em] uppercase">
+            <span className="text-muted font-heading text-11 tracking-07em font-semibold uppercase">
                 Até
             </span>
             <input
@@ -239,7 +239,7 @@ interface VerdictCardProps {
 const VerdictCard = ({ comparison }: VerdictCardProps) => (
     <Blueprint className="flex flex-col gap-4 p-5">
         <div>
-            <span className="font-heading text-muted text-11 font-semibold tracking-[.07em] uppercase">
+            <span className="font-heading text-muted text-11 tracking-07em font-semibold uppercase">
                 Veredito do período
             </span>
             <p
@@ -272,7 +272,7 @@ interface StatProps {
 
 const Stat = ({ label, value, accent = false }: StatProps) => (
     <div className="border-divider bg-surface border p-4">
-        <div className="font-heading text-muted text-11 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-muted text-11 tracking-07em font-semibold uppercase">
             {label}
         </div>
         <div

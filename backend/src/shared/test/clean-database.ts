@@ -44,8 +44,8 @@ export async function cleanDatabase(): Promise<void> {
         prismaTest.device.deleteMany(),
         prismaTest.area.deleteMany(),
         prismaTest.property.deleteMany(),
-        // Catálogo tarifário Grupo A (ADR-0019) e da Tarifa Branca do Grupo B
-        // (Fase 22) — referenciam EnergyDistributor com onDelete padrão
+        // Catálogo tarifário Grupo A (ADR-0019) e da Tarifa Branca do Grupo B,
+        // que referenciam EnergyDistributor com onDelete padrão
         // (RESTRICT), então precisam ser limpos antes dele, senão o
         // deleteMany de EnergyDistributor abaixo viola FK.
         prismaTest.tariffEnergyRate.deleteMany(),
@@ -56,7 +56,7 @@ export async function cleanDatabase(): Promise<void> {
         // (@unique).
         prismaTest.energyDistributor.deleteMany(),
         prismaTest.tariffFlagConfig.deleteMany(),
-        // Catálogo global de PLD (Fase 21) — sem dono e sem FK para nenhum
+        // Catálogo global de PLD — sem dono e sem FK para nenhum
         // dos modelos acima, mas precisa ser limpo entre testes pelo mesmo
         // motivo do catálogo tarifário: os testes recriam cotações com a
         // mesma chave única (submarket, referencePeriod).

@@ -269,7 +269,7 @@ interface StatProps {
 
 const Stat = ({ label, value, accent = false }: StatProps) => (
     <div className="border-divider bg-surface border p-4">
-        <div className="font-heading text-muted text-11 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-muted text-11 tracking-07em font-semibold uppercase">
             {label}
         </div>
         <div

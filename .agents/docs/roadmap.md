@@ -1,7 +1,7 @@
 # Roadmap de Implementação — LumiTrack
 
 > Documento vivo. Atualizado ao fim de cada fase. Fonte: `02-requisitos.md` + ADR-0005 + `.agents/design/2026-09-06-lumitrack-completo/`.
-> Última atualização: 2026-12-31 · Próximo: épico #512 (Fase 36) e, depois, as pendências avulsas (Fase 37)
+> Última atualização: 2027-01-01 · Próximo: pendências avulsas (Fase 37) e os épicos C e B da Fase 31
 >
 > Escopo: guia geral de implementação do projeto, não mais restrito a uma área. Fases 1–5 cobrem a migração do frontend para o design system Industry e a construção das telas do handoff que ainda não existem (nenhuma delas altera RF de backend). Fases 6–9 ampliam para fidelidade do chrome, consistência das telas públicas, integração externa e dívida técnica de backend. **Fases 10–18 são a remediação das auditorias** — as quatro de 2026-08-05 e, a partir da Fase 13.6, as quatro de 2026-08-22 (pós-deploy) — nenhum RF novo; o produto passa a ser endurecido em vez de ampliado. **A Fase 13.7 separa os ambientes:** VPS (no Brasil) vira produção real (branch `main`), Render+Neon é rebaixado a staging/integração (branch `staging`) — ver **ADR-0012**. **Fases 19–22 abrem a maior expansão de domínio desde o MVP:** Grupo A (alta/média tensão, tarifa binômia), Mercado Livre (ACL) e Tarifa Branca — RFs novos, ADR estrutural e mudança no modelo de dados tarifário. **Fases 23–31 (2026-09-06) são o segundo bloco de expansão**, independente do primeiro: redesenho de navegação e features novas do handoff `Home v2` — sem mudança no modelo tarifário. **Fases 32–36 (2026-10-12) voltam a ser remediação**, desta vez das três auditorias de outubro: nenhum RF novo, agrupadas pelo gate que cada item destrava.
 
@@ -48,7 +48,7 @@
 | 33 | Desempenho — Painel sem varrer a tabela inteira, custo tarifário em lote, `meter_readings` medida e decidida, `ConsumptionService` dividido | **Concluída** (#535, épico #509: #518–#520, #536; PRs #566–#568 → `staging`); #564 entregue no épico #665 e #565 fechada sem mudança (ADR-0027) |
 | 34 | Segurança — sessão, MFA e perímetro | **Concluída**, aguardando a `main` — #539 (PR #589), #545 e os riders #546, #549 e #550 (épico #665, PR #678) já em produção; épico #508 (#513–#517, #702–#705 e #707–#709; PR #706 → `staging`) |
 | 35 | Tempo real e worker IoT — ingestão que não para em silêncio, stream barato | **Concluída**, aguardando a `main` — ingestão entregue antes; épico #510 (#521, #522 e #524; #523 medida e não implementada; PR #712 → `staging`) |
-| 36 | Qualidade — componentes e travas; fecha a milestone | **Detalhada** — #544, #548 e #554 entregues no épico #665; faltam o épico #512 (#532, #533, #531 e #530, nesta ordem) |
+| 36 | Qualidade — componentes e travas; fecha a milestone | **Concluída**, aguardando a `main` — #544, #548 e #554 no épico #665; épico #512 (#532, #533, #531 e #530) na branch do épico, em revisão para a `staging` |
 | 37 | Pendências avulsas — testes instáveis, política de senha e itens que esperam terceiros | Planejada — épico #713, com #710, #711, #676, #315, #576 e #637; sem milestone |
 
 ## Fase 1 — Fundação Industry + Autenticação
@@ -3342,6 +3342,8 @@ Cada linha é **um conjunto de trabalho**: as auditorias chegaram ao mesmo códi
 
 **Já entregue:** #544, #548 e #554, no épico #665.
 
+> **Fase implementada** (2027-01-01, épico #512). **O texto dos itens abaixo é o plano original**; o que a implementação fez diferente está em "Replanejamento de 2027-01-01 (Fase 36 implementada)" no fim do documento.
+
 **Épico #512 (P1 · L), nesta ordem:** #532, #533, #531 e #530, na branch `epic/512-travas-de-qualidade`. A trava de rastreabilidade vem antes do JSDoc para conferir os comentários novos, e os tetos do ESLint ficam por último porque só podem ser medidos com o código final.
 
 **Gate do épico:** cada regra nova tem o débito medido antes e um teste que falha se ela for removida; `npm run lint` passa nos quatro pacotes.
@@ -4470,3 +4472,17 @@ A ordem e os próximos passos da entrada anterior continuam valendo.
 - Quatro delas não podem começar agora (decisão, dispositivo real ou publicação de terceiro), e o épico fica aberto até que possam.
 
 **Próximo:** épico #512; depois, o #710 e o #711, e os épicos C e B da Fase 31.
+
+### Replanejamento de 2027-01-01 (Fase 36 implementada)
+
+**O que mudou:**
+
+- O épico #512 está implementado na branch `epic/512-travas-de-qualidade`, na ordem prevista. Fecha na `main`.
+- **#532:** além do lint, a trava da raiz cobre os arquivos de infraestrutura (`.env.example`, `.gitignore`, `Dockerfile`, compose e `deploy/*.sh`), que também tinham citação de issue e de fase. Nome de teste foi reescrito, mas nenhuma trava o verifica.
+- **#533:** 416 pontos documentados em 74 arquivos.
+- **#531:** uma regra local substituiu o seletor, que contava um erro por string e deixaria passar um valor novo numa string já catalogada. Sete valores viraram token. Restam 111 ocorrências, contadas nas supressões.
+- **#530:** a verificação entra no `npm run lint` de cada pacote, sem mudança no workflow do CI. Na revisão, o arredondamento para a dezena se mostrou grosso para complexidade, que passou a ser arredondada de 5 em 5; as linhas por função continuam na dezena.
+
+**Para a promoção:** a Fase 36 não traz migração nem variável nova. Como o #531 troca classes em telas, conferir na `staging` os rótulos em caixa alta, as entrelinhas dos títulos, os vãos entre blocos e os cards de meta e de demanda do Painel, que ficam mais baixos porque o `cn()` deixou de descartar a entrelinha dos valores.
+
+**Próximo:** #710 e #711 (Fase 37) e os épicos C e B da Fase 31.

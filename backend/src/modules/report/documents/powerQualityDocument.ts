@@ -14,6 +14,7 @@ const quantityHeader = (label: string, unit: string): string =>
  *
  * @param base - Cabeçalho comum do relatório.
  * @param stats - Estatísticas do período e médias diárias.
+ * @returns O documento, ainda independente do formato de saída.
  */
 export function buildPowerQualityDocument(
     base: ReportBase,

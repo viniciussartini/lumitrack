@@ -61,7 +61,7 @@ interface RegistrationCardsProps {
 }
 
 const RegistrationCards = ({ canCreateChildren, hintId, onOpen }: RegistrationCardsProps) => (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[clamp(14px,1.6vw,20px)]">
+    <div className="gap-fluid-20px grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
         <RegistrationCard
             icon={Home}
             title="Propriedade"

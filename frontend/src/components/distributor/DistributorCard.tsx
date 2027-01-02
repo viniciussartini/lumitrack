@@ -49,7 +49,7 @@ export const DistributorCard = ({ distributor }: DistributorCardProps) => (
 
         <div className="border-divider grid grid-cols-2 border-t">
             <div className="border-divider border-r px-5 py-3.5">
-                <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                     TUSD
                 </div>
                 <div
@@ -62,7 +62,7 @@ export const DistributorCard = ({ distributor }: DistributorCardProps) => (
                 </div>
             </div>
             <div className="px-5 py-3.5">
-                <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                     TE
                 </div>
                 <div

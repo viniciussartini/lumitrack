@@ -95,7 +95,7 @@ describe("TariffFlagService", () => {
             ).rejects.toThrow(ValidationError)
         })
 
-        it("registra o histórico da troca com origem manual e o admin responsável (#143)", async () => {
+        it("registra o histórico da troca com origem manual e o admin responsável", async () => {
             await seedConfig()
             const admin = await seedAdmin()
 

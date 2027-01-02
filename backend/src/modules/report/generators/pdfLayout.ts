@@ -16,10 +16,22 @@ export interface Column {
     align: "left" | "right"
 }
 
+/**
+ * Largura útil da página, entre as margens.
+ *
+ * @param doc - Documento em montagem.
+ * @returns A largura em pontos.
+ */
 export function contentWidth(doc: PDFKit.PDFDocument): number {
     return doc.page.width - MARGIN * 2
 }
 
+/**
+ * Desenha a marca e o título no topo do relatório.
+ *
+ * @param doc - Documento em montagem.
+ * @param data - Cabeçalho do relatório.
+ */
 export function drawHeader(doc: PDFKit.PDFDocument, data: ReportBase): void {
     const startY = doc.y
     const iconSize = 24
@@ -49,6 +61,12 @@ export function drawHeader(doc: PDFKit.PDFDocument, data: ReportBase): void {
     doc.fillColor(BRAND.textColor)
 }
 
+/**
+ * Escreve os dados da propriedade: nome, distribuidora e enquadramento.
+ *
+ * @param doc - Documento em montagem.
+ * @param data - Cabeçalho do relatório.
+ */
 export function drawInfoBlock(doc: PDFKit.PDFDocument, data: ReportBase): void {
     doc.moveDown(0.8)
     const lines: [string, string][] = [
@@ -65,6 +83,12 @@ export function drawInfoBlock(doc: PDFKit.PDFDocument, data: ReportBase): void {
     }
 }
 
+/**
+ * Abre uma seção, com o espaçamento antes e depois.
+ *
+ * @param doc - Documento em montagem.
+ * @param title - Título da seção.
+ */
 export function sectionTitle(doc: PDFKit.PDFDocument, title: string): void {
     doc.moveDown(1)
     doc.fontSize(12).font("Helvetica-Bold").fillColor(BRAND.textColor).text(title)
@@ -97,8 +121,14 @@ function drawTableRow(
         .stroke(bold ? BRAND.primaryColor : "#e2e8f0")
 }
 
-// Quebra de página manual: repete o cabeçalho da tabela na página nova, para
-// uma tabela de 92 linhas continuar legível.
+/**
+ * Quebra de página manual: repete o cabeçalho da tabela na página nova, para uma tabela
+ * de 92 linhas continuar legível.
+ *
+ * @param doc - Documento em montagem.
+ * @param columns - Título, largura e alinhamento de cada coluna.
+ * @param rows - Células já formatadas.
+ */
 export function drawTable(doc: PDFKit.PDFDocument, columns: Column[], rows: string[][]): void {
     const pageBottom = doc.page.height - MARGIN - 20
     let y = doc.y
@@ -125,13 +155,24 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: Column[], rows: stri
     doc.y = y
 }
 
+/**
+ * Escreve o aviso que ocupa o lugar de uma seção sem dados.
+ *
+ * @param doc - Documento em montagem.
+ * @param message - Aviso.
+ */
 export function emptyNote(doc: PDFKit.PDFDocument, message: string): void {
     doc.fontSize(9).font("Helvetica-Oblique").fillColor(BRAND.mutedColor).text(message)
     doc.font("Helvetica").fillColor(BRAND.textColor)
 }
 
-// Rodapé paginado: precisa de bufferPages para voltar às páginas já escritas
-// depois de conhecido o total.
+/**
+ * Rodapé paginado: precisa de bufferPages para voltar às páginas já escritas depois de
+ * conhecido o total.
+ *
+ * @param doc - Documento criado com `bufferPages`.
+ * @param data - Cabeçalho do relatório.
+ */
 export function drawFooterOnAllPages(doc: PDFKit.PDFDocument, data: ReportBase): void {
     const range = doc.bufferedPageRange()
     for (let i = range.start; i < range.start + range.count; i++) {

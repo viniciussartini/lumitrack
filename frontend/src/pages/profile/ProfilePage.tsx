@@ -184,7 +184,7 @@ const AccountSummaryCard = ({ user }: { user: User }) => {
 
             <div className="divide-divider grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 <div className="py-18px px-5">
-                    <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                    <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                         Membro desde
                     </div>
                     <div className="text-14-5 mt-2" style={{ fontFeatureSettings: "'tnum' 1" }}>
@@ -192,7 +192,7 @@ const AccountSummaryCard = ({ user }: { user: User }) => {
                     </div>
                 </div>
                 <div className="py-18px px-5">
-                    <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                    <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                         Propriedades
                     </div>
                     <div className="text-14-5 mt-2" style={{ fontFeatureSettings: "'tnum' 1" }}>
@@ -202,7 +202,7 @@ const AccountSummaryCard = ({ user }: { user: User }) => {
                     </div>
                 </div>
                 <div className="py-18px px-5">
-                    <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+                    <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
                         2FA
                     </div>
                     <div
@@ -409,7 +409,7 @@ interface ProfileFieldProps {
 
 const ProfileField = ({ label, value, tabularNums = false }: ProfileFieldProps) => (
     <div>
-        <dt className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+        <dt className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
             {label}
         </dt>
         <dd
