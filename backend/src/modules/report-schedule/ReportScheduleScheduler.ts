@@ -15,8 +15,12 @@ export class ReportScheduleScheduler {
     private timer: ReturnType<typeof setInterval> | null = null
     private running = false
 
+    /**
+     * @param runner - Executa os envios vencidos.
+     */
     constructor(private readonly runner: ReportScheduleRunner) {}
 
+    /** Roda na hora e passa a repetir a cada 15 minutos. */
     start(): void {
         void this.runOnce()
         this.timer = setInterval(() => {
@@ -25,6 +29,7 @@ export class ReportScheduleScheduler {
         log.info("Iniciado. O envio de relatórios agendados roda agora e a cada 15 minutos.")
     }
 
+    /** Cancela as próximas execuções, no desligamento do processo. */
     stop(): void {
         if (this.timer) {
             clearInterval(this.timer)
@@ -33,8 +38,10 @@ export class ReportScheduleScheduler {
         log.info("Parado.")
     }
 
-    // Uma passada lenta não pode se sobrepor à seguinte (enviaria em dobro), e
-    // nenhuma falha derruba o processo: é um job de fundo.
+    /**
+     * Uma passada lenta não pode se sobrepor à seguinte (enviaria em dobro), e nenhuma
+     * falha derruba o processo: é um job de fundo.
+     */
     async runOnce(): Promise<void> {
         if (this.running) return
         this.running = true

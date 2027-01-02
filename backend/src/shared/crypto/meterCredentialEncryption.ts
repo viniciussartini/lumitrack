@@ -17,6 +17,13 @@ function getKey(): Buffer {
     return Buffer.from(env.METER_CREDENTIAL_ENCRYPTION_KEY, "hex")
 }
 
+/**
+ * Cifra a credencial de protocolo do medidor (como a senha MQTT) com AES-256-GCM e chave
+ * própria.
+ *
+ * @param plaintext - Credencial em claro.
+ * @returns base64 de IV, tag de autenticação e texto cifrado.
+ */
 export function encryptMeterCredential(plaintext: string): string {
     const iv = randomBytes(IV_LENGTH)
     const cipher = createCipheriv(ALGORITHM, getKey(), iv)
@@ -26,6 +33,13 @@ export function encryptMeterCredential(plaintext: string): string {
     return Buffer.concat([iv, authTag, ciphertext]).toString("base64")
 }
 
+/**
+ * Decifra um valor de {@link encryptMeterCredential}, na hora de abrir a conexão.
+ *
+ * @param encoded - Valor armazenado.
+ * @returns A credencial em claro.
+ * @throws {Error} Quando o valor foi adulterado ou a chave é outra.
+ */
 export function decryptMeterCredential(encoded: string): string {
     const buffer = Buffer.from(encoded, "base64")
     const iv = buffer.subarray(0, IV_LENGTH)

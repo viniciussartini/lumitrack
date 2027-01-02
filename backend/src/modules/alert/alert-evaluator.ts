@@ -52,10 +52,21 @@ export type FiringAlert = {
     startedAt: Date
 }
 
+/**
+ * Avalia cada amostra contra os alertas do medidor e mantém em memória os episódios em
+ * andamento: um disparo começa, dura e se encerra.
+ */
 export class AlertEvaluator {
     private readonly cache = new Map<string, AlertResponse[]>() // meterId → alertas habilitados
     private readonly episodes = new Map<string, EpisodeState>() // alertId → episódio em andamento
 
+    /**
+     * @param alertRepository - Alertas habilitados.
+     * @param alertTriggerEventRepository - Histórico dos disparos.
+     * @param meterTargetRepos - Dono e alvo de cada medidor.
+     * @param userEventHub - Avisos em tempo real.
+     * @param notificationStore - Notificações do sino.
+     */
     constructor(
         private readonly alertRepository: AlertRepository,
         private readonly alertTriggerEventRepository: AlertTriggerEventRepository,
@@ -64,9 +75,10 @@ export class AlertEvaluator {
         private readonly notificationStore: NotificationStore,
     ) {}
 
-    // Popula o cache inteiro — chamado uma vez no boot do servidor, antes de
-    // restaurar as conexões IoT (para não perder avaliação das primeiras
-    // amostras que chegarem).
+    /**
+     * Popula o cache inteiro — chamado uma vez no boot do servidor, antes de restaurar
+     * as conexões IoT (para não perder avaliação das primeiras amostras que chegarem).
+     */
     async loadCache(): Promise<void> {
         const alerts = await this.alertRepository.findAllEnabled()
         this.cache.clear()
@@ -77,11 +89,15 @@ export class AlertEvaluator {
         }
     }
 
-    // Recarrega só os alertas de um medidor — chamado pelo AlertService após
-    // create/update/delete/toggle. Se um alerta em disparo for desabilitado ou
-    // trocar o lado vigiado, o episódio é encerrado imediatamente (persiste o
-    // evento e notifica), em vez de continuar sob uma regra que não vale mais.
-    // A contagem feita sob essa regra é descartada junto.
+    /**
+     * Recarrega só os alertas de um medidor — chamado pelo AlertService após
+     * create/update/delete/toggle. Se um alerta em disparo for desabilitado ou trocar o
+     * lado vigiado, o episódio é encerrado imediatamente (persiste o evento e notifica),
+     * em vez de continuar sob uma regra que não vale mais. A contagem feita sob essa
+     * regra é descartada junto.
+     *
+     * @param meterId - Medidor cujos alertas mudaram.
+     */
     async invalidateMeter(meterId: string): Promise<void> {
         const alerts = await this.alertRepository.findAllEnabledByMeter(meterId)
         if (alerts.length === 0) {
@@ -99,14 +115,22 @@ export class AlertEvaluator {
         }
     }
 
-    // Alerta excluído: os eventos saíram do banco junto com ele, então o
-    // episódio é descartado sem persistir o encerramento.
+    /**
+     * Alerta excluído: os eventos saíram do banco junto com ele, então o episódio é
+     * descartado sem persistir o encerramento.
+     *
+     * @param alertId - Alerta excluído.
+     */
     forgetAlert(alertId: string): void {
         this.episodes.delete(alertId)
     }
 
-    // Medidor excluído: os alertas e os eventos saíram do banco junto com ele,
-    // então os episódios são descartados sem persistir o encerramento.
+    /**
+     * Medidor excluído: os alertas e os eventos saíram do banco junto com ele, então os
+     * episódios são descartados sem persistir o encerramento.
+     *
+     * @param meterId - Medidor excluído.
+     */
     forgetMeter(meterId: string): void {
         this.cache.delete(meterId)
         for (const [alertId, state] of this.episodes) {
@@ -114,6 +138,14 @@ export class AlertEvaluator {
         }
     }
 
+    /**
+     * Aplica os alertas do medidor a uma amostra. Não propaga erro, para não interromper
+     * a ingestão.
+     *
+     * @param meterId - Medidor que enviou a amostra.
+     * @param powerW - Potência lida, em W.
+     * @param at - Instante da amostra.
+     */
     async evaluate(meterId: string, powerW: number, at: Date): Promise<void> {
         const alerts = this.cache.get(meterId)
         if (!alerts || alerts.length === 0) return
@@ -133,10 +165,23 @@ export class AlertEvaluator {
         }
     }
 
+    /**
+     * Diz se o alerta está disparado agora.
+     *
+     * @param alertId - Alerta consultado.
+     * @returns `true` enquanto o episódio estiver aberto.
+     */
     isFiring(alertId: string): boolean {
         return !!this.episodes.get(alertId)?.firing
     }
 
+    /**
+     * Lista os disparos em andamento de um usuário, para a tela que abre depois do
+     * início.
+     *
+     * @param userId - Dono.
+     * @returns Um item por alerta disparado.
+     */
     getFiringByUser(userId: string): FiringAlert[] {
         const result: FiringAlert[] = []
         for (const [alertId, state] of this.episodes) {

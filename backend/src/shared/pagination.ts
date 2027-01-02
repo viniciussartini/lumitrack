@@ -18,8 +18,15 @@ export type Paginated<T> = {
     pageSize: number
 }
 
-// Helper de resposta — usado pelos repositories depois de rodar a query
-// paginada (skip/take) + a contagem total.
+/**
+ * Helper de resposta — usado pelos repositories depois de rodar a query paginada
+ * (skip/take) + a contagem total.
+ *
+ * @param items - Itens da página.
+ * @param total - Total sem paginação.
+ * @param pagination - Página e tamanho pedidos.
+ * @returns O envelope de resposta das listagens.
+ */
 export function toPaginated<T>(
     items: T[],
     total: number,
@@ -33,7 +40,12 @@ export function toPaginated<T>(
     }
 }
 
-// skip/take prontos para passar direto ao Prisma.
+/**
+ * skip/take prontos para passar direto ao Prisma.
+ *
+ * @param pagination - Página e tamanho pedidos.
+ * @returns `skip` e `take`.
+ */
 export function toSkipTake(pagination: PaginationQuery): { skip: number; take: number } {
     return {
         skip: (pagination.page - 1) * pagination.pageSize,

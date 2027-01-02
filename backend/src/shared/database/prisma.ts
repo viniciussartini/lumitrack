@@ -78,6 +78,8 @@ export type PoolStats = {
  * Estatísticas do pool de conexões `pg` subjacente ao Prisma — instrumentação
  * de desempenho, consumida pelo `MinuteRollupScheduler` a cada flush. Não
  * expõe o pool em si, só as três métricas de saturação.
+ *
+ * @returns Conexões totais, ociosas e requisições esperando por uma.
  */
 export function getPoolStats(): PoolStats {
     return {

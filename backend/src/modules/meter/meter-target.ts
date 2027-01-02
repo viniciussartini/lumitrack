@@ -47,16 +47,21 @@ function toMeterTargetInfo(result: MeterWithTargetRow): MeterTargetInfo | null {
     }
 }
 
-// Resolve o alvo (propriedade/área/dispositivo) de um medidor: o dono (para
-// checagem de posse e roteamento de eventos SSE por userId), o nome (exibição
-// em listas de alerta) e o path da página de detalhes no frontend — usado
-// pela notificação para navegar direto ao alvo que disparou o alerta.
-// Retorna null se o medidor não existe ou seu alvo já foi removido.
-//
-// Uma única query (`findByIdWithTarget` resolve os 3 `include` possíveis
-// no mesmo round trip) em vez dos até 3 lookups sequenciais que existiam
-// antes — sem branch por `targetType` no lado da query, só na montagem do
-// resultado.
+/**
+ * Resolve o alvo (propriedade/área/dispositivo) de um medidor: o dono (para checagem de
+ * posse e roteamento de eventos SSE por userId), o nome (exibição em listas de alerta) e
+ * o path da página de detalhes no frontend — usado pela notificação para navegar direto
+ * ao alvo que disparou o alerta. Retorna null se o medidor não existe ou seu alvo já foi
+ * removido.
+ *
+ * Uma única query (`findByIdWithTarget` resolve os 3 `include` possíveis no mesmo round
+ * trip) em vez de até 3 lookups sequenciais — sem branch por `targetType` no lado da
+ * query, só na montagem do resultado.
+ *
+ * @param repos - Repositórios consultados.
+ * @param meterId - Medidor.
+ * @returns Dono, nome e caminho do alvo, ou `null`.
+ */
 export async function resolveMeterTarget(
     repos: MeterTargetRepos,
     meterId: string,
@@ -65,11 +70,17 @@ export async function resolveMeterTarget(
     return result ? toMeterTargetInfo(result) : null
 }
 
-// Versão em lote de `resolveMeterTarget` — uma única query para uma página
-// inteira de medidores, qualquer mistura de `targetType`, substituindo o N+1
-// de `AlertService.findAll` (até 1-3 round trips por alerta antes). Medidor
-// sem entrada no Map resultante: não existe mais, ou seu alvo foi removido —
-// o chamador trata como "sem alvo", mesma semântica do `null` do singular.
+/**
+ * Versão em lote de `resolveMeterTarget` — uma única query para uma página inteira de
+ * medidores, qualquer mistura de `targetType`, para a listagem de alertas não disparar
+ * consultas por item. Medidor sem entrada no Map resultante: não existe mais, ou seu
+ * alvo foi removido — o chamador trata como "sem alvo", mesma semântica do `null` do
+ * singular.
+ *
+ * @param repos - Repositórios consultados.
+ * @param meterIds - Medidores da página.
+ * @returns Mapa por id do medidor, sem os que não têm alvo.
+ */
 export async function resolveMeterTargets(
     repos: MeterTargetRepos,
     meterIds: string[],

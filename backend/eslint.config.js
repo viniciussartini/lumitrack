@@ -196,17 +196,11 @@ export default tseslint.config(
         },
     },
     {
-        // JSDoc real em exports públicos de service/repository/controller
-        // (06-code-quality-standards.md), sem exceções.
-        files: [
-            "src/modules/*/*.service.ts",
-            "src/modules/*/*.repository.ts",
-            "src/modules/*/*.controller.ts",
-            "src/modules/consumption/billing/*.ts",
-            "src/modules/consumption/comparison/*.ts",
-            "src/shared/propertyBillingContext.ts",
-        ],
-        ignores: ["**/*.test.ts"],
+        // JSDoc real em todo export público de shared/, dos módulos e do ponto
+        // de composição (06-code-quality-standards.md). Rota e schema ficam de
+        // fora: o contrato deles é o próprio código declarativo.
+        files: ["src/shared/**/*.ts", "src/modules/**/*.ts", "src/app.ts"],
+        ignores: ["**/*.test.ts", "**/*.routes.ts", "**/*.schema.ts", "src/shared/test/**"],
         plugins: { jsdoc },
         rules: {
             "jsdoc/require-jsdoc": [

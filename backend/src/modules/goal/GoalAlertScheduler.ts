@@ -25,7 +25,12 @@ const log = logger.child({ module: "GoalAlertScheduler" })
 const INTERVAL_MS = 15 * 60 * 1000
 const FIRST_TICK_DELAY_MS = 60 * 1000
 
-/** Onde o aviso leva: a página das metas, já na propriedade da meta avisada. */
+/**
+ * Onde o aviso leva: a página das metas, já na propriedade da meta avisada.
+ *
+ * @param propertyId - Propriedade da meta.
+ * @returns Caminho no frontend.
+ */
 const goalsPath = (propertyId: string): string =>
     `/configuracoes/metas?propertyId=${encodeURIComponent(propertyId)}`
 
@@ -60,6 +65,10 @@ const WORDING: Record<
 const formatPercent = (percent: number): string =>
     percent.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
+/**
+ * Confere periodicamente as metas e avisa quando o consumo ou a demanda alcança o
+ * percentual configurado.
+ */
 export class GoalAlertScheduler {
     private firstTickTimer: ReturnType<typeof setTimeout> | null = null
     private timer: ReturnType<typeof setInterval> | null = null

@@ -12,6 +12,9 @@ import { fromSaoPauloLocal, toSaoPauloLocal } from "@/shared/time/localTime.js"
 
 /** Valor por mês de uma propriedade (kWh ou R$), indexado por ano e mês; mês sem dado fica fora. */
 export class MonthlyValues {
+    /**
+     * @param byYearMonth - Valor por chave `ano-mês`, com o mês de 0 a 11.
+     */
     constructor(private readonly byYearMonth: ReadonlyMap<string, number>) {}
 
     /**

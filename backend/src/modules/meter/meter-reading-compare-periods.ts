@@ -8,6 +8,9 @@ export type ComparePeriodsGranularity = "hour" | "day"
  * vira balde por dia — não é escolha do usuário. Uma comparação pode cobrir
  * semanas ou meses; deixar a agregação por hora sem teto explodiria o volume
  * de pontos num período longo.
+ *
+ * @param durationMs - Duração de um período.
+ * @returns `hour` ou `day`.
  */
 export function deriveComparePeriodsGranularity(durationMs: number): ComparePeriodsGranularity {
     return durationMs <= DAY_MS ? "hour" : "day"
@@ -39,6 +42,10 @@ export interface ComparePeriodsWindow {
  * exatamente numa fronteira de hora/dia. Alinhar pelo início de cada período
  * garante a MESMA contagem nos dois — é o que permite ao gráfico comparativo
  * plotar as duas séries por posição de balde, sem eixo de data comum.
+ *
+ * @param range - Período.
+ * @param bucketSizeMs - Largura do balde.
+ * @returns O período com o início de cada balde.
  */
 function computePeriodWindow(range: ComparePeriodRange, bucketSizeMs: number): ComparePeriodWindow {
     const bucketCount = Math.ceil((range.to.getTime() - range.from.getTime()) / bucketSizeMs)
@@ -53,6 +60,10 @@ function computePeriodWindow(range: ComparePeriodRange, bucketSizeMs: number): C
  * Janela dos dois períodos de uma comparação — a granularidade é derivada
  * uma única vez, a partir da duração de A (o schema já garante que B tem a
  * mesma duração), e aplicada aos dois.
+ *
+ * @param periodA - Período base.
+ * @param periodB - Período comparado.
+ * @returns Granularidade e baldes de cada período.
  */
 export function computeComparePeriodsWindow(
     periodA: ComparePeriodRange,
@@ -89,6 +100,10 @@ export interface PeriodDiff {
  * tem dado da grandeza (ausência não vira zero nem diferença inventada);
  * percentual também `null` quando a média de A é exatamente zero, para não
  * devolver `Infinity`/divisão por zero.
+ *
+ * @param summaryA - Resumo do período base.
+ * @param summaryB - Resumo do período comparado.
+ * @returns Diferença absoluta e percentual.
  */
 export function computePeriodDiff(summaryA: PeriodSummary, summaryB: PeriodSummary): PeriodDiff {
     if (summaryA.avg === null || summaryB.avg === null) {

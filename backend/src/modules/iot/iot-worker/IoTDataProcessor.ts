@@ -196,6 +196,9 @@ function isValidPayload(raw: Record<string, unknown>): raw is RawReadingPayload 
  * ausente deixa o desequilíbrio ausente também, em vez de estimado com dado
  * parcial.
  *
+ * @param phaseA - Tensão da fase A.
+ * @param phaseB - Tensão da fase B.
+ * @param phaseC - Tensão da fase C.
  * @returns O desequilíbrio em percentual, ou `undefined` se faltar alguma fase.
  */
 function computeVoltageUnbalance(
@@ -244,6 +247,10 @@ function extractOptionalFields(raw: Record<string, unknown>): RawOptionalFields 
     return result as RawOptionalFields
 }
 
+/**
+ * Recebe o dado bruto de qualquer protocolo, descarta o que não é plausível, calcula a
+ * energia do intervalo e alimenta o buffer e os ouvintes.
+ */
 export class IoTDataProcessor {
     // Buffer compartilhado — singleton por natureza, pois o processor também é
     // instanciado uma única vez no server.ts.
@@ -264,6 +271,9 @@ export class IoTDataProcessor {
     // GET /api/iot/stream adiciona um listener aqui.
     private readonly listeners = new Set<SampleListener>()
 
+    /**
+     * @param manager - Fonte das amostras.
+     */
     constructor(private readonly manager: IoTConnectionManager) {}
 
     /**
@@ -277,12 +287,20 @@ export class IoTDataProcessor {
         })
     }
 
-    /** Ids dos medidores com leitura guardada em memória. */
+    /**
+     * Ids dos medidores com leitura guardada em memória.
+     *
+     * @returns Os ids.
+     */
     bufferedMeterIds(): string[] {
         return this.buffer.meterIds()
     }
 
-    /** Descarta o estado em memória de um medidor excluído. */
+    /**
+     * Descarta o estado em memória de um medidor excluído.
+     *
+     * @param meterId - Medidor excluído.
+     */
     forget(meterId: string): void {
         this.lastSampleAt.delete(meterId)
         this.rejecting.delete(meterId)
@@ -302,6 +320,9 @@ export class IoTDataProcessor {
      * Processa um payload bruto recebido de qualquer protocolo.
      * Valida os campos elétricos, calcula a energia do intervalo, atualiza o
      * buffer e notifica os listeners registrados.
+     *
+     * @param meterId - Medidor de origem.
+     * @param rawData - Conteúdo recebido, ainda não validado.
      */
     private process(meterId: string, rawData: Record<string, unknown>): void {
         if (!isValidPayload(rawData)) {
@@ -378,6 +399,9 @@ export class IoTDataProcessor {
      * cleanup para remover o listener (ex.: ao desconectar o cliente SSE).
      *    const unsubscribe = processor.addSampleListener(handler)
      *    req.on("close", unsubscribe)
+     *
+     * @param listener - Recebe cada amostra válida.
+     * @returns Função que remove o ouvinte.
      */
     addSampleListener(listener: SampleListener): () => void {
         this.listeners.add(listener)
@@ -386,6 +410,9 @@ export class IoTDataProcessor {
         }
     }
 
+    /**
+     * @returns Quantos ouvintes estão registrados.
+     */
     activeListenerCount(): number {
         return this.listeners.size
     }

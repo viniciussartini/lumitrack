@@ -55,10 +55,14 @@ interface CookieOptions {
     maxAge: number
 }
 
-// Recebe `nodeEnv` por parâmetro (em vez de ler `env.NODE_ENV` direto) para
-// permanecer testável em isolamento mesmo com o `NODE_ENV=test` fixado
-// globalmente pelo vitest.config.ts — mesmo padrão usado para `envSchema`
-// no hardening de CORS/HTTPS.
+/**
+ * Atributos do cookie de sessão, inacessível a JavaScript. Recebe o ambiente por
+ * parâmetro, em vez de ler o `env`, para ser testável em isolamento.
+ *
+ * @param nodeEnv - Ambiente de execução.
+ * @param maxAgeMs - Validade.
+ * @returns Opções do `res.cookie`.
+ */
 export function getAuthCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         httpOnly: true,
@@ -69,8 +73,14 @@ export function getAuthCookieOptions(nodeEnv: string, maxAgeMs: number): CookieO
     }
 }
 
-// Cookie CSRF precisa ser legível por JS (double-submit) — única diferença
-// em relação ao cookie de sessão é `httpOnly: false`.
+/**
+ * Cookie CSRF precisa ser legível por JS (double-submit) — única diferença em relação ao
+ * cookie de sessão é `httpOnly: false`.
+ *
+ * @param nodeEnv - Ambiente de execução.
+ * @param maxAgeMs - Validade.
+ * @returns Opções do `res.cookie`.
+ */
 export function getCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         ...getAuthCookieOptions(nodeEnv, maxAgeMs),
@@ -78,9 +88,15 @@ export function getCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieO
     }
 }
 
-// Cookie do refresh token: mesmas regras do cookie de sessão, mas com path
-// restrito a "/api/auth" — o browser só o envia para rotas de autenticação,
-// reduzindo a superfície de exposição.
+/**
+ * Cookie do refresh token: mesmas regras do cookie de sessão, mas com path restrito a
+ * "/api/auth" — o browser só o envia para rotas de autenticação, reduzindo a superfície
+ * de exposição.
+ *
+ * @param nodeEnv - Ambiente de execução.
+ * @param maxAgeMs - Validade.
+ * @returns Opções do `res.cookie`.
+ */
 export function getRefreshCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         httpOnly: true,
@@ -91,10 +107,16 @@ export function getRefreshCookieOptions(nodeEnv: string, maxAgeMs: number): Cook
     }
 }
 
-// O CSRF de refresh vive tanto quanto o refresh token, mais que o CSRF de
-// sessão, para o /refresh continuar protegido com o JWT expirado. O path é "/"
-// porque `document.cookie` só entrega o cookie cujo path cobre a tela aberta:
-// restrito a "/api/auth", a SPA não conseguiria ecoá-lo no header.
+/**
+ * O CSRF de refresh vive tanto quanto o refresh token, mais que o CSRF de sessão, para o
+ * /refresh continuar protegido com o JWT expirado. O path é "/" porque `document.cookie`
+ * só entrega o cookie cujo path cobre a tela aberta: restrito a "/api/auth", a SPA não
+ * conseguiria ecoá-lo no header.
+ *
+ * @param nodeEnv - Ambiente de execução.
+ * @param maxAgeMs - Validade.
+ * @returns Opções do `res.cookie`.
+ */
 export function getRefreshCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): CookieOptions {
     return {
         ...getRefreshCookieOptions(nodeEnv, maxAgeMs),
@@ -111,6 +133,8 @@ export function getRefreshCsrfCookieOptions(nodeEnv: string, maxAgeMs: number): 
  *
  * @param name - Nome configurado.
  * @param options - Atributos com que o cookie é gravado.
+ * @param options.secure - Se o cookie é `Secure`.
+ * @param options.path - Caminho do cookie.
  * @returns O nome, com o prefixo que os atributos permitem.
  */
 export function prefixedCookieName(
@@ -121,9 +145,15 @@ export function prefixedCookieName(
     return options.path === "/" ? `__Host-${name}` : `__Secure-${name}`
 }
 
-// Compara o cookie CSRF com o header enviado pelo cliente (double-submit), em
-// tempo constante. Não consulta o banco: barra a requisição forjada antes de
-// se saber qual é a sessão.
+/**
+ * Compara o cookie CSRF com o header enviado pelo cliente (double-submit), em tempo
+ * constante. Não consulta o banco: barra a requisição forjada antes de se saber qual é a
+ * sessão.
+ *
+ * @param cookieValue - Token do cookie.
+ * @param headerValue - Token ecoado no header.
+ * @returns `true` só quando os dois existem e são iguais.
+ */
 export function validateCsrf(
     cookieValue: string | undefined,
     headerValue: string | undefined,

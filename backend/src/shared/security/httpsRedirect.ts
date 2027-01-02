@@ -23,6 +23,13 @@ export type HttpsRedirectDecision =
 // prefixo, para que `/health/../algo` ou `/healthz` não herdem a isenção.
 const HEALTH_PATHS = ["/health", "/health/ingestion"]
 
+/**
+ * Rotas de saúde não são redirecionadas, porque o monitor chama por dentro da rede, em
+ * HTTP.
+ *
+ * @param requestPath - Caminho pedido.
+ * @returns Se o caminho é de checagem de saúde.
+ */
 export function isHealthCheck(requestPath: string): boolean {
     // O roteador do Express atende a rota com e sem barra final; a isenção
     // precisa cobrir as duas formas, senão um monitor configurado com barra
@@ -30,6 +37,21 @@ export function isHealthCheck(requestPath: string): boolean {
     return HEALTH_PATHS.some((path) => requestPath === path || requestPath === `${path}/`)
 }
 
+/**
+ * Decide, sem tocar na resposta, se a requisição segue, é redirecionada para HTTPS ou é
+ * recusada por vir com outro host. O destino usa sempre a origem configurada, nunca o
+ * header `Host`.
+ *
+ * @param params - Ambiente, dados da requisição e origem canônica.
+ * @param params.nodeEnv - Ambiente de execução; só produção redireciona.
+ * @param params.requestPath - Caminho pedido.
+ * @param params.requestHost - Host que o cliente declarou.
+ * @param params.requestSecure - Se chegou por HTTPS.
+ * @param params.originalUrl - Caminho com query, preservado no destino.
+ * @param params.canonicalHost - Único host aceito.
+ * @param params.canonicalOrigin - Origem usada no redirect.
+ * @returns A ação a tomar.
+ */
 export function decideHttpsRedirect(params: {
     nodeEnv: string
     requestPath: string

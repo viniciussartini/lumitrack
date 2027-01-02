@@ -25,10 +25,20 @@ export type NewNotification = Omit<Notification, "id" | "createdAt">
 // descartada (não a que acabou de chegar).
 const MAX_NOTIFICATIONS_PER_USER = 100
 
+/**
+ * Notificações do sino, em memória e por usuário, com teto por usuário. Reiniciar o
+ * processo as descarta.
+ */
 export class NotificationStore {
     private readonly byUser = new Map<string, Notification[]>()
 
-    // Notificação mais recente sempre no início da lista.
+    /**
+     * Notificação mais recente sempre no início da lista.
+     *
+     * @param userId - Dono da notificação.
+     * @param input - Conteúdo.
+     * @returns A notificação criada.
+     */
     add(userId: string, input: NewNotification): Notification {
         const notification: Notification = {
             id: randomUUID(),
@@ -47,12 +57,24 @@ export class NotificationStore {
         return notification
     }
 
+    /**
+     * Lista as notificações pendentes.
+     *
+     * @param userId - Dono.
+     * @returns Da mais recente para a mais antiga.
+     */
     findAllByUser(userId: string): Notification[] {
         return this.byUser.get(userId) ?? []
     }
 
-    // "Lida" = excluída — não há estado read/unread.
-    // Retorna false se a notificação não existe (já removida, ou nunca existiu).
+    /**
+     * "Lida" = excluída — não há estado read/unread. Retorna false se a notificação não
+     * existe (já removida, ou nunca existiu).
+     *
+     * @param userId - Dono.
+     * @param notificationId - Notificação lida.
+     * @returns Se havia o que remover.
+     */
     remove(userId: string, notificationId: string): boolean {
         const list = this.byUser.get(userId)
         if (!list) return false
@@ -65,6 +87,11 @@ export class NotificationStore {
         return true
     }
 
+    /**
+     * Descarta tudo o que o usuário tem pendente.
+     *
+     * @param userId - Dono.
+     */
     removeAll(userId: string): void {
         this.byUser.delete(userId)
     }

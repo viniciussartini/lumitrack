@@ -9,3 +9,12 @@
 - **Decisões/ADRs:** nenhuma.
 - **Pendências:** corrigidas fora do escopo, em commit próprio: comentários de rastreabilidade em `.env.example`, `.gitignore`, `Dockerfile`, compose e `deploy/update-production.sh`. Sugeridas: nenhuma.
 - **Notas:** nome de teste não é verificado pelas travas. A migration aplicada que cita fase ficou como está, porque editar muda o checksum.
+
+## [2027-01-01] refactor: contrato documentado em todo export de shared/ e dos módulos
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** refactor
+- **O quê:** `jsdoc/require-jsdoc` passa a cobrir `src/shared/**`, `src/modules/**` e `src/app.ts` do backend, fora rotas, schemas e testes. Os 416 pontos em 74 arquivos foram documentados.
+- **Arquivos principais:** `backend/eslint.config.js`, `backend/src/shared/`, `backend/src/modules/`, `.agents/context/06-code-quality-standards.md`.
+- **Decisões/ADRs:** nenhuma. Tipos e interfaces ficam fora da regra.
+- **Pendências:** corrigida, em commit próprio: a trava de rastreabilidade acusava o fixture do próprio teste, o que quebraria o CI. Sugeridas: nenhuma.

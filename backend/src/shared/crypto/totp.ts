@@ -11,13 +11,24 @@ import { generateSecret, generateURI, verify } from "otplib"
 
 const ISSUER = "LumiTrack"
 
+/**
+ * Sorteia o segredo compartilhado de um novo cadastro de MFA.
+ *
+ * @returns O segredo em base32.
+ */
 export function generateTotpSecret(): string {
     return generateSecret()
 }
 
-// otpauth://totp/LumiTrack:user@example.com?secret=...&issuer=LumiTrack
-// — formato padrão que qualquer app autenticador (Google Authenticator,
-// Authy, etc.) reconhece ao escanear o QR code.
+/**
+ * otpauth://totp/LumiTrack:user@example.com?secret=...&issuer=LumiTrack — formato padrão
+ * que qualquer app autenticador (Google Authenticator, Authy, etc.) reconhece ao
+ * escanear o QR code.
+ *
+ * @param email - Identifica a conta dentro do aplicativo autenticador.
+ * @param secret - Segredo TOTP.
+ * @returns A URI que vai no QR code.
+ */
 export function generateTotpUri(email: string, secret: string): string {
     return generateURI({ issuer: ISSUER, label: email, secret })
 }

@@ -267,6 +267,7 @@ function drawReportsSection(doc: PDFKit.PDFDocument, payload: DataExportPayload)
  * mudar com o fuso do servidor.
  *
  * @param report - Metadados do relatório (nunca o arquivo).
+ * @returns A linha já formatada.
  */
 export function describeExportedReport(
     report: Pick<
@@ -446,6 +447,13 @@ function drawFooterOnAllPages(doc: PDFKit.PDFDocument): void {
     }
 }
 
+/**
+ * Monta o PDF da exportação dos dados do titular, com capa e uma seção por categoria de
+ * dado.
+ *
+ * @param payload - Tudo o que se tem sobre o titular.
+ * @returns O arquivo em memória.
+ */
 export async function generateDataExportPdf(payload: DataExportPayload): Promise<Buffer> {
     const doc = new PDFDocument({ size: "A4", margin: 50, bufferPages: true })
     const chunks: Buffer[] = []

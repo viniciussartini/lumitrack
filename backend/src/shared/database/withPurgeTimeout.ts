@@ -14,6 +14,10 @@ import { env } from "@/config/env.js"
  * em `config/env.ts`), nunca de entrada do usuário — `$executeRawUnsafe` é
  * necessário aqui porque o comando `SET` do Postgres não aceita parâmetro
  * vinculado (`$1`) na posição do valor, só literal.
+ *
+ * @param prisma - Client do banco.
+ * @param fn - Trabalho a executar na transação.
+ * @returns O que `fn` devolver.
  */
 export function withPurgeTimeout<T>(
     prisma: PrismaClient,

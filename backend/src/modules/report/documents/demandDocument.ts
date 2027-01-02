@@ -23,6 +23,7 @@ const round = (value: number, digits: number): number => {
  * @param base - Cabeçalho comum do relatório.
  * @param modalityLabel - Modalidade tarifária (Verde ou Azul).
  * @param rows - Uma linha por demanda contratada.
+ * @returns O documento, ainda independente do formato de saída.
  */
 export function buildDemandDocument(
     base: ReportBase,

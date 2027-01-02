@@ -22,10 +22,13 @@ export interface ReconnectBackoffOptions {
     maxDelayMs?: number
 }
 
-// Delay = min(baseDelayMs × 2^(tentativa-1), maxDelayMs). Tentativa 1 = delay
-// base (ex.: 1s), dobrando a cada falha até o teto (ex.: 30s) — evita tanto
-// martelar um dispositivo temporariamente fora do ar quanto esperar tempo
-// demais para retomar um que já voltou.
+/**
+ * Delay = min(baseDelayMs × 2^(tentativa-1), maxDelayMs). Tentativa 1 = delay base (ex.:
+ * 1s), dobrando a cada falha até o teto (ex.: 30s) — evita tanto martelar um dispositivo
+ * temporariamente fora do ar quanto esperar tempo demais para retomar um que já voltou.
+ *
+ * @param options - Como reconectar e quando desistir.
+ */
 export function scheduleReconnect(options: ReconnectBackoffOptions): void {
     const baseDelayMs = options.baseDelayMs ?? 1000
     const maxDelayMs = options.maxDelayMs ?? 30_000
@@ -63,12 +66,16 @@ export interface CleanupThenReconnectOptions extends ReconnectBackoffOptions {
     cleanup: () => Promise<void>
 }
 
-// Encerra a conexão morta antes de agendar a reconexão — usado pelos
-// adaptadores de polling em `onUnhealthy`. A reconexão precisa ser agendada
-// mesmo se o `cleanup()` falhar (ex.: `plc.disconnect()`/`client.Disconnect()`
-// rejeitando/lançando porque o transporte já está morto, o cenário mais
-// comum de chegar aqui) — sem o `.catch`, a rejeição não tratada podia
-// derrubar o processo inteiro e, de quebra, a reconexão nunca era agendada.
+/**
+ * Encerra a conexão morta antes de agendar a reconexão — usado pelos adaptadores de
+ * polling em `onUnhealthy`. A reconexão precisa ser agendada mesmo se o `cleanup()`
+ * falhar (ex.: `plc.disconnect()`/`client.Disconnect()` rejeitando/lançando porque o
+ * transporte já está morto, o cenário mais comum de chegar aqui) — sem o `.catch`, a
+ * rejeição não tratada podia derrubar o processo inteiro e, de quebra, a reconexão nunca
+ * era agendada.
+ *
+ * @param options - Além da reconexão, como encerrar a conexão morta.
+ */
 export function cleanupThenReconnect(options: CleanupThenReconnectOptions): void {
     options
         .cleanup()

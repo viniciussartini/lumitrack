@@ -35,6 +35,10 @@ type ModbusReadClient = {
     ) => Promise<{ response: { body: { values: number[] } } }>
 }
 
+/**
+ * Adaptador Modbus TCP: lê registradores por polling, porque o protocolo é só pergunta e
+ * resposta.
+ */
 export class ModbusTcpConnection implements IConnection {
     readonly meterId: string
 
@@ -48,11 +52,19 @@ export class ModbusTcpConnection implements IConnection {
     // segunda deve acionar reconexão automática (ver _handleUnhealthy).
     private intentionallyDisconnected = false
 
+    /**
+     * @param config - Identificação do medidor e parâmetros do protocolo.
+     */
     constructor(config: ModbusTcpConnectionConfig) {
         this.meterId = config.meterId
         this.config = config
     }
 
+    /**
+     * Abre o socket e começa a leitura periódica. Queda depois disso reconecta sozinha.
+     *
+     * @throws {Error} Quando a primeira conexão falha ou o destino é recusado.
+     */
     async connect(): Promise<void> {
         if (this.connected) {
             return
@@ -153,8 +165,10 @@ export class ModbusTcpConnection implements IConnection {
         return { voltage, current, powerW, powerFactor, deviceTimestamp: new Date().toISOString() }
     }
 
-    // Intencional (chamado por quem usa a conexão) — interrompe qualquer
-    // reconexão automática que viesse a ser agendada depois.
+    /**
+     * Encerra a conexão a pedido de quem a usa e cancela a reconexão automática que
+     * viria depois.
+     */
     async disconnect(): Promise<void> {
         this.intentionallyDisconnected = true
         await this._cleanup()
@@ -178,10 +192,16 @@ export class ModbusTcpConnection implements IConnection {
         this.client = null
     }
 
+    /**
+     * @inheritdoc
+     */
     isConnected(): boolean {
         return this.connected
     }
 
+    /**
+     * @inheritdoc
+     */
     onData(handler: (data: Record<string, unknown>) => void): void {
         this.dataHandler = handler
     }

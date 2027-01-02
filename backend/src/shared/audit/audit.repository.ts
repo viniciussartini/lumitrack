@@ -25,9 +25,21 @@ export type PaginatedAuditLogs = {
     pageSize: number
 }
 
+/**
+ * Persistência da trilha de auditoria: gravação, consulta do titular, consulta
+ * administrativa e expurgo.
+ */
 export class AuditRepository {
+    /**
+     * @param prisma - Client do banco.
+     */
     constructor(private readonly prisma: PrismaClient) {}
 
+    /**
+     * Grava um evento da trilha. Campo ausente vira nulo.
+     *
+     * @param entry - Evento a registrar.
+     */
     async create(entry: AuditEntryInput): Promise<void> {
         await this.prisma.auditLog.create({
             data: {
@@ -43,9 +55,17 @@ export class AuditRepository {
         })
     }
 
-    // Usado pela exportação de dados do titular (Art. 18 LGPD): o
-    // próprio audit log é dado pessoal do titular, sobre ele. Janela e teto
-    // evitam carregar o histórico inteiro de uma conta com muito uso.
+    /**
+     * Usado pela exportação de dados do titular (Art. 18 LGPD): o próprio audit log é
+     * dado pessoal do titular, sobre ele. Janela e teto evitam carregar o histórico
+     * inteiro de uma conta com muito uso.
+     *
+     * @param userId - Id do titular.
+     * @param options - Início da janela e número máximo de registros.
+     * @param options.since - Registro mais antigo a trazer.
+     * @param options.limit - Teto de registros.
+     * @returns Os registros mais recentes primeiro.
+     */
     async findByUserId(
         userId: string,
         options: { since: Date; limit: number },
@@ -57,11 +77,16 @@ export class AuditRepository {
         })
     }
 
-    // Retenção e expurgo (Art. 15/16 LGPD): mantém os registros por
-    // DATA_RETENTION_AUDIT_LOG_DAYS (default ~2 anos) — equilíbrio entre o
-    // Art. 48 (capacidade de reconstruir incidentes) e o princípio de
-    // minimização do Art. 15/16 (não guardar dados além do necessário).
-    // Remoção completa (não anonimização) — decisão registrada com o usuário.
+    /**
+     * Retenção e expurgo (Art. 15/16 LGPD): mantém os registros por
+     * DATA_RETENTION_AUDIT_LOG_DAYS (default ~2 anos) — equilíbrio entre o Art. 48
+     * (capacidade de reconstruir incidentes) e o princípio de minimização do Art. 15/16
+     * (não guardar dados além do necessário). Remoção completa (não anonimização) —
+     * decisão registrada com o usuário.
+     *
+     * @param threshold - Registros criados antes deste instante são apagados.
+     * @returns Quantidade apagada.
+     */
     async deleteOlderThan(threshold: Date): Promise<number> {
         return withPurgeTimeout(this.prisma, async (tx) => {
             const result = await tx.auditLog.deleteMany({
@@ -71,10 +96,16 @@ export class AuditRepository {
         })
     }
 
-    // Endpoint administrativo de consulta do audit log (A09/Art. 48).
-    // Único ponto do repository com filtros arbitrários + paginação — os
-    // demais métodos são consultas fixas (findByUserId) ou de manutenção
-    // (deleteOlderThan).
+    /**
+     * Endpoint administrativo de consulta do audit log (A09/Art. 48). Único ponto do
+     * repository com filtros arbitrários + paginação — os demais métodos são consultas
+     * fixas (findByUserId) ou de manutenção (deleteOlderThan).
+     *
+     * @param filters - Critérios opcionais, combinados com E.
+     * @param page - Página, a partir de 1.
+     * @param pageSize - Itens por página.
+     * @returns A página pedida e o total que casa com os filtros.
+     */
     async findMany(
         filters: AuditLogFilters,
         page: number,

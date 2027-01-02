@@ -123,6 +123,7 @@ function toSnapshot(meterId: string, bucket: MinuteBucket): MinuteBucketSnapshot
     }
 }
 
+/** Agrega as amostras em baldes de um minuto por medidor, antes de irem ao banco. */
 export class MinuteBuffer {
     // meterId → minuteStart(ms) → balde. Um medidor normalmente tem só o
     // balde do minuto em curso, mas o Map por minuteStart permite que um
@@ -134,7 +135,13 @@ export class MinuteBuffer {
     // por `merge`, e ele não pode voltar a ser tentado a cada minuto.
     private readonly discarded = new Set<string>()
 
-    /** Adiciona uma amostra ao balde do minuto corrente e atualiza `latest`. */
+    /**
+     * Adiciona uma amostra ao balde do minuto corrente e atualiza `latest`.
+     *
+     * @param meterId - Medidor.
+     * @param sample - Amostra já validada.
+     * @param at - Instante que define o minuto.
+     */
     add(meterId: string, sample: MinuteSample, at: Date = new Date()): void {
         if (this.discarded.has(meterId)) return
 
@@ -190,6 +197,8 @@ export class MinuteBuffer {
      * tem; como o valor já foi corretamente calculado da primeira vez (com o
      * peso por campo certo), reponderar pelo total aqui é a melhor
      * aproximação disponível num caminho de retry, não a rota normal.
+     *
+     * @param snapshot - Balde devolvido.
      */
     merge(snapshot: MinuteBucketSnapshot): void {
         if (this.discarded.has(snapshot.meterId)) return
@@ -230,6 +239,9 @@ export class MinuteBuffer {
      * Drena todos os baldes cujo minuto já terminou (minuteStart < minuto
      * corrente). Chamado a cada 60s pelo MinuteRollupScheduler — o balde do
      * minuto em curso permanece no buffer até terminar.
+     *
+     * @param now - Instante de referência.
+     * @returns Os baldes retirados.
      */
     drainCompletedBuckets(now: Date = new Date()): MinuteBucketSnapshot[] {
         const currentMinuteStart = this.truncateToMinute(now).getTime()
@@ -251,7 +263,11 @@ export class MinuteBuffer {
         return snapshots
     }
 
-    /** Drena TODOS os baldes, incluindo o minuto em curso — usado no shutdown. */
+    /**
+     * Drena TODOS os baldes, incluindo o minuto em curso — usado no shutdown.
+     *
+     * @returns Todos os baldes retirados.
+     */
     drainAll(): MinuteBucketSnapshot[] {
         const snapshots: MinuteBucketSnapshot[] = []
 
@@ -265,26 +281,46 @@ export class MinuteBuffer {
         return snapshots
     }
 
-    /** Apaga o que há do medidor e passa a ignorar o que ainda chegar dele. */
+    /**
+     * Apaga o que há do medidor e passa a ignorar o que ainda chegar dele.
+     *
+     * @param meterId - Medidor excluído.
+     */
     discard(meterId: string): void {
         this.discarded.add(meterId)
         this.buckets.delete(meterId)
         this.latest.delete(meterId)
     }
 
-    /** Ids dos medidores com balde pendente ou última leitura em memória. */
+    /**
+     * Ids dos medidores com balde pendente ou última leitura em memória.
+     *
+     * @returns Os ids, sem repetição.
+     */
     meterIds(): string[] {
         return [...new Set([...this.buckets.keys(), ...this.latest.keys()])]
     }
 
+    /**
+     * Última leitura em memória de um medidor.
+     *
+     * @param meterId - Medidor.
+     * @returns A leitura, ou `null` se ainda não chegou nenhuma.
+     */
     getLatest(meterId: string): LatestReading | null {
         return this.latest.get(meterId) ?? null
     }
 
+    /**
+     * @returns A última leitura de cada medidor.
+     */
     getAllLatest(): LatestReading[] {
         return [...this.latest.values()]
     }
 
+    /**
+     * @returns Quantos medidores têm balde no buffer.
+     */
     activeMeterCount(): number {
         return this.buckets.size
     }
