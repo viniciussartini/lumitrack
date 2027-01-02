@@ -87,3 +87,12 @@
 - **Arquivos principais:** `backend/src/modules/report/generators/consumptionBody.ts`, `charts.ts`, `report.service.ts`.
 - **Decisões/ADRs:** o relatório lê a meta em kWh e o consumo mensal da propriedade, sem cálculo próprio de consumo.
 - **Pendências:** o mensal do Grupo A usa este mesmo miolo até ganhar o próprio.
+
+## [2027-01-02] feat: regras das frases dos relatórios do Grupo A
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** RN55 define o que o mensal do Grupo A e o relatório de demanda podem afirmar sobre demanda, consumo, conta, ponta e mercado livre, e as frases ficam em funções puras com teste. Ainda não aparecem no PDF.
+- **Arquivos principais:** `backend/src/modules/report/groupASummaries.ts`, `.agents/context/02-requisitos.md`.
+- **Decisões/ADRs:** a tolerância de demanda vem da mesma constante do cálculo da conta.
+- **Pendências:** ligar as frases ao PDF; a RN55 segue `[planejado]` até lá.

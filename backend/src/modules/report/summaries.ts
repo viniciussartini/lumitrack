@@ -12,7 +12,7 @@ const STEADY_RANGE = 0.2
 /** Abaixo disto o resto não medido sairia impresso como 0,0. */
 const MIN_PRINTED_KWH = 0.05
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
     "janeiro",
     "fevereiro",
     "março",

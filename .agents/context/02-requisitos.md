@@ -335,6 +335,12 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
   - **Por ambiente ou dispositivo:** aponta a maior parcela entre os que têm leitura, pelo nome cadastrado, sem artigo; com um só, para na porcentagem; com nenhum, diz que não há divisão. "Demais consumos" é o total menos os medidos e só aparece se positivo.
   - **Meta no ano** (propriedade com meta em kWh): diz se todos os meses ficaram abaixo ou acima; no caso misto, conta e nomeia os que ficaram acima. Igual à meta conta como abaixo, e mês sem leitura fica fora.
   - **Ausências:** sem meta, o cartão e o gráfico da meta são omitidos; sem custo apurável, o cartão de custo é omitido; sem mês anterior, ou com o mês em curso, não há comparação com ele; sem leituras, a seção diz que não há leituras e não desenha gráfico.
+- RN55 `[planejado]`: os relatórios do Grupo A (mensal e demanda) resumem a conta, a demanda e o mercado sem afirmar o que os dados não sustentam (`backend/src/modules/report/groupASummaries.ts`).
+  - **Demanda:** acima da contratada em até 5%, inclusive, diz o excesso e que não há cobrança; acima de 5%, que há. Na Azul vale o posto com o maior excesso. Sem excesso, o relatório de demanda diz que ficou dentro e o mensal não mostra aviso. Sem medição completa, ou com um posto sem medição e o outro dentro, diz que não há como comparar.
+  - **Consumo por dia:** com a média dos domingos mais de 20% abaixo da dos outros dias, destaca os domingos; senão, vale a RN54.
+  - **Conta, ponta e áreas:** a conta cita as duas maiores parcelas; a ponta diz quantas vezes o kWh dela custou o de fora de ponta, antes dos tributos, só com consumo nos dois postos; as áreas seguem a RN54.
+  - **Mercado livre:** compara de janeiro ao mês do relatório, só nos meses com contrato, dizendo se custou a menos, a mais ou o mesmo que o cativo.
+  - **Ausências:** sem contrato ACL, não há cartão de economia nem comparação; sem conta calculável, o relatório diz isso e omite custo, composição e comparação.
 
 ## 2.4 Funcionamento
 
