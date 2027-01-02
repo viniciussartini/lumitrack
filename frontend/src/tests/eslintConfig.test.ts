@@ -22,3 +22,37 @@ describe("configuração do ESLint — comentário de rastreabilidade", () => {
         60_000,
     )
 })
+
+describe("configuração do ESLint — valor arbitrário do Tailwind", () => {
+    async function violations(className: string): Promise<number> {
+        const code = `export const classes = "${className}"\n`
+        const results = await new ESLint().lintText(code, { filePath: "src/App.tsx" })
+        const messages = results.flatMap((result) => result.messages)
+        expect(messages.filter((message) => message.fatal)).toEqual([])
+        return messages.filter((message) => message.ruleId === "local/no-arbitrary-value").length
+    }
+
+    it.each([
+        "text-[13px]",
+        "tracking-[.07em]",
+        "leading-[1.55]",
+        "max-w-[40ch]",
+        "lg:max-h-[70vh]",
+        "w-[50vw]",
+        "gap-[clamp(14px,1.6vw,20px)]",
+    ])(
+        "reprova %s",
+        async (className) => {
+            expect(await violations(className)).toBe(1)
+        },
+        60_000,
+    )
+
+    it("relata cada valor da mesma string", async () => {
+        expect(await violations("mt-[3px] w-[400px]")).toBe(2)
+    }, 60_000)
+
+    it("aceita token nomeado e valor que não é medida", async () => {
+        expect(await violations("tracking-07em grid-cols-[1fr_2fr]")).toBe(0)
+    }, 60_000)
+})

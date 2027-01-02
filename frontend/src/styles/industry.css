@@ -812,6 +812,20 @@ textarea.input {
     --spacing-30px: 30px;
     --spacing-46px: 46px;
     --spacing-1200px: 1200px;
+    --spacing-7px: 7px;
+    /* Vão entre blocos que acompanha a largura da janela. */
+    --spacing-fluid-20px: clamp(14px, 1.6vw, 20px);
+}
+
+/* Entreletra dos rótulos em caixa alta e entrelinha de texto corrido e de
+   título: os valores do bundle repetidos 8 vezes ou mais no código. Nomeados
+   pelo valor, como as escalas acima. */
+:root {
+    --tracking-07em: 0.07em;
+    --tracking-08em: 0.08em;
+    --tracking-09em: 0.09em;
+    --leading-1-05: 1.05;
+    --leading-1-55: 1.55;
 }
 
 /* Foco mais visível em inputs (outline, além da borda que .input já muda) —

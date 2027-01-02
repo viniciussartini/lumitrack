@@ -37,14 +37,14 @@ const REQUIREMENTS: readonly Requirement[] = [
  * --space-1).
  */
 export const PasswordRequirements = ({ password }: PasswordRequirementsProps) => (
-    <ul aria-label="Requisitos da senha" className="grid grid-cols-2 gap-[7px]">
+    <ul aria-label="Requisitos da senha" className="gap-7px grid grid-cols-2">
         {REQUIREMENTS.map((req) => {
             const met = req.test(password)
             return (
                 <li
                     key={req.label}
                     className={cn(
-                        "text-12-5 flex items-center gap-[7px]",
+                        "text-12-5 gap-7px flex items-center",
                         met ? "text-status-success" : "text-muted",
                     )}
                 >

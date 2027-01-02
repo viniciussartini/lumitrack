@@ -161,7 +161,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
 
                         {isStale ? (
                             <span
-                                className="text-muted font-heading text-11 inline-flex items-center gap-1.5 font-semibold tracking-[.07em] uppercase"
+                                className="text-muted font-heading text-11 tracking-07em inline-flex items-center gap-1.5 font-semibold uppercase"
                                 data-testid="meter-status-stale"
                             >
                                 <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -170,7 +170,7 @@ export const MeterSection = ({ targetType, targetId }: MeterSectionProps) => {
                         ) : (
                             <LiveBadge
                                 label="Conectado"
-                                className="font-heading text-11 text-status-success gap-1.5 font-semibold tracking-[.07em] uppercase"
+                                className="font-heading text-11 text-status-success tracking-07em gap-1.5 font-semibold uppercase"
                             />
                         )}
                     </div>
@@ -223,10 +223,10 @@ interface MeterStatProps {
 
 const MeterStat = ({ label, value, className }: MeterStatProps) => (
     <div className={cn("px-5 py-3.5", className)}>
-        <div className="font-heading text-muted text-10 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-muted text-10 tracking-07em font-semibold uppercase">
             {label}
         </div>
-        <div className="font-heading mt-[7px] font-features-['tnum'_1] text-xl font-semibold">
+        <div className="font-heading mt-7px font-features-['tnum'_1] text-xl font-semibold">
             {value}
         </div>
     </div>

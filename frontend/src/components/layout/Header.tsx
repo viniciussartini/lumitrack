@@ -50,10 +50,10 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                 </button>
 
                 <div className="min-w-0">
-                    <span className="font-heading text-accent-700 block text-xs font-semibold tracking-[.08em] uppercase">
+                    <span className="font-heading text-accent-700 tracking-08em block text-xs font-semibold uppercase">
                         {kicker}
                     </span>
-                    <h1 className="font-heading mt-2 truncate text-[clamp(22px,2.4vw,30px)] leading-[1.05] font-semibold uppercase">
+                    <h1 className="font-heading leading-1-05 mt-2 truncate text-[clamp(22px,2.4vw,30px)] font-semibold uppercase">
                         {pageTitle}
                     </h1>
                 </div>
@@ -63,7 +63,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                 {isConnected && (
                     <LiveBadge
                         label="Dados ao vivo"
-                        className="font-heading text-11 text-status-success gap-[7px] font-semibold tracking-[.07em] uppercase"
+                        className="font-heading text-11 text-status-success gap-7px tracking-07em font-semibold uppercase"
                     />
                 )}
                 <WarningBadge />

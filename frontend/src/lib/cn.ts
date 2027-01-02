@@ -2,6 +2,9 @@ import { clsx, type ClassValue } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
 
 /**
+ * As escalas próprias do Industry precisam ser declaradas para uma classe
+ * sobrescrever a outra: sem isso as duas ficam e quem decide é a ordem do CSS.
+ *
  * A escala de fonte do Industry (`styles/industry.css`, `--text-10` a
  * `--text-44`) usa sufixos puramente numéricos: `text-19`, `text-12-5`.
  * Sem esta extensão, o tailwind-merge não reconhece esses sufixos como
@@ -15,6 +18,9 @@ const twMerge = extendTailwindMerge({
     extend: {
         theme: {
             text: [(value: string) => /^\d+(-\d+)?$/.test(value)],
+            spacing: [(value: string) => /^(\d+px|fluid-\d+px)$/.test(value)],
+            tracking: [(value: string) => /^\d+em$/.test(value)],
+            leading: [(value: string) => /^\d-\d+$/.test(value)],
         },
     },
 })

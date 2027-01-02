@@ -100,6 +100,15 @@
     --spacing-30px: var(--spacing-30px);
     --spacing-46px: var(--spacing-46px);
     --spacing-1200px: var(--spacing-1200px);
+    --spacing-7px: var(--spacing-7px);
+    --spacing-fluid-20px: var(--spacing-fluid-20px);
+
+    --tracking-07em: var(--tracking-07em);
+    --tracking-08em: var(--tracking-08em);
+    --tracking-09em: var(--tracking-09em);
+
+    --leading-1-05: var(--leading-1-05);
+    --leading-1-55: var(--leading-1-55);
 
     --radius-sm: var(--radius-sm);
     --radius-md: var(--radius-md);

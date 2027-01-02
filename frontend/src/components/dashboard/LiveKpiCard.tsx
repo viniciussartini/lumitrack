@@ -35,7 +35,7 @@ export const LiveKpiCard = ({
         <i className="corner tr" />
         <i className="corner bl" />
         <i className="corner br" />
-        <div className="font-heading text-11 flex items-center gap-2 font-semibold tracking-[.07em] uppercase">
+        <div className="font-heading text-11 tracking-07em flex items-center gap-2 font-semibold uppercase">
             {isLive ? <LiveBadge label={label} className="gap-2" /> : label}
         </div>
         <div className="font-heading text-30 mt-2.5 font-features-['tnum'_1] leading-none font-semibold">

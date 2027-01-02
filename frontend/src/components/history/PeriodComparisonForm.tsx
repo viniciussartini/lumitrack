@@ -200,7 +200,7 @@ const PeriodFieldset = ({
     >
         <span
             id={`${idPrefix}-title`}
-            className="font-heading text-11 inline-flex items-center gap-2 leading-none font-semibold tracking-[.08em] uppercase"
+            className="font-heading text-11 tracking-08em inline-flex items-center gap-2 leading-none font-semibold uppercase"
         >
             <span aria-hidden="true" className="h-2.5 w-2.5" style={{ backgroundColor: color }} />
             {title}

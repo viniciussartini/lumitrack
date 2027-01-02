@@ -255,7 +255,7 @@ interface MonthFieldsProps {
 
 const MonthFields = ({ unit, months, onChange }: MonthFieldsProps) => (
     <fieldset>
-        <legend className="font-heading text-muted border-divider text-10 w-full border-b pb-3 font-semibold tracking-[.07em] uppercase">
+        <legend className="font-heading text-muted border-divider text-10 tracking-07em w-full border-b pb-3 font-semibold uppercase">
             {goalUnitLabels(unit).months}
         </legend>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3 pt-4">

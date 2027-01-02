@@ -50,10 +50,10 @@ export const FormDialog = ({ open, onOpenChange, kicker, title, children }: Form
 
                 <div className="pt-22px flex items-start justify-between gap-4 px-6">
                     <div>
-                        <span className="font-heading text-accent-700 text-11 block font-semibold tracking-[.08em] uppercase">
+                        <span className="font-heading text-accent-700 text-11 tracking-08em block font-semibold uppercase">
                             {kicker}
                         </span>
-                        <Dialog.Title className="font-heading mt-2.5 text-2xl leading-[1.05] font-semibold uppercase">
+                        <Dialog.Title className="font-heading leading-1-05 mt-2.5 text-2xl font-semibold uppercase">
                             {title}
                         </Dialog.Title>
                     </div>

@@ -94,7 +94,7 @@ export const ElectricalQuantitiesGrid = ({
     const cards = buildElectricalQuantityCards(reading)
 
     return (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(258px,1fr))] gap-[clamp(14px,1.6vw,20px)]">
+        <div className="gap-fluid-20px grid grid-cols-[repeat(auto-fit,minmax(258px,1fr))]">
             {cards.map((card) => (
                 <ElectricalQuantityCardView
                     key={card.key}

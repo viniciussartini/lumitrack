@@ -23,3 +23,15 @@ describe("cn — mescla de classes de tamanho de texto do Industry com cor", () 
         expect(cn("text-19", "text-20")).toBe("text-20")
     })
 })
+
+describe("cn — escalas próprias do Industry", () => {
+    it.each([
+        ["gap-7px", "gap-4"],
+        ["gap-fluid-20px", "gap-2"],
+        ["tracking-07em", "tracking-wide"],
+        ["leading-1-55", "leading-none"],
+    ])("a classe posterior substitui %s por %s", (first, second) => {
+        expect(cn(first, second)).toBe(second)
+        expect(cn(second, first)).toBe(first)
+    })
+})

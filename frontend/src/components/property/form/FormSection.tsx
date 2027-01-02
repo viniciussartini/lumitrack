@@ -19,7 +19,7 @@ export const FormSection = ({ title, description, children }: FormSectionProps) 
 
 /** Título de um bloco que só aparece para parte das propriedades. */
 export const ConditionalBlockTitle = ({ children }: { children: ReactNode }) => (
-    <span className="font-heading text-accent-700 border-divider text-11 border-b pb-1.5 font-semibold tracking-[.07em] uppercase">
+    <span className="font-heading text-accent-700 border-divider text-11 tracking-07em border-b pb-1.5 font-semibold uppercase">
         {children}
     </span>
 )

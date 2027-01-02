@@ -18,3 +18,13 @@
 - **Arquivos principais:** `backend/eslint.config.js`, `backend/src/shared/`, `backend/src/modules/`, `.agents/context/06-code-quality-standards.md`.
 - **Decisões/ADRs:** nenhuma. Tipos e interfaces ficam fora da regra.
 - **Pendências:** corrigida, em commit próprio: a trava de rastreabilidade acusava o fixture do próprio teste, o que quebraria o CI. Sugeridas: nenhuma.
+
+## [2027-01-01] refactor: valor arbitrário novo no frontend reprova no lint
+
+- **Branch:** `epic/512-travas-de-qualidade`
+- **Tipo:** refactor
+- **O quê:** a regra local `local/no-arbitrary-value` substitui o seletor antigo, pega também `clamp`, `ch`, `vh`, `vw` e valores iniciados por ponto, e relata cada ocorrência. Sete valores repetidos viraram token (103 usos); as 110 ocorrências restantes, em 44 arquivos, estão em `eslint-suppressions.json`.
+- **Arquivos principais:** `frontend/eslint-rules/no-arbitrary-value.js`, `frontend/eslint.config.js`, `frontend/src/styles/industry.css`, `frontend/src/index.css`, `frontend/src/lib/cn.ts`, `.agents/context/10-design-system.md`.
+- **Decisões/ADRs:** nenhuma.
+- **Pendências:** nenhuma.
+- **Notas:** sem mudança visual, conferida no CSS compilado. `/design-sync` fora, como previsto.
