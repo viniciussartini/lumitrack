@@ -162,7 +162,7 @@ export const LoginPage = () => {
                             <h2 className="text-lg">Verificação em duas etapas</h2>
 
                             <MfaCodeForm
-                                description="Digite o código de 6 dígitos do seu aplicativo autenticador, ou um código de backup."
+                                description="Digite o código de 6 dígitos do seu aplicativo autenticador ou um código de backup."
                                 submitLabel="Verificar"
                                 onSubmit={handleMfaSubmit}
                                 onCancel={() => setMfaToken(null)}
