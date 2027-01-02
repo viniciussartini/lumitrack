@@ -8,7 +8,7 @@
 #
 # Sem módulo nativo aqui (aedes/express/mqtt são JS puro) — dispensa
 # toolchain de build, diferente do backend/Dockerfile.
-FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS builder
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS builder
 
 WORKDIR /app
 
@@ -22,7 +22,7 @@ COPY ui ./ui
 RUN npm run build -w server && npm run build -w ui
 
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production
