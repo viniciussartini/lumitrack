@@ -330,6 +330,11 @@ Origem: `.agents/docs/O-Sistema-Eletrico-Brasileiro.md`. Oráculos de teste: Exe
 - RN35 `[implementado]`: relatório gerado é **imutável** — para obter informação diferente, gera-se outro. Todos seguem template padronizado com a identidade visual do projeto.
 - RN36 `[implementado]`: no agendamento, o dia de envio aceita 1 a 31, mas meses mais curtos não têm todos eles — quando o dia escolhido não existe no mês (fevereiro, meses de 30 dias, ano bissexto), o envio ocorre no **último dia do mês**.
 - RN37 `[implementado]`: a meta do ano vigente e as de anos futuros podem ser editadas e excluídas. Metas de anos anteriores são imutáveis, não podem ser excluídas e podem ser usadas como base de referência para uma meta nova. O ano conta em horário de São Paulo e a regra é imposta no servidor (`goal.service.ts`); criar meta de ano passado é rejeitado, e a edição não muda o ano nem a propriedade da meta.
+- RN54 `[planejado]`: cada seção do relatório de consumo e do mensal resume o que mostra numa frase, e não afirma o que os dados não sustentam (`backend/src/modules/report/summaries.ts`).
+  - **Consumo por dia:** dias incompletos (cortados pelo período ou ainda em curso) ficam fora do mínimo e do máximo, e a frase avisa. Com a faixa entre o maior e o menor dia até 20% da média, diz que o consumo variou pouco; acima disso, dá a faixa e o dia do maior. Com menos de dois dias completos, não há frase.
+  - **Por ambiente ou dispositivo:** aponta a maior parcela entre os que têm leitura, pelo nome cadastrado, sem artigo; com um só, para na porcentagem; com nenhum, diz que não há divisão. "Demais consumos" é o total menos os medidos e só aparece se positivo.
+  - **Meta no ano** (propriedade com meta em kWh): diz se todos os meses ficaram abaixo ou acima; no caso misto, conta e nomeia os que ficaram acima. Igual à meta conta como abaixo, e mês sem leitura fica fora.
+  - **Ausências:** sem meta, o cartão e o gráfico da meta são omitidos; sem custo apurável, o cartão de custo é omitido; sem mês anterior, ou com o mês em curso, não há comparação com ele; sem leituras, a seção diz que não há leituras e não desenha gráfico.
 
 ## 2.4 Funcionamento
 

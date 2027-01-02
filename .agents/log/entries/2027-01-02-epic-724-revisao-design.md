@@ -60,3 +60,12 @@
 - **Arquivos principais:** `backend/src/shared/email/layout.ts`, `logo.ts` e os três módulos de envio.
 - **Decisões/ADRs:** o logo vai anexado à mensagem (CID), sem carregar nada de fora.
 - **Pendências:** sem provedor SMTP, a conferência foi pelo conteúdo gerado; falta ver o resultado num cliente de e-mail real.
+
+## [2027-01-02] feat: regras das frases de resumo do relatório
+
+- **Branch:** `epic/724-revisao-design`
+- **Tipo:** feature
+- **O quê:** RN54 define o que cada seção do relatório de consumo e do mensal pode afirmar, inclusive nas ausências, e as frases ficam em funções puras com teste. Ainda não aparecem no PDF.
+- **Arquivos principais:** `backend/src/modules/report/summaries.ts`, `.agents/context/02-requisitos.md`.
+- **Decisões/ADRs:** limite de 20% para "variou pouco"; sem comparação com o mês anterior quando o mês está em curso.
+- **Pendências:** ligar as frases ao PDF; a RN54 segue `[planejado]` até lá.
